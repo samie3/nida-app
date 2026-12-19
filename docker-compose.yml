@@ -1,0 +1,156 @@
+# One command to start everything (Windows Docker Desktop, macOS or Linux):
+#   docker compose up --build
+# Then open http://localhost:3000
+
+name: nida
+
+# Every service restarts by itself after a crash or a reboot, and keeps its logs small (3 x 10 MB).
+x-restart: &restart
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    <<: *restart
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nida}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nida}
+      POSTGRES_DB: ${POSTGRES_DB:-nida}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nida} -d ${POSTGRES_DB:-nida}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *restart
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *restart
+    build: ./services/api
+    env_file: .env
+    environment:
+      # Built from the POSTGRES_* values so the two can never disagree.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nida}:${POSTGRES_PASSWORD:-nida}@db:5432/${POSTGRES_DB:-nida}
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /data/uploads
+      RECORDINGS_DIR: /data/recordings
+    volumes:
+      - uploads:/data/uploads
+      - recordings:/data/recordings
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8000:8000"   # local only; the browser goes through the web app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  jobs:
+    <<: *restart
+    build: ./services/jobs
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      # The watchdog (3.14) probes the voice-worker over the internal Docker network.
+      VOICE_WORKER_URL: http://voice-worker:8100
+      # .env says http://localhost:8000 (for running outside Docker); inside Docker the API is "api".
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      redis: { condition: service_healthy }
+      api: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8200:8200"   # GET /health (local only; for monitors and the smoke test)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8200/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  voice-worker:
+    <<: *restart
+    build: ./services/voice-worker
+    env_file: .env
+    environment:
+      # The worker reaches the API over the internal Docker network (never through the web app).
+      API_INTERNAL_URL: http://api:8000
+      # Single-use "Talk to it" tickets are shared here, so several voice-worker copies can run.
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis: { condition: service_healthy }
+      api: { condition: service_healthy }
+    ports:
+      # The browser opens the "Talk to it" WebSocket here (VOICE_WORKER_PUBLIC_URL in .env).
+      - "127.0.0.1:8100:8100"
+      # AudioSocket: the SIM Box sends call audio here. Local only by default; for a SIM Box on
+      # another machine set AUDIOSOCKET_BIND to this server's Tailscale IP (docs/SIMBOX_SETUP.md).
+      - "${AUDIOSOCKET_BIND:-127.0.0.1}:9092:9092"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    <<: *restart
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ar/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  # SIM Box (Asterisk + chan_quectel, GPL, separate service). Only starts with:
+  #   docker compose --profile simbox up -d --build
+  # Needs the EC25 modem plugged in (USB). See docs/SIMBOX_SETUP.md.
+  simbox:
+    <<: *restart
+    profiles: ["simbox"]
+    build: ./services/simbox
+    env_file: .env
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NIDA_VOICE_HOST: voice-worker:9092
+      NIDA_VOICE_HTTP: http://voice-worker:8100
+    devices:
+      # EC25 = 4 serial ports. ttyUSB1 = voice, ttyUSB2 = AT commands. Add ttyUSB4.. for a 2nd modem.
+      - /dev/ttyUSB0:/dev/ttyUSB0
+      - /dev/ttyUSB1:/dev/ttyUSB1
+      - /dev/ttyUSB2:/dev/ttyUSB2
+      - /dev/ttyUSB3:/dev/ttyUSB3
+    ports:
+      - "127.0.0.1:8088:8088"   # ARI, local only
+    depends_on:
+      - voice-worker
+
+volumes:
+  recordings:
+  pgdata:
+  redisdata:
+  uploads:

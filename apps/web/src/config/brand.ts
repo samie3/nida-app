@@ -1,0 +1,33 @@
+/**
+ * THE one place to rename the product.
+ *
+ * Change the name, colours, logo and contact details here and every page, email link, SEO tag and
+ * the app name inside the dashboard follow (the `common.appName` message is filled from this file).
+ * The API's emails use BRAND_NAME from .env; keep both in sync.
+ */
+export const brand = {
+  name: { ar: "نداء AI", en: "Nida AI" },
+  shortName: "Nida",
+  /** Public site address, used for canonical URLs, sitemap and social cards. */
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  /** Square logo in /public. Replace the file (SVG recommended) to rebrand. */
+  logo: "/icon.svg",
+  colors: {
+    /** Accent used for buttons, links and highlights. */
+    accentLight: "#0b63ce",
+    accentDark: "#4c9aff",
+    /** Hero gradient (start → end). */
+    gradientFrom: "#0b63ce",
+    gradientTo: "#14b8a6",
+  },
+  contact: {
+    email: "hello@example.com",
+    /** International format without +, e.g. 9665XXXXXXXX. Leave empty to hide. */
+    whatsapp: "",
+    city: { ar: "الرياض، المملكة العربية السعودية", en: "Riyadh, Saudi Arabia" },
+  },
+  social: { x: "", linkedin: "" },
+} as const;
+
+export type BrandLocale = keyof typeof brand.name;
+export const brandName = (locale: string) => brand.name[(locale === "ar" ? "ar" : "en") as BrandLocale];

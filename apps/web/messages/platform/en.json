@@ -1,0 +1,227 @@
+{
+  "nav": {
+    "pipeline": "Pipeline",
+    "deals": "Deals",
+    "companies": "Companies",
+    "help": "Help"
+  },
+  "settings": {
+    "tabs": {
+      "privacy": "Privacy"
+    }
+  },
+  "crm": {
+    "board": {
+      "board": "Board",
+      "list": "List",
+      "view": "View",
+      "dropHere": "Drop here",
+      "emptyColumn": "Nothing here yet",
+      "moveTo": "Move to stage",
+      "noStage": "No stage",
+      "retry": "Try again",
+      "showing": "Showing {shown} of {total}"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "subtitle": "Drag leads between stages to keep everyone on the same page.",
+      "count": "{count, plural, =0 {No leads yet} one {{n} lead} other {{n} leads}}",
+      "stages": "Stages",
+      "search": "Search name or phone",
+      "errorTitle": "We couldn't load the pipeline",
+      "emptyTitle": "No leads yet",
+      "emptyBody": "Import a list or add a lead, then move it through your stages here.",
+      "import": "Import leads",
+      "noMatch": "No matching leads",
+      "noName": "No name",
+      "consent": "Has consent",
+      "lastContact": "Contacted {when}",
+      "neverContacted": "Not contacted yet",
+      "score": "Lead score",
+      "moved": "Moved to {stage}"
+    },
+    "stages": {
+      "title": "Pipeline stages",
+      "subtitle": "Rename, reorder or add stages. Mark which ones mean won or lost.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "name": "Stage name",
+      "kind": "Stage type",
+      "kinds": {
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "deleteHint": "Deleting a stage keeps its leads and deals; they just move to “No stage”.",
+      "newPlaceholder": "New stage name",
+      "added": "Stage added"
+    },
+    "deals": {
+      "title": "Deals",
+      "subtitle": "Every open opportunity and what it is worth.",
+      "add": "New deal",
+      "openValue": "Open value",
+      "wonValue": "Won",
+      "nDeals": "{count, plural, =0 {No deals} one {{n} deal} other {{n} deals}}",
+      "lost": "Lost",
+      "lostHint": "Deals marked lost",
+      "winRate": "Win rate",
+      "winRateHint": "Won out of all closed deals",
+      "search": "Search deals",
+      "status": "Status",
+      "filters": {
+        "all": "All",
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "statuses": {
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "errorTitle": "We couldn't load your deals",
+      "noMatchTitle": "No matching deals",
+      "noMatchBody": "Try another word or status.",
+      "emptyTitle": "No deals yet",
+      "emptyBody": "Add a deal when a lead shows real interest, so you can track its value.",
+      "dealTitle": "Deal",
+      "contact": "Contact",
+      "stage": "Stage",
+      "value": "Value (SAR)",
+      "updated": "Updated",
+      "moved": "Moved to {stage}",
+      "created": "Deal created",
+      "editTitle": "Edit deal",
+      "newTitle": "New deal",
+      "sheetHint": "A deal is one sale you hope to close.",
+      "titlePlaceholder": "e.g. Annual package – 3 branches",
+      "contactHint": "Optional. Links the deal to a person in your leads.",
+      "noStage": "No stage"
+    },
+    "companies": {
+      "title": "Companies",
+      "subtitle": "The businesses your leads work for.",
+      "count": "{count, plural, =0 {No companies yet} one {{n} company} other {{n} companies}}",
+      "add": "New company",
+      "search": "Search companies",
+      "errorTitle": "We couldn't load companies",
+      "noMatchTitle": "No matching companies",
+      "noMatchBody": "Try another name or industry.",
+      "emptyTitle": "No companies yet",
+      "emptyBody": "Add the companies you sell to and link people and deals to them.",
+      "noIndustry": "No industry set",
+      "people": "People",
+      "openDeals": "Open deals",
+      "pipelineValue": "Pipeline value",
+      "notFound": "Company not found",
+      "backToList": "Back to companies",
+      "peopleTitle": "People at this company",
+      "noPeople": "No people linked yet",
+      "noPeopleHint": "Open a lead and choose this company to link them.",
+      "dealsTitle": "Deals",
+      "noDeals": "No deals yet",
+      "noDealsHint": "Add a deal to track what this company could be worth.",
+      "details": "Details",
+      "website": "Website",
+      "phone": "Phone",
+      "added": "Added",
+      "created": "Company added",
+      "editTitle": "Edit company",
+      "newTitle": "New company",
+      "name": "Company name",
+      "industry": "Industry",
+      "industryPlaceholder": "e.g. Clinic, real estate, travel",
+      "company": "Company"
+    },
+    "picker": {
+      "placeholder": "Search by name or phone",
+      "searching": "Searching…",
+      "none": "No one found",
+      "clear": "Clear"
+    }
+  },
+  "privacy": {
+    "contact": {
+      "title": "Personal data",
+      "subtitle": "PDPL: give this person a copy of their data, or erase it when they ask.",
+      "holding": "Records: {records} · Calls: {calls} · Recordings: {recordings}",
+      "download": "Download their data",
+      "downloaded": "Download ready",
+      "erase": "Erase everything",
+      "eraseTitle": "Erase {name}?",
+      "eraseBody": "This permanently removes the person and cannot be undone:",
+      "eraseItems": {
+        "calls": "{count, plural, one {{n} call} other {{n} calls}} with transcripts and summaries",
+        "recordings": "{count, plural, one {{n} call recording} other {{n} call recordings}}",
+        "timeline": "Notes, messages and timeline",
+        "deals": "Their link to deals (the deals stay)"
+      },
+      "dncKept": "Their number stays on the Do-Not-Call list so we never call them again.",
+      "tipExportFirst": "Tip: download their data first if they asked for a copy.",
+      "typeWord": "Type {word} to confirm",
+      "wordMismatch": "Type {word} exactly to confirm",
+      "eraseNow": "Erase permanently",
+      "erased": "Erased"
+    },
+    "settings": {
+      "title": "Sensitive mode",
+      "subtitle": "For clinics and hospitals: stricter rules for health and personal data.",
+      "on": "On",
+      "off": "Off",
+      "turnedOn": "Sensitive mode is on",
+      "turnedOff": "Sensitive mode is off",
+      "suggested": "Recommended for your sector. Turn it on to protect patient data.",
+      "rules": {
+        "retention": "Recordings and transcripts are deleted after {count, plural, one {{n} day} other {{n} days}}",
+        "noText": "Call text never appears in the timeline",
+        "recording": "Recording is off unless you turn it on",
+        "masked": "Phone numbers and IDs are partly hidden"
+      },
+      "days": "Keep for (days)",
+      "daysHint": "Between 1 and 365 days",
+      "save": "Save",
+      "saved": "Saved",
+      "recording": "Call recording",
+      "recordingOn": "On",
+      "recordingOff": "Off",
+      "recordingsKept": "Recordings kept",
+      "transcriptsKept": "Transcripts kept",
+      "nDays": "{count, plural, one {{n} day} other {{n} days}}",
+      "forever": "Until you delete them",
+      "untilDeleted": "Until you delete them",
+      "recordingHint": "Recording on/off and how long to keep it are set in",
+      "callRules": "Call rules",
+      "pdplTitle": "Personal data requests",
+      "pdplSubtitle": "Under the PDPL, when a person asks for a copy of their data or asks you to delete it:",
+      "pdplSteps": {
+        "open": "Open the person in Leads.",
+        "download": "Press “Download their data” and send them the file.",
+        "erase": "If they want it deleted, press “Erase everything” and confirm.",
+        "audit": "Both actions are saved in the activity log."
+      }
+    }
+  },
+  "pwa": {
+    "title": "Install the app",
+    "body": "Open it from your home screen, full screen, like any app.",
+    "install": "Install",
+    "later": "Not now",
+    "close": "Close",
+    "share": "Share",
+    "iosHintBefore": "Tap",
+    "iosHintAfter": "then “Add to Home Screen”."
+  },
+  "help": {
+    "title": "Help center",
+    "subtitle": "Short guides for every part of {brand}.",
+    "search": "Search help",
+    "noMatchTitle": "Nothing matches",
+    "noMatchBody": "Try a shorter word, like “calls” or “keys”.",
+    "contactTitle": "Still stuck?",
+    "contactBody": "Ask your account admin, or email the team that set up {brand} for you.",
+    "notFound": "Article not found",
+    "backToHelp": "Back to help",
+    "next": "Next"
+  }
+}

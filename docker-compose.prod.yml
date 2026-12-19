@@ -1,0 +1,80 @@
+# Production on ONE server (VPS) behind HTTPS. Plain steps: docs/DEPLOY.md.
+#
+#   bash scripts/gen-env.sh --domain nida.example.com     # once: makes .env with secrets
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# What this file changes compared to docker-compose.yml (the PC / development setup):
+#   * Caddy is added: the ONLY service reachable from the internet (80 + 443), with automatic HTTPS
+#     for DOMAIN (certificate from Let's Encrypt, renewed by itself).
+#   * No other port is opened on the server (the "127.0.0.1:..." dev ports are removed), except the
+#     AudioSocket port 9092 for the SIM Box, and only on AUDIOSOCKET_BIND (default 127.0.0.1: set it to
+#     this server's Tailscale IP when the SIM Box is in another building, docs/TAILSCALE_SETUP.md).
+#   * Production settings are forced (APP_ENV=production, secure cookies, https:// addresses), so the
+#     API refuses to start with placeholder secrets.
+#   * Data lives in named volumes (database, redis, uploads, recordings, certificates) that survive
+#     updates. Backup: bash scripts/backup.sh (docs/DEPLOY.md, "Backups").
+# Needs Docker Compose v2.24 or newer (for "!reset" / "!override").
+
+x-prod-env: &prod-env
+  APP_ENV: production
+  COOKIE_SECURE: "true"
+  APP_URL: https://${DOMAIN:?Set DOMAIN in .env (bash scripts/gen-env.sh --domain your-domain)}
+  CORS_ORIGINS: https://${DOMAIN}
+  VOICE_WORKER_PUBLIC_URL: wss://${DOMAIN}
+
+services:
+  api:
+    environment:
+      <<: *prod-env
+    ports: !reset []
+
+  jobs:
+    environment:
+      <<: *prod-env
+    ports: !reset []
+
+  voice-worker:
+    environment:
+      <<: *prod-env
+    # Only the SIM Box audio port, and only on the private address you choose.
+    ports: !override
+      - "${AUDIOSOCKET_BIND:-127.0.0.1}:9092:9092"
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN}
+    ports: !reset []
+
+  simbox:
+    # ARI stays on the Docker network only (the voice worker and API reach it as simbox:8088).
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data       # HTTPS certificates: keep this volume
+      - caddy_config:/config
+    depends_on:
+      web: { condition: service_healthy }
+      voice-worker: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  caddy_data:
+  caddy_config:

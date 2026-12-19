@@ -1,0 +1,62 @@
+{
+  "phones": {
+    "reputation": {
+      "restingUntil": "Resting until {time}",
+      "lowRate": "Answer rate fell to {rate}",
+      "manualRest": "Paused by hand",
+      "wake": "Wake now",
+      "woken": "The line is calling again",
+      "recentRate": "Recent answer rate",
+      "recentCalls": "{count, plural, one {# call} other {# calls}}",
+      "tooFew": "Not enough calls yet"
+    },
+    "incidents": {
+      "title": "Watchdog",
+      "allClear": "Everything is running. The watchdog checks the lines every minute.",
+      "since": "Since {ago}",
+      "times": "{count, plural, one {seen once} other {seen # times}}",
+      "selfHeal": "Self-healing: {actions}",
+      "kinds": {
+        "voice_worker_down": "Calling service down",
+        "simbox_unreachable": "SIM Box unreachable",
+        "simbox_silent": "SIM Box stopped reporting",
+        "line_down": "Line not registered",
+        "stuck_calls": "Stuck calls ended",
+        "sim_rested": "SIM resting"
+      },
+      "actions": {
+        "restart": "modem restart",
+        "reset": "modem reboot",
+        "finish": "calls ended",
+        "hangup": "channel freed"
+      }
+    },
+    "protection": {
+      "title": "Line protection",
+      "subtitle": "Call back missed callers, rest SIMs before carriers flag them, and get told when something breaks.",
+      "missedTitle": "Call back missed calls",
+      "missedBody": "When someone calls and nobody answers, the AI calls them back within a minute. Calling hours, prayer pauses, Do-Not-Call and SIM limits still apply.",
+      "missedWindow": "At most one call-back per number every (minutes)",
+      "reputationTitle": "Rest SIMs with a low answer rate",
+      "reputationBody": "A SIM whose recent calls are rarely answered rests for a while, so the carrier doesn't block it. The other lines keep calling.",
+      "minRate": "Rest below this answer rate (%)",
+      "minSample": "Only after this many calls",
+      "windowCalls": "Look at the last … calls",
+      "restHours": "Rest for (hours)",
+      "alertsTitle": "Watchdog alerts",
+      "alertsBody": "Every minute the watchdog checks the calling service, the SIM Box and each modem, restarts a stuck modem and ends stuck calls. You hear about each problem once.",
+      "alertWhatsapp": "Send alerts by WhatsApp to",
+      "alertEmails": "Send alerts by email to",
+      "recipientsHint": "Separate with commas. Empty = the daily report's recipients. Alerts always show in the bell.",
+      "save": "Save protection",
+      "saved": "Protection saved"
+    }
+  },
+  "campaigns": {
+    "wizard": {
+      "vmText": "Message to leave on voicemail",
+      "vmTextPlaceholder": "Leave empty for: who is calling, why, and that we'll call again.",
+      "vmTextHint": "Short is best (one or two sentences). The AI disclosure is always said first."
+    }
+  }
+}

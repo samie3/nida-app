@@ -1,0 +1,28 @@
+# Caddy: the only thing open to the internet (ports 80 + 443). It gets and renews the HTTPS
+# certificate for DOMAIN by itself (Let's Encrypt) and passes traffic to the Nida containers.
+# Used by docker-compose.prod.yml. DOMAIN comes from .env.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# "Talk to it" and live-listen WebSockets go straight to the voice worker.
+	@voice path /ws/*
+	reverse_proxy @voice voice-worker:8100
+
+	# Everything else (pages + /api/*) goes to the web app, which forwards /api to the API.
+	reverse_proxy web:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# www.DOMAIN -> DOMAIN (only answers if the www DNS record points here).
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

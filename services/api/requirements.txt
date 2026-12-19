@@ -1,0 +1,20 @@
+# Runtime dependencies (all permissive licenses: MIT / BSD / Apache-2.0)
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+SQLAlchemy>=2.0,<2.2
+alembic>=1.13,<2
+psycopg[binary]>=3.2,<4
+pydantic[email]>=2.7,<3
+pydantic-settings>=2.3,<3
+argon2-cffi>=23.1
+PyJWT>=2.8,<3
+cryptography>=42
+pgvector>=0.3,<1
+openpyxl>=3.1,<4
+phonenumbers>=8.13
+pypdf>=4
+python-docx>=1.1,<2
+python-multipart>=0.0.9
+httpx>=0.27,<1
+redis>=5,<6
+hijridate>=2.5,<3  # MIT: Umm al-Qura Hijri dates (Phase 4.6.7)

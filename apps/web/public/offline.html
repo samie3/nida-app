@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>غير متصل · Offline</title>
+<style>
+  :root { --bg:#f3f5f9; --card:#ffffffcc; --fg:#0b0f17; --muted:#5b6475; --accent:#0b63ce; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b0f17; --card:#151b27cc; --fg:#eef1f6; --muted:#9aa3b5; --accent:#4c9aff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--fg);
+         font-family: "SF Arabic", "SF Pro Text", -apple-system, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; }
+  .card { max-width:420px; width:100%; text-align:center; padding:32px 24px; border-radius:28px; background:var(--card);
+          backdrop-filter: blur(20px); box-shadow: 0 20px 60px -20px rgba(0,0,0,.25); }
+  img { width:56px; height:56px; border-radius:16px; }
+  h1 { font-size:20px; margin:16px 0 6px; }
+  p { color:var(--muted); font-size:14px; line-height:1.6; margin:0 0 4px; }
+  .en { direction:ltr; margin-top:18px; }
+  button { margin-top:22px; border:0; border-radius:999px; padding:10px 22px; font:inherit; font-weight:600; color:#fff; background:var(--accent); cursor:pointer; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img src="/icon.svg" alt="" />
+    <h1>لا يوجد اتصال بالإنترنت</h1>
+    <p>تأكد من الشبكة ثم أعد المحاولة. مكالماتك وحملاتك تعمل على الخادم ولن تتوقف.</p>
+    <div class="en">
+      <h1>You're offline</h1>
+      <p>Check your connection and try again. Your calls and campaigns keep running on the server.</p>
+    </div>
+    <button onclick="location.reload()">إعادة المحاولة · Try again</button>
+  </main>
+</body>
+</html>
