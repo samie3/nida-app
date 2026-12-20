@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useOpenParam } from "@/components/ui/fix-hint";
 import { Field, Input, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
@@ -20,6 +21,14 @@ import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 export default function AgentStudioPage() {
+  return (
+    <React.Suspense>
+      <AgentStudioInner />
+    </React.Suspense>
+  );
+}
+
+function AgentStudioInner() {
   const t = useTranslations("agents");
   const tc = useTranslations("common");
   const f = useFormat();
@@ -33,6 +42,7 @@ export default function AgentStudioPage() {
   const { data, error, loading, reload } = useApi<Agent[]>("/agents");
   const [creating, setCreating] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  useOpenParam((what) => what === "new" && canAdmin && setCreating(true)); // deep link: /agent-studio?open=new
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

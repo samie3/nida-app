@@ -94,12 +94,15 @@ export function CampaignEdit({ campaign, onSaved }: { campaign: Campaign; onSave
     <>
       <Button
         variant="secondary"
+        size="icon"
+        aria-label={tc("edit")}
+        title={tc("edit")}
         onClick={() => {
           setForm(pick(campaign));
           setOpen(true);
         }}
       >
-        <Pencil /> {tc("edit")}
+        <Pencil />
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title={tp("edit")} description={campaign.name} closeLabel={tc("close")}>
         <form onSubmit={save} className="flex flex-col gap-5">

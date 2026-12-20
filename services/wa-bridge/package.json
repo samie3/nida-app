@@ -1,0 +1,17 @@
+{
+  "name": "nida-wa-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WhatsApp linked by QR (like WhatsApp Web) for Nida: one session per company, HTTP API for the Nida API.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^7.2.4",
+    "qrcode": "^1.5.4"
+  }
+}

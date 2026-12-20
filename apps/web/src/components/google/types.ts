@@ -3,6 +3,9 @@ export const FEATURES: GoogleFeature[] = ["calendar", "gmail", "contacts", "shee
 
 export type GoogleStatus = {
   configured: boolean;
+  platform_ready: boolean;
+  own_client: boolean;
+  can_set_platform: boolean;
   uses_platform_client: boolean;
   client_id: string;
   has_secret: boolean;

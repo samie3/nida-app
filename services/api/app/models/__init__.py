@@ -51,6 +51,8 @@ from app.models.phase3 import (
     NotificationRead,
     Task,
 )
+from app.models.platform import PlatformSetting
+from app.models.simbox import SimBox, SimBoxPairing
 from app.models.smart import (
     AbAssignment,
     AbTest,
@@ -63,6 +65,7 @@ from app.models.smart import (
     SparringSession,
 )
 from app.models.studio import Agent, AgentVersion, SoundAsset, Voice
+from app.models.sync import SyncState, SyncTombstone
 from app.models.telephony import PhoneSettings, WatchdogIncident
 from app.models.workspace import (
     BusinessProfile,
@@ -74,6 +77,10 @@ from app.models.workspace import (
 )
 
 __all__ = [
+    "SimBox",
+    "SimBoxPairing",
+    "SyncState",
+    "SyncTombstone",
     "PhoneSettings",
     "WatchdogIncident",
     "CHANNELS",
@@ -142,6 +149,7 @@ __all__ = [
     "PipelineStage",
     "ProductService",
     "ProviderSetting",
+    "PlatformSetting",
     "Role",
     "SoundAsset",
     "Tag",

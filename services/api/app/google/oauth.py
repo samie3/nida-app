@@ -9,13 +9,13 @@ from urllib.parse import urlencode
 
 import jwt
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app import clock
 from app.config import get_settings
 from app.crypto import CryptoError, decrypt, encrypt
 from app.google.client import AUTH_URL, GoogleAuthError, GoogleError, get_client
-from app.models import GoogleConnection
+from app.models import GoogleConnection, PlatformSetting
 
 FEATURES = ("calendar", "gmail", "contacts", "sheets", "drive")
 BASE_SCOPES = ("openid", "https://www.googleapis.com/auth/userinfo.email")
@@ -69,23 +69,68 @@ def redirect_uri() -> str:
     return (s.google_redirect_base or s.app_url).rstrip("/") + "/api/google/oauth/callback"
 
 
+def redirect_uris() -> list[str]:
+    """Every redirect URI the platform owner must register on the Google OAuth client."""
+    s = get_settings()
+    out = [redirect_uri()]
+    # The site can be opened on APP_URL while Google returns to GOOGLE_REDIRECT_BASE: list both.
+    alt = s.app_url.rstrip("/") + "/api/google/oauth/callback"
+    if alt not in out:
+        out.append(alt)
+    return out
+
+
 def get_connection(db: Session) -> GoogleConnection | None:
     """The current company's connection (the session is tenant-scoped)."""
     return db.execute(select(GoogleConnection)).scalar_one_or_none()
 
 
-def client_credentials(conn: GoogleConnection) -> tuple[str, str]:
+# ------------------------------------------------------------------------- platform-wide client
+PLATFORM_KEY = "google_oauth"
+
+
+def _platform_row(db: Session | None) -> PlatformSetting | None:
+    if db is None:
+        return None
+    return db.execute(select(PlatformSetting).where(PlatformSetting.key == PLATFORM_KEY)).scalar_one_or_none()
+
+
+def platform_client(db: Session | None) -> tuple[str, str, str]:
+    """(client_id, client_secret, source) of the one Google client every company uses.
+
+    Set by the platform owner in the console (stored encrypted, wins) or by GOOGLE_CLIENT_ID /
+    GOOGLE_CLIENT_SECRET in the environment. source is "console", "env" or "" (not set).
+    """
+    row = _platform_row(db)
+    if row is not None and (row.value or {}).get("client_id") and row.encrypted_secret:
+        try:
+            return row.value["client_id"], decrypt(row.encrypted_secret), "console"
+        except CryptoError:
+            pass
     s = get_settings()
-    if conn.client_id and conn.encrypted_client_secret:
+    if s.google_client_id and s.google_client_secret:
+        return s.google_client_id, s.google_client_secret, "env"
+    return "", "", ""
+
+
+def has_own_client(conn: GoogleConnection | None) -> bool:
+    return bool(conn is not None and conn.client_id and conn.encrypted_client_secret)
+
+
+def client_credentials(conn: GoogleConnection, db: Session | None = None) -> tuple[str, str]:
+    """The company's own client (advanced fallback) when it set one, else the platform client."""
+    if has_own_client(conn):
         return conn.client_id, decrypt(conn.encrypted_client_secret)
-    return s.google_client_id, s.google_client_secret
+    cid, secret, _ = platform_client(db or object_session(conn))
+    return cid, secret
 
 
-def has_client(conn: GoogleConnection | None) -> bool:
-    if conn is not None and conn.client_id and conn.encrypted_client_secret:
+def has_client(conn: GoogleConnection | None, db: Session | None = None) -> bool:
+    if has_own_client(conn):
         return True
-    s = get_settings()
-    return bool(s.google_client_id and s.google_client_secret)
+    if db is None and conn is not None:
+        db = object_session(conn)
+    return bool(platform_client(db)[2])
 
 
 # ------------------------------------------------------------------------------------------ state

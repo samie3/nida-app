@@ -124,6 +124,10 @@ def _feature_routers():
     ]
     # Phase 2: phone lines, campaigns, calls, call rules, and service-to-service endpoints.
     modules += [lines, campaigns, calls, compliance, internal_calls]
+    # SIM Box pairing + live setup checklist (Connect SIM Box wizard).
+    from app.routers import simbox
+
+    modules += [simbox]
     # Phase 5: sign-up, onboarding, billing, public landing data, service-to-service usage.
     modules += [signup, onboarding, billing, public, internal_usage]
     # Platform: CRM screens (board, deals, companies) and PDPL / sensitive-mode tools.
@@ -136,7 +140,14 @@ def _feature_routers():
     modules += [google, internal_google]
     # Phase 4: smart upgrades (best time, A/B, reactivation, research, sparring, coaching, shadow, meters).
     modules += [smart, internal_smart]
-    return [m.router for m in modules]
+    # WhatsApp linked by QR (wa-bridge sidecar): user endpoints + bridge -> API callbacks.
+    from app.routers import whatsapp_qr
+
+    # Two-way sync between the PC copy and the online copy.
+    from app.routers import sync
+
+    modules += [sync]
+    return [m.router for m in modules] + [whatsapp_qr.router, whatsapp_qr.internal]
 
 
 app = create_app()

@@ -28,3 +28,8 @@ def test_unreachable_voice_worker_reports_a_missed_call_to_the_api():
     assert "X-Internal-Token: @@TOKEN@@" in missed  # the token travels as a header
     assert "token=" not in missed
     assert missed.index("CURL(") < missed.index("Hangup(21)")
+
+
+def test_every_context_is_defined_once():
+    names = re.findall(r"^\[([\w-]+)\]", CONF, re.M)
+    assert len(names) == len(set(names)), names

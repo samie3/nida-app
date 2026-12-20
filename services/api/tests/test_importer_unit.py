@@ -66,7 +66,8 @@ def test_prepare_merges_duplicates_and_counts_invalid():
     t = parse_text(text)
     p = prepare(t, suggest_mapping(t))
     assert p.total_rows == 5
-    assert p.invalid_phones == 1 and p.skipped_empty == 1
+    assert p.invalid_phones == 1 and p.skipped_empty == 0  # "B,12" is listed as invalid, not as empty
+    assert p.invalid == [{"row": 4, "value": "12", "name": "B"}]
     assert p.merged_in_file == 2  # A twice (phone) + C twice (email)
     assert len(p.leads) == 2
     a = next(lead for lead in p.leads if lead.phone == "+966501234567")

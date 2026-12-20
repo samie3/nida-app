@@ -1,0 +1,17 @@
+{
+  "go": {
+    "metaTitle": "Open {brand}",
+    "title": "Opening {brand}",
+    "opening": "Finding the copy that's up…",
+    "waking": "Waking the online copy. This can take a minute",
+    "noneUp": "Neither copy is answering. Check your internet or turn on your PC, then try again",
+    "retry": "Try again",
+    "home": "On your PC",
+    "online": "Online",
+    "checking": "Checking",
+    "up": "Up",
+    "down": "Not answering",
+    "openHome": "Open on your PC",
+    "openOnline": "Open online"
+  }
+}

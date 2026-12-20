@@ -72,6 +72,35 @@ class BrowserSerializer(FrameSerializer):
         return InputTransportMessageFrame(message=msg) if isinstance(msg, dict) else None
 
 
+class PhoneLineIO:
+    """ "Phone line" browser test: the caller's mic and the AI's voice both go through an 8 kHz line
+    (the same filters as a real SIM Box call), so the owner hears exactly what a customer hears."""
+
+    def __init__(self, inner):
+        from voice_worker.telephony.audio import PHONE_RATE, Resampler
+
+        self.inner = inner
+        self._out_down, self._out_up = Resampler(OUT_RATE, PHONE_RATE), Resampler(PHONE_RATE, OUT_RATE)
+        self._in_down, self._in_up = Resampler(IN_RATE, PHONE_RATE), Resampler(PHONE_RATE, IN_RATE)
+
+    async def play(self, pcm: bytes) -> None:
+        await self.inner.play(self._out_up.process(self._out_down.process(pcm)))
+
+    async def flush(self) -> None:
+        self._out_down.reset()
+        self._out_up.reset()
+        await self.inner.flush()
+
+    async def event(self, data: dict) -> None:
+        await self.inner.event(data)
+
+    async def hang_up(self) -> None:
+        await self.inner.hang_up()
+
+    def narrow(self, pcm16k: bytes) -> bytes:
+        return self._in_up.process(self._in_down.process(pcm16k))
+
+
 class EngineProcessor(FrameProcessor):
     """Feeds pipeline frames to the engine and gives the engine a way to speak (EngineIO)."""
 
@@ -105,7 +134,8 @@ class EngineProcessor(FrameProcessor):
             await self.push_frame(frame, direction)
             self.create_task(self.engine.start())
         elif isinstance(frame, InputAudioRawFrame):
-            await self.engine.on_audio(frame.audio)
+            io = getattr(self.engine, "io", None)
+            await self.engine.on_audio(io.narrow(frame.audio) if isinstance(io, PhoneLineIO) else frame.audio)
         elif isinstance(frame, VADUserStartedSpeakingFrame):
             await self.engine.on_user_started()
             await self.push_frame(frame, direction)

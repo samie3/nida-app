@@ -8,7 +8,7 @@ import { Avatar, ChannelBadge, ChannelIcon, MessageStatus } from "@/components/p
 import { CHANNELS, type Channel, type ChannelStatus, type ConversationPage, type Template, type Thread } from "@/components/phase3/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge, StatusDot } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -32,6 +32,7 @@ function ConversationList({
   onSelect: (id: string) => void;
 }) {
   const t = useTranslations("inbox");
+  const tfix = useTranslations("fix");
   const f = useFormat();
   const [filter, setFilter] = React.useState<Filter>("all");
   const [unread, setUnread] = React.useState(false);
@@ -95,6 +96,13 @@ function ConversationList({
             icon={query || filter !== "all" || unread ? Search : Inbox}
             title={query || filter !== "all" || unread ? t("noMatch") : t("emptyTitle")}
             description={query || filter !== "all" || unread ? undefined : t("emptyBody")}
+            action={
+              !(query || filter !== "all" || unread) && (
+                <Link href="/leads" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                  {tfix("openLeads")}
+                </Link>
+              )
+            }
           />
         ) : (
           <ul className="divide-y divide-[var(--border)]">

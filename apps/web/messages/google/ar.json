@@ -12,15 +12,8 @@
       "notConfigured": "لم يُجهَّز بعد"
     },
     "setup": {
-      "title": "الخطوة ١ · مفتاح Google الخاص بك",
-      "body": "تحتاج Google أن تتعرّف على شركتك قبل أن تسمح لـ {brand} بالدخول. أنشئ «عميل OAuth» مجانيًا في Google Cloud (نحو ١٠ دقائق، مرة واحدة فقط) والصق قيمتيه هنا.",
-      "guide": "افتح دليل الخطوات",
-      "guideSteps": {
-        "s1": "أنشئ مشروعًا في Google Cloud",
-        "s2": "جهّز شاشة الموافقة",
-        "s3": "أنشئ عميل OAuth (تطبيق ويب)",
-        "s4": "الصق رابط إعادة التوجيه أدناه في العميل"
-      },
+      "title": "استخدام مشروع Google Cloud خاص بشركتك (متقدم)",
+      "body": "تحتاجه فقط إذا كانت شركتك ملزمة بمشروع Google خاص بها. غير ذلك اضغط «ربط Google» في الأعلى.",
       "redirect": "رابط إعادة التوجيه (انسخه إلى Google Cloud)",
       "copy": "نسخ",
       "copied": "تم النسخ",
@@ -28,24 +21,23 @@
       "clientIdHint": "يشبه 1234-abc….apps.googleusercontent.com",
       "clientSecret": "سرّ العميل (Client secret)",
       "clientSecretHint": "يُحفظ مشفّرًا. اتركه فارغًا للإبقاء على المحفوظ.",
-      "secretSaved": "يوجد سرّ محفوظ",
       "save": "حفظ المفتاح",
       "saved": "تم حفظ مفتاح Google",
-      "platform": "جهّز مزوّد الخدمة Google لك مسبقًا. يمكنك الربط مباشرة، أو لصق مفتاحك لاستخدام مشروع Google خاص بك.",
       "edit": "تغيير المفتاح",
       "remove": "إزالة إعداد Google",
       "removed": "تمت إزالة إعداد Google",
-      "openCloud": "افتح Google Cloud ← بيانات الاعتماد"
+      "openCloud": "افتح Google Cloud ← بيانات الاعتماد",
+      "inUse": "مستخدم"
     },
     "connect": {
-      "title": "الخطوة ٢ · اختر ما يُسمح لـ {brand} باستخدامه",
-      "body": "ستطلب منك Google الموافقة على هذه فقط. يمكنك تغييرها لاحقًا بإعادة الربط.",
+      "body": "التقويم وGmail وجهات الاتصال وجداول البيانات والنسخ الاحتياطي على Drive. ستطلب منك Google الموافقة.",
       "button": "ربط Google",
       "reconnect": "إعادة الربط",
       "update": "تحديث الصلاحيات",
       "redirecting": "جارٍ فتح Google…",
-      "needSetup": "احفظ مفتاح Google أولًا (الخطوة ١).",
-      "pickOne": "اختر واحدًا على الأقل."
+      "pickOne": "اختر واحدًا على الأقل.",
+      "permissions": "اختر ما تسمح به",
+      "askAdmin": "يمكن لمسؤول شركتك ربط Google."
     },
     "features": {
       "calendar": "التقويم",
@@ -223,7 +215,13 @@
       "connect": "اربط Google",
       "notConnected": "اربط حساب Google مرة واحدة، ثم استورد بضغطة."
     },
-    "setUp": "إعداد ←"
+    "setUp": "إعداد ←",
+    "notReady": {
+      "title": "لم يُجهَّز Google بعد",
+      "owner": "أضف مفتاح Google للمنصة مرة واحدة، وبعدها تربط كل شركة بضغطة واحدة.",
+      "askAdmin": "اطلب من مسؤول المنصة تجهيز Google.",
+      "setUp": "جهّز Google"
+    }
   },
   "errors": {
     "google_not_configured": "احفظ مفتاح Google أولًا.",

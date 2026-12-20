@@ -155,8 +155,8 @@ function EditorInner() {
           </div>
         </div>
         {canAdmin && (
-          <ConfirmButton size="sm" variant="ghost" onConfirm={remove} aria-label={tc("delete")}>
-            <Trash2 /> {tc("delete")}
+          <ConfirmButton size="icon" variant="ghost" onConfirm={remove} aria-label={tc("delete")} title={tc("delete")}>
+            <Trash2 />
           </ConfirmButton>
         )}
       </div>

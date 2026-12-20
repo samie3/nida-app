@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1 -Domain nida.example.com   # server with HTTPS
 #   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1 -Force                     # replace .env (keeps .env.bak)
 #
-# Same result as scripts/gen-env.sh: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN,
+# Same result as scripts/gen-env.sh: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN, SYNC_TOKEN,
 # SIMBOX_ARI_PASSWORD, POSTGRES_PASSWORD (+ DATABASE_URL), FAKE_WEBHOOK_SECRET, MOYASAR_WEBHOOK_SECRET.
 # Keys you get from a provider (Stripe whsec_..., API keys) are left empty: paste them yourself.
 param(
@@ -35,6 +35,7 @@ $val = [ordered]@{
     SECRET_KEY             = New-Secret 48
     ENCRYPTION_KEY         = New-Fernet
     INTERNAL_API_TOKEN     = New-Secret 32
+    SYNC_TOKEN             = New-Secret 32
     SIMBOX_ARI_PASSWORD    = New-Secret 24
     POSTGRES_PASSWORD      = $pg
     DATABASE_URL           = "postgresql://nida:$pg@db:5432/nida"

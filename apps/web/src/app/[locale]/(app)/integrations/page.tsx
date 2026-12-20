@@ -12,6 +12,7 @@ import {
   MessageSquareText,
   Plus,
   RotateCcw,
+  Send,
   SlidersHorizontal,
   Trash2,
   XCircle,
@@ -32,6 +33,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { GoogleMark, GoogleTab } from "@/components/google/google-tab";
+import { SmtpErrorNote, SmtpSheet, type SmtpTestResult } from "@/components/integrations/smtp-sheet";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import type { ChannelStatus } from "@/components/phase3/types";
@@ -61,10 +63,32 @@ function ProvidersTab() {
   const [adding, setAdding] = React.useState<Provider | null>(null);
   const [editing, setEditing] = React.useState<{ key: Key; provider: Provider } | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [smtpOpen, setSmtpOpen] = React.useState(false);
+  const [smtpErr, setSmtpErr] = React.useState<Record<string, string>>({});
   const reload = () => {
     providers.reload();
     keys.reload();
   };
+
+  /** Email keys: send a real test email to the person pressing the button. */
+  async function sendTestEmail(k: Key) {
+    setBusy(k.id);
+    try {
+      const r = await api<SmtpTestResult>("/integrations/smtp/test", { method: "POST", body: { key_id: k.id } });
+      setSmtpErr((m) => {
+        const next = { ...m };
+        if (r.ok) delete next[k.id];
+        else next[k.id] = r.code ?? "smtp_error";
+        return next;
+      });
+      if (r.ok) toast(t("smtp.testSent", { to: r.to }));
+      reload();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function act(id: string, fn: () => Promise<unknown>, ok?: string) {
     setBusy(id);
@@ -82,9 +106,10 @@ function ProvidersTab() {
   async function test(k: Key) {
     setBusy(k.id);
     try {
-      const r = await api<{ ok: boolean | null; status: string; latency_ms?: number }>(`/integrations/keys/${k.id}/test`, { method: "POST" });
+      const r = await api<{ ok: boolean | null; status: string; message?: string; latency_ms?: number }>(`/integrations/keys/${k.id}/test`, { method: "POST" });
       if (r.ok === null) toast(t("testUnsupported"));
       else if (r.ok) toast(t("testOk", { ms: f.number(r.latency_ms ?? 0) }));
+      else if (r.message?.startsWith("smtp_") && t.has(`smtp.err.${r.message}`)) toast(t(`smtp.err.${r.message}`), "error");
       else toast(t.has(`testFail.${r.status}`) ? t(`testFail.${r.status}`) : t("testFail.generic"), "error");
       reload();
     } catch (e) {
@@ -134,7 +159,8 @@ function ProvidersTab() {
                 ) : (
                   <ul className="flex flex-col gap-2 pb-2">
                     {pKeys.map((k, i) => (
-                      <li key={k.id} className="flex items-center gap-3 rounded-xl bg-surface-muted px-3 py-2.5">
+                      <li key={k.id} className="flex flex-col gap-2">
+                      <div className="flex items-center gap-3 rounded-xl bg-surface-muted px-3 py-2.5">
                         <span className="w-5 text-center text-xs text-subtle tabular">{f.number(i + 1)}</span>
                         <StatusDot status={k.health} />
                         <div className="min-w-0 flex-1">
@@ -147,7 +173,12 @@ function ProvidersTab() {
                         </div>
                         {canAdmin && (
                           <div className="flex items-center gap-1">
-                            {p.test_supported && (
+                            {p.provider === "smtp" && (
+                              <Button size="sm" variant="ghost" onClick={() => sendTestEmail(k)} loading={busy === k.id} aria-label={t("smtp.sendTest")} title={t("smtp.sendTest")}>
+                                {busy !== k.id && <Send />}
+                              </Button>
+                            )}
+                            {p.test_supported && p.provider !== "smtp" && (
                               <Button size="sm" variant="ghost" onClick={() => test(k)} loading={busy === k.id} aria-label={t("test")} title={t("test")}>
                                 {busy !== k.id && <Zap />}
                               </Button>
@@ -168,6 +199,8 @@ function ProvidersTab() {
                             </ConfirmButton>
                           </div>
                         )}
+                      </div>
+                      {smtpErr[k.id] && <SmtpErrorNote code={smtpErr[k.id]} onFixServer={() => setEditing({ key: k, provider: p })} />}
                       </li>
                     ))}
                   </ul>
@@ -178,7 +211,7 @@ function ProvidersTab() {
                   {t("getKey")} <ExternalLink className="size-3" />
                 </a>
                 {canAdmin && (
-                  <Button size="sm" variant="secondary" onClick={() => setAdding(p)}>
+                  <Button size="sm" variant="secondary" onClick={() => (p.provider === "smtp" ? setSmtpOpen(true) : setAdding(p))}>
                     <Plus /> {t("addKey")}
                   </Button>
                 )}
@@ -189,6 +222,8 @@ function ProvidersTab() {
       </div>
 
       <OtherConnections />
+
+      {smtpOpen && <SmtpSheet open={smtpOpen} onClose={() => setSmtpOpen(false)} onSaved={reload} />}
 
       <Sheet
         open={!!adding}

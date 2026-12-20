@@ -5,6 +5,7 @@ import * as React from "react";
 import { SECTOR_ICONS } from "@/components/site/sectors";
 import { useCan, useMe } from "@/components/shell/me-context";
 import { LocaleSwitch, ThemeSwitch } from "@/components/shell/preferences";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -174,7 +175,7 @@ export default function OnboardingPage() {
                 <Input id="ob-name" name="name" required maxLength={200} defaultValue={state.business.name || me.org.name} />
               </Field>
               <Field label={t("phone")} htmlFor="ob-phone">
-                <Input id="ob-phone" name="phone" type="tel" dir="ltr" inputMode="tel" placeholder="05xxxxxxxx" maxLength={32} defaultValue={state.business.phone} />
+                <PhoneInput id="ob-phone" name="phone" placeholder="05xxxxxxxx" maxLength={32} defaultValue={state.business.phone} />
               </Field>
               <Field label={t("city")} htmlFor="ob-city">
                 <Input id="ob-city" name="city" maxLength={120} defaultValue={state.business.city} />

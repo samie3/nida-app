@@ -29,17 +29,28 @@ from app.models import (
 )
 from app.privacy import erase_contact, mask_contact_rows
 from app.schemas import ORM, clean
-from app.services.phone import normalize_phone
+from app.services.phone import normalize_phone, org_region
 
 router = APIRouter(tags=["crm"])
+_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")  # search "٠٥٠…" like "050…"
 
 
 def _phone_or_422(v: str | None) -> str | None:
-    if v is None or v == "":
+    """Schema check: rejects text that is not a phone number in any region (kept as typed)."""
+    if v is None or v.strip() == "":
         return None
-    e164 = normalize_phone(v)
-    if not e164:
+    if not any(ch.isdigit() for ch in v):
         raise ValueError("invalid_phone")
+    return v.strip()
+
+
+def _to_e164(ctx: TenantContext, v: str | None) -> str | None:
+    """The real normalisation, with the company's phone region (Workspace -> profile)."""
+    if not v:
+        return None
+    e164 = normalize_phone(v, org_region(ctx.db))
+    if not e164:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_phone")
     return e164
 
 
@@ -194,12 +205,22 @@ class CompanyIn(BaseModel):
     industry: str = Field(default="", max_length=120)
     phone: str = Field(default="", max_length=32)
 
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str) -> str:
+        return (normalize_phone(v) or v.strip()) if v else v  # company numbers: tidy when readable
+
 
 class CompanyPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     website: str | None = Field(default=None, max_length=300)
     industry: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str | None) -> str | None:
+        return (normalize_phone(v) or v.strip()) if v else v
 
 
 class CompanyOut(ORM):
@@ -316,13 +337,14 @@ def list_contacts(
     stage_id: uuid.UUID | None = None,
     tag_id: uuid.UUID | None = None,
     consent: bool | None = None,
+    has_phone: bool | None = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=200),
 ):
     stmt = select(Contact)
     if q.strip():
         like = f"%{q.strip()}%"
-        digits = "".join(ch for ch in q if ch.isdigit())
+        digits = "".join(ch for ch in q.translate(_DIGITS) if ch in "0123456789")
         conds = [Contact.full_name.ilike(like), Contact.email.ilike(like), Contact.city.ilike(like)]
         if digits:
             conds.append(Contact.phone.ilike(f"%{digits.lstrip('0')}%"))
@@ -334,6 +356,8 @@ def list_contacts(
     if consent is not None:
         granted = select(Consent.contact_id).where(Consent.status == "granted")
         stmt = stmt.where(Contact.id.in_(granted) if consent else Contact.id.not_in(granted))
+    if has_phone is not None:
+        stmt = stmt.where(Contact.phone.is_not(None) if has_phone else Contact.phone.is_(None))
     total = ctx.db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     contacts = (
         ctx.db.execute(
@@ -351,6 +375,7 @@ def list_contacts(
 def create_contact(body: ContactIn, ctx: TenantContext = CanEdit):
     if not body.phone and not body.email:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "phone_or_email_required")
+    body.phone = _to_e164(ctx, body.phone)
     _check_refs(ctx, body.company_id, body.stage_id)
     dup = (
         ctx.db.execute(
@@ -418,6 +443,8 @@ def get_contact(contact_id: uuid.UUID, ctx: TenantContext = CanView):
 def update_contact(contact_id: uuid.UUID, body: ContactPatch, ctx: TenantContext = CanEdit):
     c = _get_contact(ctx, contact_id)
     changes = body.model_dump(exclude_unset=True)
+    if changes.get("phone"):
+        changes["phone"] = _to_e164(ctx, changes["phone"])
     _check_refs(ctx, changes.get("company_id"), changes.get("stage_id"))
     if "email" in changes and changes["email"]:
         changes["email"] = changes["email"].lower()
@@ -540,9 +567,7 @@ def list_dnc(ctx: TenantContext = CanView):
 
 @router.post("/dnc", response_model=DncOut, status_code=201)
 def add_dnc(body: DncIn, ctx: TenantContext = CanEdit):
-    phone = normalize_phone(body.phone)
-    if not phone:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_phone")
+    phone = _to_e164(ctx, body.phone)
     entry = ctx.db.execute(select(DncEntry).where(DncEntry.phone == phone)).scalar_one_or_none()
     if entry:
         return entry

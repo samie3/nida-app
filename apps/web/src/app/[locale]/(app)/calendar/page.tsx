@@ -627,7 +627,19 @@ export default function CalendarPage() {
         </div>
       )}
       {data && data.length === 0 && (
-        <EmptyState className="mt-2" icon={CalendarDays} title={t("emptyTitle")} description={t("emptyBody")} />
+        <EmptyState
+          className="mt-2"
+          icon={CalendarDays}
+          title={t("emptyTitle")}
+          description={t("emptyBody")}
+          action={
+            canEdit && (
+              <Button size="sm" onClick={() => setBooking(true)}>
+                <CalendarPlus /> {t("book")}
+              </Button>
+            )
+          }
+        />
       )}
       <BookSheet open={booking} onClose={() => setBooking(false)} onBooked={reload} />
       <MeetingSheet key={open?.id ?? "none"} m={open} onClose={() => setOpen(null)} onChanged={reload} />

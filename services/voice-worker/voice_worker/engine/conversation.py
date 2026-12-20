@@ -25,6 +25,7 @@ from typing import Protocol
 from voice_worker.engine import dialect as dialects
 from voice_worker.engine.speech import (
     FALLBACK_SORRY,
+    FILLERS,
     REPROMPTS,
     SILENCE_GOODBYE,
     FillerPicker,
@@ -88,6 +89,7 @@ class ConversationEngine:
         playback_events: bool = False,
         tick_seconds: float = 0.1,
         tools=None,
+        warm_fillers: bool = False,
     ):
         self.agent = agent
         # Phase 3 call tools (agent_tools.CallTools): book_meeting, find_free_slots, send_whatsapp.
@@ -105,6 +107,9 @@ class ConversationEngine:
             TurnConfig(
                 wait_for_callee=b.get("wait_for_callee", True),
                 barge_in=b.get("barge_in", True),
+                # Phone: the caller must talk ~0.35 s over the AI to stop it ("اها" doesn't).
+                barge_in_min_s=float(b.get("barge_in_min_ms", 0)) / 1000,
+                filler_after_s=float(b.get("filler_after_ms", 800)) / 1000,
                 # A linked "thinking" sound plays on a slow reply even with spoken fillers off (1.9).
                 fillers=bool(b.get("fillers", True) or (agent.get("sounds") or {}).get("thinking")),
                 silence_timeout_s=float(b.get("silence_timeout_s", 7)),
@@ -147,6 +152,14 @@ class ConversationEngine:
         self.dialect_voices: dict = dict(agent.get("dialect_voices") or {})
         self.dialect: str | None = None
         self._heard = ""
+        # Barge-in confirmation: what the caller says while talking over the AI (kept for their turn).
+        self._overlap_buf: bytearray | None = None
+        # Fillers are synthesized once at the start, so "امم…" plays at once instead of waiting for TTS,
+        # and never on two replies in a row (sounds less robotic).
+        self.warm_fillers = warm_fillers
+        self._filler_pcm: dict[str, bytes] = {}
+        self._turn_no = 0
+        self._filler_turn = -10
 
     # ------------------------------------------------------------------ setup
     def _tts_chain(self) -> list[tuple[str, str]]:
@@ -196,6 +209,13 @@ class ConversationEngine:
             )
         await self._handle(self.turns.start())
         self._ticker = asyncio.create_task(self._tick_loop())
+        if (
+            self.warm_fillers
+            and self.mode == "pipeline"
+            and self.turns.cfg.fillers
+            and not self.sounds.get("thinking")
+        ):
+            self._spawn(self._warm_fillers())
 
     async def _connect_realtime(self) -> None:
         prompt = self.agent.get("system_prompt", "")
@@ -235,20 +255,30 @@ class ConversationEngine:
         self._preroll.append(pcm)
         if self.turns.state == State.USER_SPEAKING:
             self._audio += pcm
+        elif self._overlap_buf is not None:
+            self._overlap_buf += pcm
 
     async def on_user_started(self) -> None:
         if self._closed:
             return
         self._user_stop_at = None
+        was_speaking = self.turns.state == State.SPEAKING
         if self.turns.state != State.USER_SPEAKING:
             self._audio = bytearray(b"".join(self._preroll))  # keep the first syllable
         await self._handle(self.turns.user_started())
+        if was_speaking and self.turns.overlapping:
+            self._overlap_buf = bytearray(b"".join(self._preroll))
 
     async def on_user_stopped(self) -> None:
         if self._closed:
             return
         self._user_stop_at = self.clock()
+        overlapping = self.turns.overlapping
         await self._handle(self.turns.user_stopped())
+        if overlapping and not self.turns.overlapping and self.turns.state == State.SPEAKING:
+            self._overlap_buf = None  # a backchannel ("اها", "ok"): the AI keeps talking
+            self._user_stop_at = None
+            await self.io.event({"type": "backchannel"})
 
     async def on_user_text(self, text: str) -> None:
         text = (text or "").strip()[:2000]
@@ -273,6 +303,8 @@ class ConversationEngine:
         if not self._producing:
             await self._handle(self.turns.bot_stopped())
             self.turns.touch()
+            if self.turns.state == State.USER_SPEAKING and self._overlap_buf is not None:
+                self._audio, self._overlap_buf = self._overlap_buf, None  # they kept talking: their turn
 
     async def hang_up(self, reason: str = "user") -> None:
         if self._closed:
@@ -334,6 +366,8 @@ class ConversationEngine:
                 self._last_turn_audio = audio
                 self._reply_task = self._spawn(self._respond(audio, text))
             elif action == Action.INTERRUPT:
+                if self._overlap_buf is not None:  # confirmed barge-in: keep what they said so far
+                    self._audio, self._overlap_buf = self._overlap_buf, None
                 await self._barge_in()
             elif action == Action.CANCEL_RESPONSE:
                 await self._cancel_reply()
@@ -482,13 +516,41 @@ class ConversationEngine:
         if self.sounds.get("thinking"):
             await self.io.event({"type": "sound", "slot": "thinking", "sound_id": self.sounds["thinking"]})
             return
-        if self._speak_lock.locked():
+        if self._speak_lock.locked() or self._turn_no - self._filler_turn < 2:
             return
+        self._filler_turn = self._turn_no
         text = self.fillers.pick(self.lang)
         await self.io.event({"type": "filler", "text": text})
         async with self._speak_lock:
+            cached = self._filler_pcm.get(text)
+            if cached:
+                await self._out(cached)
+                return
             with contextlib.suppress(AllProvidersFailed, ProviderError):
                 await self._speak(text)
+
+    async def _synth(self, text: str) -> bytes:
+        """One line to PCM (24 kHz) without playing it (filler cache)."""
+        voices = dict(self.tts_chain)
+        if not voices:
+            return b""
+        speed = float(self.voice.get("speed") or 1.0)
+
+        async def call(provider: str, key: str, config: dict) -> CallResult:
+            stream = await prime(self.p.tts(provider, key, config, text, voices[provider], speed, OUT_RATE))
+            return CallResult(value=stream, units=len(text), unit_type="chars")
+
+        res = await self.keys.arun("tts", call, operation="tts_filler", providers=list(voices))
+        return b"".join([chunk async for chunk in res.value])  # type: ignore[union-attr]
+
+    async def _warm_fillers(self) -> None:
+        for text in list(self.fillers.custom or FILLERS.get(self.lang, FILLERS["ar"])):
+            if self._closed:
+                return
+            with contextlib.suppress(Exception):  # no TTS now: the filler is synthesized when needed
+                pcm = await asyncio.wait_for(self._synth(text), 10)
+                if pcm:
+                    self._filler_pcm[text] = pcm
 
     async def _finish(self, end_call: bool) -> None:
         await self._handle(self.turns.response_done(end_call))
@@ -527,6 +589,7 @@ class ConversationEngine:
         return res.value
 
     async def _respond(self, audio: bytes, text: str | None) -> None:
+        self._turn_no += 1
         self._producing += 1
         self._turn_audio_started = False
         spoken: list[str] = []

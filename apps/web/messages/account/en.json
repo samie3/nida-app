@@ -184,7 +184,8 @@
       "orgs": "Companies",
       "plans": "Plans",
       "demos": "Demo requests",
-      "payments": "Payments"
+      "payments": "Payments",
+      "settings": "Settings"
     },
     "kpi": {
       "orgs": "Companies",
@@ -268,6 +269,29 @@
       "duplicate": "Duplicate"
     },
     "loadError": "Couldn't load data",
-    "you": "Your company"
+    "you": "Your company",
+    "google": {
+      "title": "Google sign-in for every company",
+      "body": "One Google OAuth client for the whole platform. Companies then connect Calendar, Gmail, Sheets and Drive with one click.",
+      "ready": "Ready",
+      "fromEnv": "Set on the server",
+      "notSet": "Not set",
+      "redirect": "Authorized redirect URIs",
+      "redirectHint": "Add each one to the OAuth client in Google Cloud.",
+      "origin": "Authorized JavaScript origin",
+      "copy": "Copy",
+      "clientId": "Client ID",
+      "clientIdHint": "Looks like 1234-abc….apps.googleusercontent.com",
+      "envHint": "Saving here replaces the server value.",
+      "clientSecret": "Client secret",
+      "secretHint": "Stored encrypted. Never shown again.",
+      "secretKept": "Stored encrypted. Leave empty to keep it.",
+      "saved": "Google client saved",
+      "remove": "Remove",
+      "removed": "Google client removed",
+      "openCloud": "Open Google Cloud",
+      "companies": "{n, plural, =0 {No company connected yet} one {# company connected} other {# companies connected}}",
+      "updated": "updated {when}"
+    }
   }
 }

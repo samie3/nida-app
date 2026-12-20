@@ -1,0 +1,73 @@
+{
+  "integrations": {
+    "smtp": {
+      "title": "Add email account",
+      "subtitle": "Send campaign and follow-up emails from your own address.",
+      "provider": "Email provider",
+      "presets": {
+        "gmail": "Gmail",
+        "workspace": "Google Workspace",
+        "hostinger": "Hostinger",
+        "outlook": "Outlook / Microsoft 365",
+        "custom": "Other"
+      },
+      "appPasswordHint": "Google needs an App Password, not your normal password.",
+      "createAppPassword": "Create an App Password",
+      "howToFix": "How to fix",
+      "checkServer": "Check server settings",
+      "email": "Email address",
+      "appPassword": "App Password",
+      "password": "Password",
+      "appPasswordFormat": "16 letters, spaces are fine.",
+      "passwordHint": "Your mailbox password.",
+      "fromName": "Sender name",
+      "fromNameHint": "What recipients see, e.g. your company name.",
+      "server": "Server settings",
+      "fromAddress": "Send from",
+      "fromAddressHint": "Leave empty to use the email address above.",
+      "host": "Server",
+      "port": "Port",
+      "security": "Security",
+      "securityHint": "Automatic picks SSL on port 465, STARTTLS otherwise.",
+      "securityAuto": "Automatic",
+      "sendTest": "Send test email",
+      "save": "Save",
+      "saved": "Email account saved",
+      "testSent": "Test email sent to {to}",
+      "err": {
+        "smtp_app_password": "Google rejected the password. Use an App Password (needs 2-Step Verification), not your normal one.",
+        "smtp_auth": "The email or password was rejected. Check them and try again.",
+        "smtp_connect": "Couldn't reach the mail server. Check the server and port.",
+        "smtp_host": "The server name wasn't found. Check it for typos.",
+        "smtp_microsoft_auth": "Microsoft blocks sending from apps by default. Turn on authenticated SMTP for this mailbox.",
+        "smtp_tls": "The secure connection failed. Try the other security option or port.",
+        "smtp_error": "The email test failed. Check the details and try again.",
+        "smtp_host_missing": "Enter the mail server name.",
+        "smtp_password_missing": "Enter the password."
+      }
+    },
+    "config": {
+      "phone_number_id": "Phone number ID",
+      "waba_id": "Business account ID",
+      "host": "Server",
+      "port": "Port",
+      "from_address": "Send-from address",
+      "username": "Username",
+      "from_name": "Sender name",
+      "security": "Security"
+    },
+    "configHint": {
+      "phone_number_id": "From Meta WhatsApp Business, API setup page",
+      "waba_id": "WhatsApp Business account ID (optional)",
+      "host": "e.g. smtp.gmail.com",
+      "port": "e.g. 587 or 465",
+      "from_address": "The address emails are sent from",
+      "username": "Leave empty to use the send-from address",
+      "from_name": "What recipients see",
+      "security": "ssl, starttls or leave empty for automatic"
+    }
+  },
+  "importReport": {
+    "reasonCol": "Reason"
+  }
+}

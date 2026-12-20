@@ -3,6 +3,7 @@ import { CalendarDays, Gift, Languages, Mic2, Plus, Search, ShieldCheck, Trash2,
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -78,6 +79,7 @@ function ValueInput({ field, value, onChange, id }: { field: RuleField; value: s
 
 function VoiceRules({ voices, canEdit }: { voices: VoiceLite[]; canEdit: boolean }) {
   const t = useTranslations("smart.personal");
+  const tfix = useTranslations("fix");
   const tc = useTranslations("smart.common");
   const settings = useSmartSettings();
   const [editRules, setRules] = React.useState<VoiceRule[] | null>(null);
@@ -89,7 +91,11 @@ function VoiceRules({ voices, canEdit }: { voices: VoiceLite[]; canEdit: boolean
   return (
     <>
       <Section icon={Mic2} title={t("voicesTitle")} description={t("voicesText")}>
-        {voices.length === 0 && <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">{t("noVoices")}</p>}
+        {voices.length === 0 && (
+          <FixHint href="/voice-studio" action={tfix("openVoiceStudio")} compact>
+            {t("noVoices")}
+          </FixHint>
+        )}
         {rules.length === 0 ? (
           <p className="text-sm text-subtle">{t("noRules")}</p>
         ) : (

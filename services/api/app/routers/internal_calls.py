@@ -576,6 +576,18 @@ class Heartbeat(BaseModel):
     devices: list[DeviceStatus] = Field(default_factory=list, max_length=64)
 
 
+def apply_device_status(line: SimLine, dev: DeviceStatus, now: datetime) -> None:
+    """One modem's report onto its line (shared with the paired-box report, routers/simbox.py)."""
+    # "busy" is a modem state; our own call table decides line occupancy.
+    line.status = "online" if dev.status == "busy" else dev.status
+    line.signal, line.volte, line.last_seen_at = dev.signal, dev.volte, now
+    line.last_error = dev.error
+    if dev.operator:
+        line.operator = dev.operator
+    if dev.phone_number and not line.phone_number:
+        line.phone_number = dev.phone_number
+
+
 @router.post("/lines/heartbeat")
 def lines_heartbeat(body: Heartbeat) -> dict:
     """The SIM Box reports each modem's state every ~30 s (services/simbox/health_reporter.py)."""
@@ -593,14 +605,7 @@ def lines_heartbeat(body: Heartbeat) -> dict:
             line = db.execute(
                 select(SimLine).where(SimLine.box == body.box, SimLine.device == dev.device)
             ).scalar_one()
-            # "busy" is a modem state; our own call table decides line occupancy.
-            line.status = "online" if dev.status == "busy" else dev.status
-            line.signal, line.volte, line.last_seen_at = dev.signal, dev.volte, now
-            line.last_error = dev.error
-            if dev.operator:
-                line.operator = dev.operator
-            if dev.phone_number and not line.phone_number:
-                line.phone_number = dev.phone_number
+            apply_device_status(line, dev, now)
             db.commit()
             updated += 1
     return {"updated": updated, "unknown": unknown}

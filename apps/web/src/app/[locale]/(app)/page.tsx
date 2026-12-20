@@ -27,9 +27,9 @@ type ProviderHealth = { provider: string; name: string; health: Health; keys: nu
 
 const CHECK_LINKS: Record<string, string> = {
   profile: "/workspace",
-  products: "/workspace?tab=products",
+  products: "/workspace?tab=products&open=add",
   knowledge: "/workspace?tab=knowledge",
-  team: "/workspace?tab=team",
+  team: "/workspace?tab=team&open=add",
   leads: "/import",
   keys: "/integrations",
 };
@@ -190,9 +190,11 @@ export default function HomePage() {
                   {health.data
                     .filter((p) => p.keys > 0)
                     .map((p) => (
-                      <li key={p.provider} className="flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2">
-                        <span className="text-sm">{p.name}</span>
-                        <StatusDot status={p.health} />
+                      <li key={p.provider}>
+                        <Link href="/integrations" className="flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2 transition hover:bg-border">
+                          <span className="text-sm">{p.name}</span>
+                          <StatusDot status={p.health} />
+                        </Link>
                       </li>
                     ))}
                 </ul>

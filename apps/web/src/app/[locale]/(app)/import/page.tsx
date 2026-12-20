@@ -1,6 +1,5 @@
 "use client";
 import {
-  AlertTriangle,
   CheckCircle2,
   ClipboardPaste,
   Download,
@@ -13,9 +12,12 @@ import {
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { GoogleImportCard } from "@/components/google/import-card";
+import { ImportReport, mergeFollowUp, type ImportResult } from "@/components/leads/import-report";
 import { useCan } from "@/components/shell/me-context";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FixHint } from "@/components/ui/fix-hint";
+import { Switch } from "@/components/ui/switch";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
@@ -28,7 +30,7 @@ import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
 type Preview = { source: string; headers: string[]; sample: string[][]; row_count: number; has_header: boolean; mapping: Record<string, string>; fields: string[] };
-type Result = { total_rows: number; created: number; updated: number; merged_in_file: number; skipped_empty: number; invalid_phones: number; with_consent: number; on_dnc: number; errors: { row: number; problem: string; value: string }[] };
+type Result = ImportResult;
 type Job = { id: string; source: string; filename: string; stats: Partial<Result>; created_at: string };
 
 function Steps({ step }: { step: number }) {
@@ -72,15 +74,10 @@ export default function ImportPage() {
   const [tag, setTag] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [result, setResult] = React.useState<Result | null>(null);
+  const [check, setCheck] = React.useState<Result | null>(null); // dry run: what the import will do
+  const [mergeExisting, setMergeExisting] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const step = result ? 2 : preview ? 1 : 0;
-
-  const formData = () => {
-    const fd = new FormData();
-    if (mode === "file" && file) fd.append("file", file);
-    else fd.append("text", text);
-    return fd;
-  };
 
   async function analyze(chosen?: File) {
     const fd = new FormData();
@@ -99,16 +96,80 @@ export default function ImportPage() {
     }
   }
 
+  const send = React.useCallback(
+    (extra: Record<string, string>) => {
+      const fd = new FormData();
+      if (mode === "file" && file) fd.append("file", file);
+      else fd.append("text", text);
+      fd.append("mapping", JSON.stringify(mapping));
+      if (tag.trim()) fd.append("tag", tag.trim());
+      for (const [k, v] of Object.entries(extra)) fd.append(k, v);
+      return api<Result>("/imports/commit", { method: "POST", form: fd });
+    },
+    [mode, file, text, mapping, tag],
+  );
+
+  // Check the rows (numbers fixed / duplicates / invalid) before importing; re-run when the mapping changes.
+  const mappingKey = JSON.stringify(mapping);
+  const canCheck = !!preview && !result && (Object.values(mapping).includes("phone") || Object.values(mapping).includes("email"));
+  React.useEffect(() => {
+    if (!canCheck) return;
+    let alive = true;
+    const id = window.setTimeout(() => {
+      send({ dry_run: "true", on_existing: mergeExisting ? "merge" : "skip" })
+        .then((r) => alive && setCheck(r))
+        .catch(() => alive && setCheck(null));
+    }, 400);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [canCheck, mappingKey, mergeExisting, send]);
+
   async function commit() {
-    const fd = formData();
-    fd.append("mapping", JSON.stringify(mapping));
-    if (tag.trim()) fd.append("tag", tag.trim());
     setBusy(true);
     try {
-      const r = await api<Result>("/imports/commit", { method: "POST", form: fd });
+      const r = await send({ on_existing: mergeExisting ? "merge" : "skip" });
       setResult(r);
       jobs.reload();
       window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importRows(rows: number[], opts: { overrides?: Record<number, string>; anyway?: boolean }) {
+    if (!result || !rows.length) return;
+    setBusy(true);
+    try {
+      const r = await send({
+        rows: JSON.stringify(rows),
+        on_existing: "skip",
+        ...(opts.overrides ? { overrides: JSON.stringify(opts.overrides) } : {}),
+        ...(opts.anyway ? { allow_invalid: "true" } : {}),
+      });
+      setResult(mergeFollowUp(result, r, rows, !!opts.anyway));
+      toast(t("rowsImported", { n: f.number(r.created) }));
+      jobs.reload();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function mergeRows(rows: number[]) {
+    if (!result) return;
+    setBusy(true);
+    try {
+      const r = await send({ rows: JSON.stringify(rows), on_existing: "merge" });
+      const done = new Set(rows);
+      const dups = (result.duplicate_rows ?? []).filter((d) => !(d.reason === "existing" && done.has(d.row)));
+      setResult({ ...result, updated: result.updated + r.updated, duplicate_rows: dups, duplicates: Math.max(0, (result.duplicates ?? 0) - r.updated) });
+      toast(t("rowsMerged", { n: f.number(r.updated) }));
+      jobs.reload();
     } catch (e) {
       toast(errorText(e), "error");
     } finally {
@@ -121,6 +182,7 @@ export default function ImportPage() {
     setText("");
     setPreview(null);
     setResult(null);
+    setCheck(null);
     setTag("");
   }
 
@@ -267,20 +329,45 @@ export default function ImportPage() {
           </Card>
 
           {!hasKey && (
-            <div className="flex items-start gap-3 rounded-2xl bg-danger-soft p-4 text-sm text-danger" role="alert">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {t("needKey")}
-            </div>
+            <FixHint
+              tone="danger"
+              action={t("mapPhone")}
+              onAction={() => {
+                const col = preview.headers.find((h) => !mapping[h] || mapping[h] === "custom" || mapping[h] === "ignore") ?? preview.headers[0];
+                setMapping({ ...mapping, [col]: "phone" });
+              }}
+            >
+              {t("needKey")}
+            </FixHint>
           )}
           {!hasConsent && hasKey && (
-            <div className="flex items-start gap-3 rounded-2xl bg-warning-soft p-4 text-sm text-warning">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0" /> {t("noConsentColumn")}
+            <FixHint tone="warning" icon={ShieldAlert} href="/help/compliance" action={t("learnConsent")}>
+              {t("noConsentColumn")}
+            </FixHint>
+          )}
+
+          {check && hasKey && (
+            <div className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-success">
+                <CheckCircle2 className="size-3.5" /> {t("willImport", { n: f.number(check.created + check.updated) })}
+              </span>
+              {!!check.fixed && <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{t("willFix", { n: f.number(check.fixed) })}</span>}
+              {!!check.duplicates && <span className="rounded-full bg-surface-muted px-3 py-1 text-muted">{t("willSkip", { n: f.number(check.duplicates) })}</span>}
+              {!!check.invalid && <span className="rounded-full bg-danger-soft px-3 py-1 text-danger">{t("willReject", { n: f.number(check.invalid) })}</span>}
             </div>
           )}
 
-          <Card className="p-5">
+          <Card className="flex flex-col gap-4 p-5">
             <Field label={t("tagAll")} htmlFor="tag" hint={t("tagAllHint")}>
               <Input id="tag" value={tag} onChange={(e) => setTag(e.target.value)} maxLength={64} className="sm:max-w-xs" />
             </Field>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>
+                {t("mergeExisting")}
+                <span className="block text-xs text-subtle">{t("mergeExistingHint")}</span>
+              </span>
+              <Switch checked={mergeExisting} onChange={setMergeExisting} label={t("mergeExisting")} />
+            </label>
           </Card>
 
           <div className="sticky bottom-4 z-10 flex justify-between gap-2">
@@ -296,41 +383,13 @@ export default function ImportPage() {
 
       {step === 2 && result && (
         <div className="flex flex-col gap-4 animate-slide-up">
-          <Card className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-success-soft text-success">
-              <CheckCircle2 className="size-8" />
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
+              <CheckCircle2 className="size-5" />
             </div>
-            <p className="text-xl font-semibold">{t("doneTitle")}</p>
-            <p className="max-w-md text-sm text-muted">{t("doneBody", { created: f.number(result.created), updated: f.number(result.updated) })}</p>
-          </Card>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(["created", "updated", "merged_in_file", "with_consent", "invalid_phones", "skipped_empty", "on_dnc", "total_rows"] as const).map((k) => (
-              <Card key={k} className="p-4">
-                <p className="text-xs text-muted">{t(`stats.${k}`)}</p>
-                <p className="mt-1 text-2xl font-semibold tabular">{f.number(result[k])}</p>
-              </Card>
-            ))}
+            <p className="text-lg font-semibold">{t("doneTitle")}</p>
           </div>
-          {result.errors.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t("problems")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col gap-1 text-sm">
-                  {result.errors.map((e, i) => (
-                    <li key={i} className="flex gap-3">
-                      <span className="w-16 text-subtle">{t("row", { n: e.row })}</span>
-                      <span>{t(`problem.${e.problem}`)}</span>
-                      <span className="text-muted" dir="ltr">
-                        {e.value}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
+          <ImportReport result={result} busy={busy} onImportRows={importRows} onMergeExisting={mergeRows} />
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={reset}>
               <RotateCcw /> {t("another")}

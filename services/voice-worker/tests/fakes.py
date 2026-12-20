@@ -141,6 +141,9 @@ def agent(**behaviour) -> dict:
         "fillers": False,
         "silence_timeout_s": 30,
         "max_silence_prompts": 2,
+        # Tests speak in compressed time (20 ms frames every 2 ms): barge in at once unless a test
+        # checks the backchannel rule itself.
+        "barge_in_min_ms": 0,
     }
     b.update(behaviour)
     return {

@@ -3,6 +3,7 @@ import { Ban, Building, KeyRound, Plus, ScrollText, Trash2, UserPlus } from "luc
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan, useMe } from "@/components/shell/me-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -283,7 +284,7 @@ export function ComplianceTab() {
                 }
               }}
             >
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05xxxxxxxx" dir="ltr" inputMode="tel" aria-label={t("phone")} className="max-w-xs" />
+              <PhoneInput value={phone} onChange={setPhone} placeholder="05xxxxxxxx" aria-label={t("phone")} className="max-w-xs" />
               <Button type="submit" variant="secondary" disabled={!phone.trim()}>
                 <Plus /> {t("add")}
               </Button>

@@ -1,5 +1,5 @@
 "use client";
-import { CalendarClock, ChevronLeft, ChevronRight, Headphones, History, PhoneCall, PhoneOff, Radio, Search } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, Headphones, History, Megaphone, PhoneCall, PhoneOff, Radio, Search, Smartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -9,7 +9,7 @@ import { SuperviseSheet } from "@/components/calls/supervise-sheet";
 import type { CallPage, CallRow, Callback, LiveBoard } from "@/components/calls/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -56,6 +56,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function LiveTab() {
   const t = useTranslations("calls");
+  const tn = useTranslations("fix");
   const f = useFormat();
   const dur = useDuration();
   const canEdit = useCan("agent");
@@ -90,7 +91,16 @@ function LiveTab() {
           <span className="text-xs text-subtle">{t("refreshing")}</span>
         </div>
         {data.calls.length === 0 ? (
-          <EmptyState icon={PhoneCall} title={t("noLiveTitle")} description={t("noLiveBody")} />
+          <EmptyState
+            icon={PhoneCall}
+            title={t("noLiveTitle")}
+            description={t("noLiveBody")}
+            action={
+              <Link href="/campaigns" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                <Megaphone /> {tn("campaigns")}
+              </Link>
+            }
+          />
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {data.calls.map((c) => {
@@ -141,6 +151,7 @@ function LiveTab() {
 
 function HistoryTab() {
   const t = useTranslations("calls");
+  const tn = useTranslations("fix");
   const f = useFormat();
   const dur = useDuration();
   const locale = useLocale();
@@ -182,7 +193,21 @@ function HistoryTab() {
         filtered ? (
           <EmptyState icon={Search} title={t("noMatch")} />
         ) : (
-          <EmptyState icon={History} title={t("noHistoryTitle")} description={t("noHistoryBody")} />
+          <EmptyState
+            icon={History}
+            title={t("noHistoryTitle")}
+            description={t("noHistoryBody")}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href="/campaigns/new" className={buttonVariants({ size: "sm" })}>
+                  <Megaphone /> {tn("newCampaign")}
+                </Link>
+                <Link href="/phones" className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                  <Smartphone /> {tn("testCall")}
+                </Link>
+              </div>
+            }
+          />
         )
       ) : (
         <>

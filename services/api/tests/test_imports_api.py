@@ -38,8 +38,18 @@ def test_1000_leads_import_with_duplicates_merged():
     assert c.get("/contacts", params={"page_size": 1}).json()["total"] == 1000
     assert c.get("/contacts", params={"consent": True, "page_size": 1}).json()["total"] == 500
 
-    # Re-importing the same file creates nothing new: everything merges into existing contacts.
-    again = c.post("/imports/commit", files=files, data={"mapping": json.dumps(mapping)}).json()
+    assert s["duplicates"] == 100 and s["invalid"] == 0
+    assert s["duplicate_rows"][0]["reason"] == "in_file"
+
+    # Re-importing the same file skips everything by default (listed as duplicates of existing contacts).
+    skip = c.post("/imports/commit", files=files, data={"mapping": json.dumps(mapping)}).json()
+    assert skip["created"] == 0 and skip["updated"] == 0 and skip["skipped_existing"] == 1000
+    assert skip["duplicates"] == 1100
+    assert {d["reason"] for d in skip["duplicate_rows"]} == {"in_file", "existing"}
+    # ... or, when asked, merges into the existing contacts (fill blanks only).
+    again = c.post(
+        "/imports/commit", files=files, data={"mapping": json.dumps(mapping), "on_existing": "merge"}
+    ).json()
     assert again["created"] == 0 and again["updated"] == 1000
     assert c.get("/contacts", params={"page_size": 1}).json()["total"] == 1000
 
@@ -51,7 +61,72 @@ def test_1000_leads_import_with_duplicates_merged():
     assert {e["kind"] for e in detail["events"]} == {"imported", "merged"}
     assert detail["consents"] == []  # row 7 said "لا"
 
-    assert len(c.get("/imports").json()) == 2
+    assert len(c.get("/imports").json()) == 3
+
+
+def test_import_report_fixed_invalid_and_reimport():
+    make_org("Org A", "owner@a.com")
+    c = login("owner@a.com")
+    text = (
+        "name,phone\n"
+        "Fix1,501234567\n"  # missing leading 0 -> fixed
+        "Fix2,+966 0551112222\n"  # extra 0 after +966 -> fixed
+        "Fix3,٠٥٠٣٣٣٤٤٤٤\n"  # Arabic digits -> fixed
+        "Plain,0504445555\n"  # normal national number: imported, not "fixed"
+        "Bad,12345\n"
+        "Bad2,05012\n"
+    )
+    mapping = json.dumps({"name": "full_name", "phone": "phone"})
+    dry = c.post("/imports/commit", data={"text": text, "mapping": mapping, "dry_run": "true"}).json()
+    assert dry["dry_run"] is True and dry["job_id"] is None and dry["created"] == 4
+    assert c.get("/contacts", params={"page_size": 1}).json()["total"] == 0  # nothing saved
+
+    r = c.post("/imports/commit", data={"text": text, "mapping": mapping}).json()
+    assert r["created"] == 4 and r["fixed"] == 3 and r["invalid"] == 2 and r["duplicates"] == 0
+    before_after = {f["before"]: f["after"] for f in r["fixed_rows"]}
+    assert before_after == {
+        "501234567": "+966501234567",
+        "+966 0551112222": "+966551112222",
+        "٠٥٠٣٣٣٤٤٤٤": "+966503334444",
+    }
+    assert [(x["row"], x["value"]) for x in r["invalid_rows"]] == [(6, "12345"), (7, "05012")]
+
+    # Fix one invalid row inline and import only that row.
+    fixed = c.post(
+        "/imports/commit",
+        data={"text": text, "mapping": mapping, "rows": "[6]", "overrides": json.dumps({"6": "0506667777"})},
+    ).json()
+    assert fixed["created"] == 1 and fixed["invalid"] == 0 and fixed["total_rows"] == 6
+    # Import the other one anyway: the contact is created without a phone, the typed value kept aside.
+    anyway = c.post(
+        "/imports/commit", data={"text": text, "mapping": mapping, "rows": "[7]", "allow_invalid": "true"}
+    ).json()
+    assert anyway["created"] == 1
+    hit = [x for x in c.get("/contacts", params={"q": "Bad2"}).json()["items"] if x["full_name"] == "Bad2"]
+    assert len(hit) == 1 and hit[0]["phone"] is None
+    assert c.get(f"/contacts/{hit[0]['id']}").json()["custom"] == {"phone_raw": "05012"}
+    assert c.get("/contacts", params={"page_size": 1}).json()["total"] == 6
+
+
+def test_phone_region_from_company_profile():
+    make_org("Org A", "owner@a.com")
+    c = login("owner@a.com")
+    prof = c.get("/workspace/profile").json()
+    assert prof["phone_region"] == "SA"
+    assert c.put("/workspace/profile", json={**prof, "phone_region": "ae"}).json()["phone_region"] == "AE"
+    # 050 1234567 is a UAE mobile for this company now.
+    r = c.post("/contacts", json={"full_name": "UAE", "phone": "050 123 4567"})
+    assert r.status_code == 201, r.text
+    assert r.json()["phone"] == "+971501234567"
+    out = c.post(
+        "/imports/commit", data={"text": "phone\n0551112222", "mapping": json.dumps({"phone": "phone"})}
+    ).json()
+    assert out["created"] == 1
+    assert c.get("/contacts", params={"q": "551112222"}).json()["items"][0]["phone"] == "+971551112222"
+    bad = c.put("/workspace/profile", json={**prof, "phone_region": "XX"})
+    assert bad.status_code == 422
+    # A profile save without the field keeps the region.
+    assert c.put("/workspace/profile", json={"name": "Org A"}).json()["phone_region"] == "AE"
 
 
 def test_xlsx_import_and_paste():
@@ -90,7 +165,7 @@ def test_xlsx_import_and_paste():
     prev = c.post("/imports/preview", data={"text": pasted}).json()
     assert prev["has_header"] is False and prev["row_count"] == 2
     s = c.post("/imports/commit", data={"text": pasted, "mapping": json.dumps(prev["mapping"])}).json()
-    assert s["created"] == 1 and s["updated"] == 1
+    assert s["created"] == 1 and s["updated"] == 0 and s["skipped_existing"] == 1  # Sara already exists
 
 
 def test_import_validation_errors():

@@ -73,10 +73,13 @@ export default function CompanyPage() {
         </div>
         {canEdit && (
           <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              <Pencil /> {tc("edit")}
+            <Button variant="secondary" size="icon" onClick={() => setEditing(true)} aria-label={tc("edit")} title={tc("edit")}>
+              <Pencil />
             </Button>
             <ConfirmButton
+              size="icon"
+              aria-label={tc("delete")}
+              title={tc("delete")}
               onConfirm={async () => {
                 try {
                   await api(`/companies/${data.id}`, { method: "DELETE" });
@@ -87,7 +90,7 @@ export default function CompanyPage() {
                 }
               }}
             >
-              <Trash2 /> {tc("delete")}
+              <Trash2 />
             </ConfirmButton>
           </div>
         )}

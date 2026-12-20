@@ -17,6 +17,7 @@ export function ConfirmButton({ onConfirm, children, ...props }: ButtonProps & {
     <Button
       {...props}
       variant={armed ? "danger" : (props.variant ?? "ghost")}
+      size={armed && props.size === "icon" ? "sm" : props.size}
       loading={busy}
       onClick={async () => {
         if (!armed) return setArmed(true);

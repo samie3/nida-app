@@ -9,7 +9,8 @@ import {
   HardDrive,
   KeyRound,
   Mail,
-  Plug,
+  Settings2,
+  SlidersHorizontal,
   Sheet as SheetIcon,
   Unplug,
   Users,
@@ -19,14 +20,14 @@ import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
 import { Badge, StatusDot, type Health } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
@@ -82,14 +83,13 @@ function CopyField({ value, label }: { value: string; label: string }) {
   );
 }
 
-function SetupCard({ status, onSaved }: { status: GoogleStatus; onSaved: () => void }) {
+/** Advanced, rarely needed: a company uses its own Google Cloud project instead of the platform's. */
+function OwnClientCard({ status, onSaved }: { status: GoogleStatus; onSaved: () => void }) {
   const t = useTranslations("google.setup");
   const tc = useTranslations("common");
   const toast = useToast();
   const errorText = useErrorText();
-  const canAdmin = useCan("admin");
-  const [editing, setEditing] = React.useState(!status.configured);
-  const [guide, setGuide] = React.useState(!status.configured);
+  const [editing, setEditing] = React.useState(!status.own_client);
   const [clientId, setClientId] = React.useState(status.client_id);
   const [secret, setSecret] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -112,57 +112,21 @@ function SetupCard({ status, onSaved }: { status: GoogleStatus; onSaved: () => v
     }
   }
 
-  const steps = ["s1", "s2", "s3", "s4"] as const;
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <CardTitle className="flex items-center gap-2">
-              <KeyRound className="size-4 text-accent" /> {t("title")}
-            </CardTitle>
-            <CardDescription>{status.uses_platform_client && !editing ? t("platform") : t("body")}</CardDescription>
-          </div>
-          {status.configured && !status.uses_platform_client && (
-            <Badge tone="success" className="shrink-0 whitespace-nowrap">
-              <Check className="size-3" /> {t("secretSaved")}
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <button
-          type="button"
-          onClick={() => setGuide((g) => !g)}
-          aria-expanded={guide}
-          className="flex items-center gap-2 self-start text-sm font-medium text-accent hover:underline"
-        >
-          <ChevronDown className={cn("size-4 transition-transform", guide && "rotate-180")} /> {t("guide")}
-        </button>
-        {guide && (
-          <ol className="flex flex-col gap-2 rounded-2xl bg-surface-muted p-4 text-sm animate-fade-in">
-            {steps.map((s, i) => (
-              <li key={s} className="flex items-start gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent tabular">
-                  {i + 1}
-                </span>
-                <span className="pt-0.5">{t(`guideSteps.${s}`)}</span>
-              </li>
-            ))}
-            <li className="ps-9 pt-1">
-              <a
-                href="https://console.cloud.google.com/apis/credentials"
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline"
-              >
-                {t("openCloud")} <ExternalLink className="size-3.5" />
-              </a>
-            </li>
-          </ol>
+    <details className="group rounded-[var(--radius-card)] border border-border bg-surface-solid/60 p-5" open={status.own_client || undefined}>
+      <summary className="flex cursor-pointer select-none items-center gap-2 text-sm font-medium text-muted marker:content-none">
+        <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        <KeyRound className="size-4" aria-hidden /> {t("title")}
+        {status.own_client && (
+          <Badge tone="success" className="ms-auto">
+            <Check className="size-3" /> {t("inUse")}
+          </Badge>
         )}
+      </summary>
+      <div className="mt-4 flex flex-col gap-4">
+        <p className="text-sm text-muted">{t("body")}</p>
         <CopyField value={status.redirect_uri} label={t("redirect")} />
-        {canAdmin && editing ? (
+        {editing ? (
           <form onSubmit={save} className="flex flex-col gap-4">
             <Field label={t("clientId")} hint={t("clientIdHint")} htmlFor="g-cid">
               <Input id="g-cid" dir="ltr" required autoComplete="off" value={clientId} onChange={(e) => setClientId(e.target.value)} />
@@ -179,48 +143,73 @@ function SetupCard({ status, onSaved }: { status: GoogleStatus; onSaved: () => v
                 onChange={(e) => setSecret(e.target.value)}
               />
             </Field>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" loading={busy}>
                 {t("save")}
               </Button>
-              {status.configured && (
+              {status.own_client && (
                 <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
                   {tc("cancel")}
                 </Button>
               )}
+              <a
+                href="https://console.cloud.google.com/apis/credentials"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="ms-auto inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+              >
+                {t("openCloud")} <ExternalLink className="size-3.5" />
+              </a>
             </div>
           </form>
         ) : (
-          canAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
-              {status.client_id && (
-                <code dir="ltr" className="truncate rounded-lg bg-surface-muted px-2 py-1 text-xs text-muted">
-                  {status.client_id}
-                </code>
-              )}
-              <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-                {t("edit")}
-              </Button>
-              {status.client_id && (
-                <ConfirmButton
-                  size="sm"
-                  onConfirm={async () => {
-                    try {
-                      await api("/google/client", { method: "DELETE" });
-                      toast(t("removed"));
-                      onSaved();
-                    } catch (e) {
-                      toast(errorText(e), "error");
-                    }
-                  }}
-                >
-                  {t("remove")}
-                </ConfirmButton>
-              )}
-            </div>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            <code dir="ltr" className="truncate rounded-lg bg-surface-muted px-2 py-1 text-xs text-muted">
+              {status.client_id}
+            </code>
+            <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+              {t("edit")}
+            </Button>
+            <ConfirmButton
+              size="sm"
+              onConfirm={async () => {
+                try {
+                  await api("/google/client", { method: "DELETE" });
+                  toast(t("removed"));
+                  onSaved();
+                } catch (e) {
+                  toast(errorText(e), "error");
+                }
+              }}
+            >
+              {t("remove")}
+            </ConfirmButton>
+          </div>
         )}
-      </CardContent>
+      </div>
+    </details>
+  );
+}
+
+/** No Google client anywhere yet: the platform owner jumps to the console field; others ask their admin. */
+function NotReadyCard({ status }: { status: GoogleStatus }) {
+  const t = useTranslations("google.notReady");
+  return (
+    <Card>
+      <div className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-warning-soft text-warning">
+          <AlertTriangle className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("title")}</p>
+          <p className="text-sm text-muted">{status.can_set_platform ? t("owner") : t("askAdmin")}</p>
+        </div>
+        {status.can_set_platform && (
+          <Link href="/console?tab=settings#google" className={buttonVariants({ variant: "primary" })}>
+            <Settings2 /> {t("setUp")}
+          </Link>
+        )}
+      </div>
     </Card>
   );
 }
@@ -232,6 +221,7 @@ function ConnectCard({ status }: { status: GoogleStatus }) {
   const canAdmin = useCan("admin");
   const connected = status.status === "connected";
   const [picked, setPicked] = React.useState<GoogleFeature[]>(connected ? status.features : FEATURES);
+  const [showScopes, setShowScopes] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const locale = typeof document !== "undefined" ? document.documentElement.lang || "ar" : "ar";
 
@@ -246,54 +236,60 @@ function ConnectCard({ status }: { status: GoogleStatus }) {
     }
   }
 
+  if (!canAdmin)
+    return connected ? null : (
+      <Card className="p-5 text-sm text-muted">{t("connect.askAdmin")}</Card>
+    );
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Plug className="size-4 text-accent" /> {t("connect.title")}
-        </CardTitle>
-        <CardDescription>{t("connect.body")}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {FEATURES.map((f) => {
-            const Icon = FEATURE_ICON[f];
-            const on = picked.includes(f);
-            return (
-              <label
-                key={f}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors",
-                  on ? "border-accent bg-accent-soft/50" : "border-border hover:bg-surface-muted",
-                  !canAdmin && "pointer-events-none opacity-70",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 accent-[var(--accent)]"
-                  checked={on}
-                  disabled={!canAdmin}
-                  onChange={(e) => setPicked((p) => (e.target.checked ? [...p, f] : p.filter((x) => x !== f)))}
-                />
-                <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">{t(`features.${f}`)}</span>
-                  <span className="text-xs leading-relaxed text-muted">{t(`featureHints.${f}`)}</span>
-                </span>
-              </label>
-            );
-          })}
+      <CardContent className="flex flex-col gap-4 pt-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={go} loading={busy} disabled={picked.length === 0} size="lg">
+            {!busy && <GoogleMark className="size-5 rounded-full bg-white p-0.5" />}
+            {busy ? t("connect.redirecting") : status.status === "error" ? t("connect.reconnect") : connected ? t("connect.update") : t("connect.button")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-expanded={showScopes}
+            aria-label={t("connect.permissions")}
+            title={t("connect.permissions")}
+            onClick={() => setShowScopes((v) => !v)}
+          >
+            <SlidersHorizontal />
+          </Button>
+          <p className="text-sm text-subtle">{t("connect.body")}</p>
         </div>
-        {canAdmin && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={go} loading={busy} disabled={!status.configured || picked.length === 0} size="lg">
-              <GoogleMark className="size-5 rounded-full bg-white p-0.5" />
-              {busy ? t("connect.redirecting") : status.status === "error" ? t("connect.reconnect") : connected ? t("connect.update") : t("connect.button")}
-            </Button>
-            {!status.configured && <p className="text-sm text-subtle">{t("connect.needSetup")}</p>}
-            {status.configured && picked.length === 0 && <p className="text-sm text-warning">{t("connect.pickOne")}</p>}
+        {showScopes && (
+          <div className="grid gap-2 sm:grid-cols-2 animate-fade-in">
+            {FEATURES.map((f) => {
+              const Icon = FEATURE_ICON[f];
+              const on = picked.includes(f);
+              return (
+                <label
+                  key={f}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors",
+                    on ? "border-accent bg-accent-soft/50" : "border-border hover:bg-surface-muted",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-[var(--accent)]"
+                    checked={on}
+                    onChange={(e) => setPicked((p) => (e.target.checked ? [...p, f] : p.filter((x) => x !== f)))}
+                  />
+                  <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium">{t(`features.${f}`)}</span>
+                    <span className="text-xs leading-relaxed text-muted">{t(`featureHints.${f}`)}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         )}
+        {picked.length === 0 && <p className="text-sm text-warning">{t("connect.pickOne")}</p>}
       </CardContent>
     </Card>
   );
@@ -390,6 +386,7 @@ function useConnectResult(reload: () => void) {
 
 export function GoogleTab() {
   const t = useTranslations("google");
+  const canAdmin = useCan("admin");
   const { data, error, reload } = useApi<GoogleStatus>("/google/status");
   useConnectResult(reload);
 
@@ -414,10 +411,7 @@ export function GoogleTab() {
   return (
     <div className="flex flex-col gap-4">
       <AccountCard status={data} onChange={reload} />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <SetupCard key={`${data.client_id}-${data.configured}`} status={data} onSaved={reload} />
-        <ConnectCard key={data.features.join(",") + data.status} status={data} />
-      </div>
+      {data.configured ? <ConnectCard key={data.features.join(",") + data.status} status={data} /> : <NotReadyCard status={data} />}
       {data.status === "connected" && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {on("calendar") && <CalendarCard status={data} onSaved={reload} />}
@@ -427,6 +421,7 @@ export function GoogleTab() {
           {on("drive") && <BackupCard status={data} onSaved={reload} />}
         </div>
       )}
+      {canAdmin && <OwnClientCard key={`${data.client_id}-${data.own_client}`} status={data} onSaved={reload} />}
     </div>
   );
 }

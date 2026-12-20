@@ -1,13 +1,16 @@
 "use client";
 import { ChevronLeft, ChevronRight, KanbanSquare, Plus, Search, ShieldCheck, Upload, Users, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { type ContactPage, type Stage, type Tag, stageTone } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FixHint, useOpenParam } from "@/components/ui/fix-hint";
 import { Field, Input, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
@@ -22,6 +25,14 @@ import { useApi } from "@/lib/use-api";
 const PAGE_SIZE = 25;
 
 export default function LeadsPage() {
+  return (
+    <React.Suspense>
+      <LeadsInner />
+    </React.Suspense>
+  );
+}
+
+function LeadsInner() {
   const t = useTranslations("leads");
   const tc = useTranslations("common");
   const tb = useTranslations("crm.board");
@@ -36,10 +47,15 @@ export default function LeadsPage() {
   const [debounced, setDebounced] = React.useState("");
   const [stage, setStage] = React.useState("");
   const [tag, setTag] = React.useState("");
-  const [consent, setConsent] = React.useState("");
+  // Deep links from hints: /leads?consent=false, /leads?no_phone=1, /leads?open=add
+  const search = useSearchParams();
+  const [consent, setConsent] = React.useState(() => (["true", "false"].includes(search.get("consent") ?? "") ? (search.get("consent") as string) : ""));
+  const [noPhone, setNoPhone] = React.useState(() => search.get("no_phone") === "1");
   const [page, setPage] = React.useState(1);
   const [adding, setAdding] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [dupId, setDupId] = React.useState<string | null>(null);
+  useOpenParam((what) => what === "add" && canEdit && setAdding(true));
 
   React.useEffect(() => {
     const id = setTimeout(() => {
@@ -54,11 +70,12 @@ export default function LeadsPage() {
   if (stage) params.set("stage_id", stage);
   if (tag) params.set("tag_id", tag);
   if (consent) params.set("consent", consent);
+  if (noPhone) params.set("has_phone", "false");
   const { data, loading } = useApi<ContactPage>(`/contacts?${params}`);
   const stages = useApi<Stage[]>("/pipeline/stages").data ?? [];
   const tags = useApi<Tag[]>("/tags").data ?? [];
   const stageById = Object.fromEntries(stages.map((s) => [s.id, s]));
-  const filtered = Boolean(debounced || stage || tag || consent);
+  const filtered = Boolean(debounced || stage || tag || consent || noPhone);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const Prev = locale === "ar" ? ChevronRight : ChevronLeft;
   const Next = locale === "ar" ? ChevronLeft : ChevronRight;
@@ -80,7 +97,9 @@ export default function LeadsPage() {
       toast(t("added"));
       router.push(`/leads/${created.id}`);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 409) toast(t("duplicate"), "error");
+      const id = err instanceof ApiError && err.status === 409 ? (err.body as { detail?: { id?: string } } | null)?.detail?.id : undefined;
+      if (id) setDupId(id);
+      else if (err instanceof ApiError && err.status === 409) toast(t("duplicate"), "error");
       else toast(errorText(err), "error");
     } finally {
       setSaving(false);
@@ -139,8 +158,13 @@ export default function LeadsPage() {
             <option value="false">{t("withoutConsent")}</option>
           </Select>
         </div>
+        {noPhone && (
+          <Badge tone="warning" className="self-start sm:self-auto">
+            {t("noPhoneFilter")}
+          </Badge>
+        )}
         {filtered && (
-          <Button variant="ghost" size="sm" onClick={() => (setQ(""), setStage(""), setTag(""), setConsent(""), setPage(1))}>
+          <Button variant="ghost" size="sm" onClick={() => (setQ(""), setStage(""), setTag(""), setConsent(""), setNoPhone(false), setPage(1))}>
             <X /> {t("clear")}
           </Button>
         )}
@@ -272,13 +296,18 @@ export default function LeadsPage() {
         )}
       </Card>
 
-      <Sheet open={adding} onClose={() => setAdding(false)} title={t("add")} description={t("addHint")} closeLabel={tc("close")}>
-        <form onSubmit={addLead} className="flex flex-col gap-4">
+      <Sheet open={adding} onClose={() => (setAdding(false), setDupId(null))} title={t("add")} description={t("addHint")} closeLabel={tc("close")}>
+        <form onSubmit={addLead} onChange={() => dupId && setDupId(null)} className="flex flex-col gap-4">
+          {dupId && (
+            <FixHint tone="warning" href={`/leads/${dupId}`} action={t("openExisting")} compact>
+              {t("duplicate")}
+            </FixHint>
+          )}
           <Field label={t("name")} htmlFor="ld-name">
             <Input id="ld-name" name="full_name" autoFocus maxLength={200} />
           </Field>
           <Field label={t("phone")} htmlFor="ld-phone" hint={t("phoneHint")}>
-            <Input id="ld-phone" name="phone" dir="ltr" inputMode="tel" placeholder="05xxxxxxxx" />
+            <PhoneInput id="ld-phone" name="phone" placeholder="05xxxxxxxx" maxLength={40} />
           </Field>
           <Field label={t("email")} htmlFor="ld-email">
             <Input id="ld-email" name="email" type="email" dir="ltr" />

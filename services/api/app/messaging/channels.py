@@ -14,8 +14,6 @@ service can rotate keys / lines and fall back. With MESSAGING_TRANSPORT=fake eve
 """
 
 import json
-import smtplib
-import ssl
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -27,6 +25,7 @@ import httpx
 
 from app.config import get_settings
 from app.key_manager.errors import ProviderError
+from app.messaging import smtp as smtp_mod
 
 GRAPH = "https://graph.facebook.com/v21.0"
 
@@ -42,7 +41,8 @@ class OutMessage:
     # Audio voice note (WhatsApp): bytes + mime type, uploaded first.
     audio: bytes | None = None
     audio_mime: str = "audio/mpeg"
-    from_name: str = ""
+    from_name: str = ""  # set in Settings -> Channels (wins)
+    default_from_name: str = ""  # the company name, used when nothing else names the sender
     reply_to: str = ""
     unsubscribe_url: str = ""  # one-click URL (List-Unsubscribe-Post)
     unsubscribe_page: str = ""  # human page linked in the email footer
@@ -129,7 +129,8 @@ def sms_parts(text: str) -> int:
 # --------------------------------------------------------------------------- email via SMTP
 def build_email(msg: OutMessage, from_addr: str) -> EmailMessage:
     em = EmailMessage()
-    em["From"] = formataddr((msg.from_name, from_addr)) if msg.from_name else from_addr
+    name = msg.from_name or msg.default_from_name
+    em["From"] = formataddr((name, from_addr)) if name else from_addr
     em["To"] = msg.to
     em["Subject"] = msg.subject or "(no subject)"
     em["Message-ID"] = make_msgid(domain=from_addr.split("@")[-1] or "nida.local")
@@ -156,33 +157,14 @@ def build_email(msg: OutMessage, from_addr: str) -> EmailMessage:
 
 
 def send_email_smtp(key: str, config: dict, msg: OutMessage) -> SendResult:
-    host = (config.get("host") or "").strip()
-    if not host:
-        raise ProviderError("bad_request", "SMTP host is missing")
-    port = int(config.get("port") or 587)
-    user = (config.get("username") or config.get("from_address") or "").strip()
-    from_addr = (config.get("from_address") or user).strip()
-    security = (config.get("security") or ("ssl" if port == 465 else "starttls")).lower()
-    em = build_email(msg, from_addr)
-    try:
-        ctx = ssl.create_default_context()
-        if security == "ssl":
-            server: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=20, context=ctx)
-        else:
-            server = smtplib.SMTP(host, port, timeout=20)
-        with server:
-            if security == "starttls":
-                server.starttls(context=ctx)
-            if user and key:
-                server.login(user, key)
-            server.send_message(em)
-    except smtplib.SMTPAuthenticationError as exc:
-        raise ProviderError("auth", "SMTP login refused") from exc
-    except smtplib.SMTPRecipientsRefused as exc:
-        raise ProviderError("bad_request", "recipient refused") from exc
-    except (TimeoutError, OSError, smtplib.SMTPException) as exc:
-        raise ProviderError("server", f"SMTP error: {type(exc).__name__}") from exc
-    return SendResult(external_id=str(em["Message-ID"]), provider="smtp", from_addr=from_addr)
+    """Send with the company's saved SMTP settings (SSL on 465, STARTTLS otherwise)."""
+    cfg = smtp_mod.config_from(key, config)
+    if cfg.from_name and not msg.from_name:
+        msg.from_name = cfg.from_name  # the mailbox's own sender name beats the company-name default
+    em = build_email(msg, cfg.from_address)
+    with smtp_mod.session(cfg) as server:
+        server.send_message(em)
+    return SendResult(external_id=str(em["Message-ID"]), provider="smtp", from_addr=cfg.from_address)
 
 
 # --------------------------------------------------------------------------- WhatsApp Cloud API
@@ -257,29 +239,14 @@ def test_whatsapp_key(client: httpx.Client, key: str, config: dict) -> None:
 
 
 def test_smtp_key(client: httpx.Client, key: str, config: dict) -> None:  # noqa: ARG001
-    config = config or {}
-    host = (config.get("host") or "").strip()
-    if not host:
-        raise ProviderError("bad_request", "Enter the SMTP host")
-    port = int(config.get("port") or 587)
-    user = (config.get("username") or config.get("from_address") or "").strip()
-    security = (config.get("security") or ("ssl" if port == 465 else "starttls")).lower()
-    try:
-        ctx = ssl.create_default_context()
-        server = (
-            smtplib.SMTP_SSL(host, port, timeout=15, context=ctx)
-            if security == "ssl"
-            else smtplib.SMTP(host, port, timeout=15)
-        )
-        with server:
-            if security == "starttls":
-                server.starttls(context=ctx)
-            if user and key:
-                server.login(user, key)
-    except smtplib.SMTPAuthenticationError as exc:
-        raise ProviderError("auth", "SMTP login refused") from exc
-    except (TimeoutError, OSError, smtplib.SMTPException) as exc:
-        raise ProviderError("server", f"SMTP error: {type(exc).__name__}") from exc
+    """Connect and log in (no email is sent). Raises ProviderError(kind, smtp_* code)."""
+    with smtp_mod.session(smtp_mod.config_from(key, config), timeout=15):
+        pass
+
+
+def send_test_email(key: str, config: dict, to: str, subject: str, body: str) -> SendResult:
+    """The "Send test email" button: really sends one short email to `to`."""
+    return send_email_smtp(key, config, OutMessage(channel="email", to=to, subject=subject, body=body))
 
 
 def dumps(obj) -> str:

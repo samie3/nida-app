@@ -9,10 +9,21 @@ export APP_URL="$URL" CORS_ORIGINS="${CORS_ORIGINS:-$URL}" COOKIE_SECURE="${COOK
 export API_INTERNAL_URL="http://127.0.0.1:8000"
 # Free plan has no voice worker in the cloud (it runs on your PC with the modem).
 export VOICE_WORKER_URL="${VOICE_WORKER_URL:-http://127.0.0.1:8100}"
+# The online copy is the standby: it never dials (no modem here) and runs the other timed jobs only
+# while the PC copy is not syncing (SYNC_TOKEN set on both, docs/DEPLOY.md "Online + home").
+export SYNC_ROLE="${SYNC_ROLE:-standby}"
 # A stable Fernet key derived from SECRET_KEY when ENCRYPTION_KEY is not set.
 if [ -z "${ENCRYPTION_KEY:-}" ]; then
   ENCRYPTION_KEY="$(/venv-api/bin/python /app/derive_key.py)"
   export ENCRYPTION_KEY
+fi
+
+# WhatsApp linked by QR: OFF by default here. It needs ~80-120 MB more memory (the free plan has 512 MB),
+# and Render's free disk is wiped on every restart/deploy and the service sleeps when idle, so the phone
+# would have to be linked again often. Set WA_BRIDGE=on to try it anyway.
+BRIDGE_PID=""
+if [ "${WA_BRIDGE:-off}" = "on" ] && [ -f /app/wa-bridge/src/index.js ]; then
+  export WA_BRIDGE_URL="http://127.0.0.1:8090"
 fi
 
 cd /app/api
@@ -32,11 +43,18 @@ done
 (cd /app/jobs && JOBS_HEALTH_PORT=0 exec /venv-jobs/bin/arq jobs.worker.WorkerSettings) &
 JOBS_PID=$!
 
+if [ -n "${WA_BRIDGE_URL:-}" ] && [ "${WA_BRIDGE:-off}" = "on" ]; then
+  (cd /app/wa-bridge && PORT=8090 HOST=127.0.0.1 API_URL=http://127.0.0.1:8000 DATA_DIR=/data/wa \
+    exec node --max-old-space-size=96 src/index.js) &
+  BRIDGE_PID=$!
+fi
+
 cd /app/web
 PORT="${PORT:-10000}" HOSTNAME=0.0.0.0 node --max-old-space-size=192 server.js &
 WEB_PID=$!
 
 # dash has no "wait -n": poll until any child exits, then exit so Render restarts the service.
-while kill -0 "$API_PID" 2>/dev/null && kill -0 "$JOBS_PID" 2>/dev/null && kill -0 "$WEB_PID" 2>/dev/null; do sleep 5; done
+while kill -0 "$API_PID" 2>/dev/null && kill -0 "$JOBS_PID" 2>/dev/null && kill -0 "$WEB_PID" 2>/dev/null \
+  && { [ -z "$BRIDGE_PID" ] || kill -0 "$BRIDGE_PID" 2>/dev/null; }; do sleep 5; done
 echo "a process stopped; exiting so Render restarts the service" >&2
 exit 1

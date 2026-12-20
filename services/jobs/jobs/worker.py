@@ -19,6 +19,13 @@ Timed tasks:
                          (GET /telephony/status: up? SIM Box reachable over ARI? which calls are live?)
                          and hands the result to the API's self-healing watchdog (3.14): stuck calls,
                          silent SIM Box, unregistered modems (restart), one owner alert per incident.
+  * sync_tick            every SYNC_SECONDS (default 120 s), only where SYNC_PEER_URL is set (the PC):
+                         the API swaps changes with the online copy (two-way, last write wins).
+  * online_keepalive     every ONLINE_PING_MINUTES (default 10), only where ONLINE_URL is set: opens the
+                         online copy's health page so the free host does not put it to sleep.
+Standby copy (SYNC_ROLE=standby, the online copy): never dials or runs the phone watchdog (no modem
+there), and runs the other timed tasks only while the PC copy has not synced for a while (the API's
+/internal/sync/leader decides), so a message or automation never runs twice.
 All call the API's /internal/* endpoints with the shared INTERNAL_API_TOKEN. All logic lives in the
 API (one place, one set of tests); the worker only keeps time. If the token is empty, phone calling
 is switched off and the timed tasks do nothing.
@@ -87,12 +94,56 @@ async def echo(ctx: dict, payload: dict) -> dict:  # noqa: ARG001 - ctx is requi
     return {"ok": True, "payload": payload}
 
 
-async def _call_api(ctx: dict, path: str) -> dict:
-    if not os.environ.get("INTERNAL_API_TOKEN"):
-        return {"skipped": "internal_api_token_not_set"}
+# Timed tasks that need the phone line: a standby copy (online, no modem) never runs them.
+TELEPHONY_PATHS = {"/internal/dialer/tick", "/internal/after-call/run", "/internal/watchdog/run"}
+LEADER_CACHE_SECONDS = 60
+
+
+def is_standby() -> bool:
+    return os.environ.get("SYNC_ROLE", "primary").strip().lower() == "standby"
+
+
+async def leader_active(ctx: dict) -> bool:
+    """Standby copies ask the API (cached for a minute) whether the PC copy is around. Errors = run."""
+    if not is_standby():
+        return True
+    now = datetime.now(UTC).timestamp()
+    cached = ctx.get("leader")
+    if cached and now - cached[0] < LEADER_CACHE_SECONDS:
+        return cached[1]
     client: httpx.AsyncClient = ctx.get("http") or api_client()
     try:
-        r = await client.post(path)
+        r = await client.get("/internal/sync/leader")
+        active = bool(r.json().get("active", True)) if r.status_code < 400 else True
+    except (httpx.HTTPError, ValueError):
+        active = True
+    finally:
+        if "http" not in ctx:
+            await client.aclose()
+    ctx["leader"] = (now, active)
+    return active
+
+
+async def _gate(ctx: dict, path: str) -> dict | None:
+    """Why this copy skips a timed task now, or None to run it."""
+    if not is_standby() or path.startswith("/internal/sync/"):
+        return None
+    if path in TELEPHONY_PATHS:
+        return {"skipped": "standby_no_phone_line"}
+    if not await leader_active(ctx):
+        return {"skipped": "standby_primary_active"}
+    return None
+
+
+async def _call_api(ctx: dict, path: str, timeout: float | None = None) -> dict:
+    if not os.environ.get("INTERNAL_API_TOKEN"):
+        return {"skipped": "internal_api_token_not_set"}
+    gate = await _gate(ctx, path)
+    if gate:
+        return gate
+    client: httpx.AsyncClient = ctx.get("http") or api_client()
+    try:
+        r = await client.post(path, timeout=timeout) if timeout else await client.post(path)
     except httpx.HTTPError as exc:
         log.warning("%s: api unreachable (%s)", path, type(exc).__name__)
         return {"error": "api_unreachable"}
@@ -187,6 +238,9 @@ async def watchdog_tick(ctx: dict) -> dict:
     """3.14: probe the voice-worker, then let the API check lines, SIM Boxes and stuck calls."""
     if not os.environ.get("INTERNAL_API_TOKEN"):
         return {"skipped": "internal_api_token_not_set"}
+    gate = await _gate(ctx, "/internal/watchdog/run")
+    if gate:
+        return gate
     probe = await probe_voice_worker(ctx.get("voice_transport"))
     client: httpx.AsyncClient = ctx.get("http") or api_client()
     try:
@@ -203,6 +257,33 @@ async def watchdog_tick(ctx: dict) -> dict:
     return r.json()
 
 
+async def sync_tick(ctx: dict) -> dict:
+    """PC copy: swap changes with the online copy (the API does the work and keeps the cursors)."""
+    if not os.environ.get("SYNC_PEER_URL") or not os.environ.get("SYNC_TOKEN"):
+        return {"skipped": "sync_not_configured"}
+    return await _call_api(ctx, "/internal/sync/run", timeout=880.0)
+
+
+async def online_keepalive(ctx: dict, transport: httpx.AsyncBaseTransport | None = None) -> dict:
+    """Open the online copy's health page so the free host keeps it awake while this PC is on.
+
+    One free Render service running all month uses about 744 of the 750 free hours, so this is safe.
+    """
+    url = os.environ.get("ONLINE_URL", "").strip().rstrip("/")
+    if not url:
+        return {"skipped": "online_url_not_set"}
+    transport = transport or ctx.get("online_transport")
+    async with httpx.AsyncClient(timeout=90.0, transport=transport, follow_redirects=True) as c:
+        try:
+            r = await c.get(f"{url}/ar/health")
+        except httpx.HTTPError as exc:
+            log.warning("online copy unreachable (%s)", type(exc).__name__)
+            return {"ok": False, "error": "unreachable"}
+    return {"ok": r.status_code < 400, "status": r.status_code}
+
+
+SYNC_SECONDS = int(os.environ.get("SYNC_SECONDS", "120"))
+ONLINE_PING_MINUTES = int(os.environ.get("ONLINE_PING_MINUTES", "10"))
 DIALER_TICK_SECONDS = int(os.environ.get("DIALER_TICK_SECONDS", "10"))
 WATCHDOG_SECONDS = int(os.environ.get("WATCHDOG_SECONDS", "60"))
 AFTER_CALL_SECONDS = int(os.environ.get("AFTER_CALL_SECONDS", "30"))
@@ -224,6 +305,8 @@ class WorkerSettings:
         smart_tick,
         smart_daily,
         watchdog_tick,
+        sync_tick,
+        online_keepalive,
     ]
     on_startup = startup
     on_shutdown = shutdown
@@ -261,6 +344,16 @@ class WorkerSettings:
         cron(smart_daily, minute={7}, second={40}, timeout=900, max_tries=1),
         # 3.14 self-healing watchdog (offset so it never starts with the dialer tick).
         cron(watchdog_tick, minute=_minutes(WATCHDOG_SECONDS), second={25}, timeout=50, max_tries=1),
+        # Two-way sync with the online copy (PC side) and keeping the online copy awake.
+        cron(sync_tick, minute=_minutes(SYNC_SECONDS), second={50}, timeout=900, max_tries=1),
+        cron(
+            online_keepalive,
+            minute=set(range(3, 60, max(1, min(60, ONLINE_PING_MINUTES)))),
+            second={10},
+            timeout=120,
+            max_tries=1,
+            run_at_startup=True,
+        ),
     ]
     redis_settings = RedisSettings.from_dsn(os.environ.get("REDIS_URL", "redis://localhost:6379/0"))
     max_jobs = 10

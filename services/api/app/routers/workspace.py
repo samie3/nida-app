@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
+import phonenumbers
 from fastapi import APIRouter
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
@@ -29,6 +30,18 @@ class ProfileIn(BaseModel):
     phone: str = Field(default="", max_length=32)
     hours: dict = Field(default_factory=dict)
     locations: list[str] = Field(default_factory=list, max_length=50)
+    # Country for numbers typed without a country code; omitted = keep the current one.
+    phone_region: str | None = Field(default=None, min_length=2, max_length=2)
+
+    @field_validator("phone_region")
+    @classmethod
+    def _region(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.upper()
+        if v not in phonenumbers.SUPPORTED_REGIONS:
+            raise ValueError("invalid_region")
+        return v
 
     @field_validator("name", "sector", "description", "tone", "website", "phone")
     @classmethod
@@ -54,9 +67,11 @@ def get_profile(ctx: TenantContext = CanView):
 def put_profile(body: ProfileIn, ctx: TenantContext = CanAdmin):
     profile = ctx.db.execute(select(BusinessProfile)).scalar_one_or_none() or BusinessProfile()
     for k, v in body.model_dump().items():
+        if k == "phone_region" and v is None:
+            continue
         setattr(profile, k, v)
     if body.phone:
-        profile.phone = normalize_phone(body.phone) or body.phone
+        profile.phone = normalize_phone(body.phone, profile.phone_region or None) or body.phone
     ctx.db.add(profile)
     audit(ctx.db, ctx, "business_profile.updated", "business_profile")
     ctx.db.commit()

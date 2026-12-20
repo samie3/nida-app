@@ -2,6 +2,7 @@
 import { AudioLines, BookOpenText, Keyboard, Mic, MicOff, PhoneCall, PhoneOff, RotateCcw, Send, Sparkles, TriangleAlert, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,7 +10,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Tabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
-import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
@@ -249,12 +249,9 @@ function VoiceTalk({ agentId, dirty }: { agentId: string; dirty: boolean }) {
         </div>
       )}
       {noKeys && (
-        <p className="mx-4 mt-2 rounded-xl bg-warning-soft px-3 py-2 text-xs text-warning">
-          {t("noKeys")}{" "}
-          <Link href="/integrations" className="font-medium underline">
-            {t("addKeys")}
-          </Link>
-        </p>
+        <FixHint href="/integrations" action={t("addKeys")} compact className="mx-4 mt-2">
+          {t("noKeys")}
+        </FixHint>
       )}
 
       <div ref={ref} className="mt-2 flex flex-1 flex-col gap-2 overflow-y-auto border-t border-border p-4">

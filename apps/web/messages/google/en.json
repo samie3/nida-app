@@ -9,18 +9,11 @@
       "connected": "Connected",
       "not_connected": "Not connected",
       "error": "Needs reconnecting",
-      "notConfigured": "Not set up"
+      "notConfigured": "Not set up yet"
     },
     "setup": {
-      "title": "Step 1 · Your Google key",
-      "body": "Google needs to know your company before it lets {brand} in. Create a free \"OAuth client\" in Google Cloud (about 10 minutes, once) and paste its two values here.",
-      "guide": "Open the step-by-step guide",
-      "guideSteps": {
-        "s1": "Create a Google Cloud project",
-        "s2": "Set up the consent screen",
-        "s3": "Create an OAuth client (Web application)",
-        "s4": "Paste the redirect URL below into the client"
-      },
+      "title": "Use your own Google Cloud project (advanced)",
+      "body": "Only needed if your company must use its own Google project. Otherwise just press Connect Google above.",
       "redirect": "Redirect URL (copy this into Google Cloud)",
       "copy": "Copy",
       "copied": "Copied",
@@ -28,24 +21,23 @@
       "clientIdHint": "Looks like 1234-abc….apps.googleusercontent.com",
       "clientSecret": "Client secret",
       "clientSecretHint": "Stored encrypted. Leave empty to keep the saved one.",
-      "secretSaved": "A secret is saved",
       "save": "Save key",
       "saved": "Google key saved",
-      "platform": "Your provider set up Google for you. You can connect straight away, or paste your own key to use your own Google project.",
       "edit": "Change key",
       "remove": "Remove Google setup",
       "removed": "Google setup removed",
-      "openCloud": "Open Google Cloud → Credentials"
+      "openCloud": "Open Google Cloud → Credentials",
+      "inUse": "In use"
     },
     "connect": {
-      "title": "Step 2 · Choose what {brand} may use",
-      "body": "Google will ask you to approve exactly these. You can change them later by connecting again.",
+      "body": "Calendar, Gmail, Contacts, Sheets and Drive backup. Google asks you to approve.",
       "button": "Connect Google",
       "reconnect": "Reconnect",
       "update": "Update permissions",
       "redirecting": "Opening Google…",
-      "needSetup": "Save your Google key first (step 1).",
-      "pickOne": "Pick at least one."
+      "pickOne": "Pick at least one.",
+      "permissions": "Choose what to allow",
+      "askAdmin": "An admin of your company can connect Google."
     },
     "features": {
       "calendar": "Calendar",
@@ -223,7 +215,13 @@
       "connect": "Connect Google",
       "notConnected": "Connect your Google account once, then import with one tap."
     },
-    "setUp": "Set up →"
+    "setUp": "Set up →",
+    "notReady": {
+      "title": "Google isn't set up yet",
+      "owner": "Add the platform's Google key once, then every company connects with one click.",
+      "askAdmin": "Ask your admin to set up Google for this platform.",
+      "setUp": "Set up Google"
+    }
   },
   "errors": {
     "google_not_configured": "Save your Google key first.",

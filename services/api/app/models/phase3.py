@@ -92,6 +92,9 @@ class ChannelSettings(IdMixin, TimestampMixin, OrgScoped, Base):
     whatsapp_phone_number_id: Mapped[str] = mapped_column(String(64), default="", index=True)
     whatsapp_verify_token: Mapped[str] = mapped_column(String(120), default="")
     whatsapp_app_secret_enc: Mapped[str] = mapped_column(Text, default="")  # Fernet
+    # WhatsApp linked by QR (services/wa-bridge, like WhatsApp Web): "" | connected | disconnected.
+    whatsapp_qr_status: Mapped[str] = mapped_column(String(16), default="", server_default="")
+    whatsapp_qr_phone: Mapped[str] = mapped_column(String(32), default="", server_default="")
     email_from_name: Mapped[str] = mapped_column(String(120), default="")
     email_reply_to: Mapped[str] = mapped_column(String(320), default="")
     auto_reply_opt_out: Mapped[bool] = mapped_column(Boolean, default=True)

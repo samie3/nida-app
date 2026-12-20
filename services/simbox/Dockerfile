@@ -37,7 +37,7 @@ RUN MODDIR="$(dirname "$(find /usr/lib -name app_audiosocket.so | head -n1)")" \
  && echo "chan_quectel installed in $MODDIR"
 
 COPY config/ /opt/nida/templates/
-COPY health_reporter.py sms_gateway.py entrypoint.sh /opt/nida/
+COPY health_reporter.py sms_gateway.py modem.py entrypoint.sh /opt/nida/
 RUN chmod +x /opt/nida/entrypoint.sh \
  && usermod -a -G dialout,audio asterisk
 

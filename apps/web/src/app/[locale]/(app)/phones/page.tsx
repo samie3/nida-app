@@ -1,23 +1,26 @@
 "use client";
-import { BookOpen, Moon, Pencil, PhoneCall, Plus, Smartphone, Sun, Trash2 } from "lucide-react";
+import { BookOpen, Cable, ChevronRight, Moon, Pencil, PhoneCall, Plus, Smartphone, Sun, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { SignalBars, usePoll } from "@/components/calls/shared";
 import type { Incident, Line, Protection } from "@/components/calls/types";
 import { IncidentsCard, ProtectionCard } from "@/components/phones/protection";
+import { BoxCard, ConnectWizard, type SimBox } from "@/components/phones/simbox";
 import { useCan } from "@/components/shell/me-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge, StatusDot } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useOpenParam } from "@/components/ui/fix-hint";
 import { Field, Input, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
@@ -109,7 +112,13 @@ function LineCard({ line, onEdit, onTest, onWake, canEdit }: { line: Line; onEdi
       </div>
 
       <p className="text-xs text-subtle">
-        {line.last_seen_at ? t("lastSeen", { ago: f.ago(line.last_seen_at) }) : t("neverSeen")}
+        {line.last_seen_at ? (
+          t("lastSeen", { ago: f.ago(line.last_seen_at) })
+        ) : (
+          <Link href="/help/phones" className="text-warning underline-offset-2 hover:underline">
+            {t("neverSeen")}
+          </Link>
+        )}
         {line.last_error && <span className="text-danger"> · {line.last_error}</span>}
       </p>
 
@@ -118,8 +127,8 @@ function LineCard({ line, onEdit, onTest, onWake, canEdit }: { line: Line; onEdi
           <Button variant="secondary" size="sm" onClick={onTest} disabled={!line.enabled || line.in_call}>
             <PhoneCall /> {t("testCall")}
           </Button>
-          <Button variant="ghost" size="sm" onClick={onEdit}>
-            <Pencil /> {t("edit")}
+          <Button variant="ghost" size="icon" className="ms-auto size-8" onClick={onEdit} aria-label={t("edit")} title={t("edit")}>
+            <Pencil />
           </Button>
         </div>
       )}
@@ -128,6 +137,14 @@ function LineCard({ line, onEdit, onTest, onWake, canEdit }: { line: Line; onEdi
 }
 
 export default function PhonesPage() {
+  return (
+    <React.Suspense>
+      <PhonesInner />
+    </React.Suspense>
+  );
+}
+
+function PhonesInner() {
   const t = useTranslations("phones");
   const tc = useTranslations("common");
   const canAdmin = useCan("admin");
@@ -139,12 +156,23 @@ export default function PhonesPage() {
   const incidents = useApi<Incident[]>("/lines/incidents");
   const protection = useApi<Protection>("/lines/protection");
   const reloadIncidents = incidents.reload;
+  const boxes = useApi<SimBox[]>("/simboxes");
+  const reloadBoxes = boxes.reload;
+  const ts = useTranslations("simbox");
+  const [connectOpen, setConnectOpen] = React.useState(false);
+  const refreshAll = React.useCallback(() => {
+    reloadBoxes();
+    reload();
+  }, [reloadBoxes, reload]);
+  usePoll(reloadBoxes, 15000, !connectOpen);
   usePoll(reload, 15000);
   usePoll(reloadIncidents, 30000);
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [testLine, setTestLine] = React.useState<Line | null>(null);
   const [busy, setBusy] = React.useState(false);
   const set = (k: keyof Line, v: unknown) => setDraft((d) => ({ ...(d ?? {}), [k]: v }));
+  // Deep links from hints elsewhere: /phones?open=add opens the "Add line" sheet.
+  useOpenParam((what) => what === "add" && canAdmin && setDraft({ ...EMPTY }));
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -171,6 +199,18 @@ export default function PhonesPage() {
       setBusy(false);
     }
   }
+
+  const lineHandlers = {
+    onAddLine: (box: string, device: string) => setDraft({ ...EMPTY, box, device }),
+    onTestCall: (lineId: string) => {
+      const line = data?.find((l) => l.id === lineId);
+      if (line) setTestLine(line);
+    },
+    onOpenLine: (lineId: string) => {
+      const line = data?.find((l) => l.id === lineId);
+      if (line) setDraft({ ...line });
+    },
+  };
 
   async function wake(line: Line) {
     try {
@@ -207,12 +247,25 @@ export default function PhonesPage() {
         description={t("subtitle")}
         actions={
           canAdmin && (
-            <Button onClick={() => setDraft({ ...EMPTY })}>
-              <Plus /> {t("add")}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => setDraft({ ...EMPTY })} title={t("add")} aria-label={t("add")}>
+                <Plus /> <span className="hidden sm:inline">{t("add")}</span>
+              </Button>
+              <Button onClick={() => setConnectOpen(true)}>
+                <Cable /> {boxes.data?.length ? ts("connectAnother") : ts("connect")}
+              </Button>
+            </div>
           )
         }
       />
+
+      {boxes.data && boxes.data.length > 0 && (
+        <div className="mb-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {boxes.data.map((b) => (
+            <BoxCard key={b.id} box={b} canEdit={canAdmin} onChanged={refreshAll} onShowCommand={() => setConnectOpen(true)} {...lineHandlers} />
+          ))}
+        </div>
+      )}
 
       {data && data.length > 0 && <IncidentsCard incidents={incidents.data} lineNames={Object.fromEntries(data.map((l) => [l.id, l.name]))} />}
 
@@ -230,8 +283,8 @@ export default function PhonesPage() {
             description={t("emptyBody")}
             action={
               canAdmin && (
-                <Button onClick={() => setDraft({ ...EMPTY })}>
-                  <Plus /> {t("add")}
+                <Button onClick={() => setConnectOpen(true)}>
+                  <Cable /> {ts("connect")}
                 </Button>
               )
             }
@@ -247,15 +300,23 @@ export default function PhonesPage() {
 
       {data && data.length > 0 && protection.data && <ProtectionCard value={protection.data} canEdit={canAdmin} onSaved={(p) => protection.setData(p)} />}
 
-      <Card className="mt-5 flex items-start gap-3 p-5">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-muted text-muted">
-          <BookOpen className="size-5" />
-        </div>
-        <div>
-          <p className="font-medium">{t("guide")}</p>
-          <p className="text-sm text-muted">{t("guideBody")}</p>
-        </div>
-      </Card>
+      <Link href="/help/phones" className="mt-5 flex items-center gap-3 rounded-[var(--radius-card)] p-4 text-sm text-muted transition hover:bg-surface-muted hover:text-fg">
+        <BookOpen className="size-5 shrink-0" aria-hidden />
+        <span className="flex-1">
+          <span className="font-medium text-fg">{t("guide")}</span> · {t("guideBody")}
+        </span>
+        <ChevronRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
+      </Link>
+      <ConnectWizard
+        open={connectOpen}
+        onClose={() => {
+          setConnectOpen(false);
+          refreshAll();
+        }}
+        boxes={boxes.data ?? []}
+        onBoxesChanged={refreshAll}
+        {...lineHandlers}
+      />
 
       <Sheet open={draft !== null} onClose={() => setDraft(null)} title={draft?.id ? t("edit") : t("add")} closeLabel={tc("close")}>
         {draft && (
@@ -273,7 +334,7 @@ export default function PhonesPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("number")} htmlFor="ln-num">
-                <Input id="ln-num" dir="ltr" inputMode="tel" placeholder="05xxxxxxxx" value={draft.phone_number ?? ""} onChange={(e) => set("phone_number", e.target.value)} />
+                <PhoneInput id="ln-num" placeholder="05xxxxxxxx" maxLength={32} value={draft.phone_number ?? ""} onChange={(v) => set("phone_number", v)} />
               </Field>
               <Field label={t("operator")} htmlFor="ln-op">
                 <Input id="ln-op" value={draft.operator ?? ""} onChange={(e) => set("operator", e.target.value)} />
@@ -328,7 +389,7 @@ export default function PhonesPage() {
       <Sheet open={testLine !== null} onClose={() => setTestLine(null)} title={t("testTitle")} description={t("testBody")} closeLabel={tc("close")}>
         <form onSubmit={testCall} className="flex flex-col gap-4">
           <Field label={t("testTo")} htmlFor="tc-to">
-            <Input id="tc-to" name="to" dir="ltr" inputMode="tel" required minLength={3} placeholder="05xxxxxxxx" autoFocus />
+            <PhoneInput id="tc-to" name="to" required minLength={3} maxLength={40} placeholder="05xxxxxxxx" autoFocus />
           </Field>
           <Button type="submit" size="lg" loading={busy}>
             <PhoneCall /> {t("testStart")}

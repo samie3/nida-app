@@ -22,6 +22,7 @@ const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "neutral"> 
 
 export function KnowledgeTab() {
   const t = useTranslations("workspace.knowledge");
+  const tfix = useTranslations("fix");
   const tc = useTranslations("common");
   const f = useFormat();
   const canEdit = useCan("admin");
@@ -119,7 +120,18 @@ export function KnowledgeTab() {
             <SkeletonRows rows={3} />
           </div>
         ) : !data?.length ? (
-          <EmptyState icon={BookOpenText} title={t("emptyTitle")} description={t("emptyBody")} />
+          <EmptyState
+            icon={BookOpenText}
+            title={t("emptyTitle")}
+            description={t("emptyBody")}
+            action={
+              canEdit && (
+                <Button size="sm" onClick={() => inputRef.current?.click()}>
+                  <UploadCloud /> {tfix("uploadFile")}
+                </Button>
+              )
+            }
+          />
         ) : (
           <ul className="divide-y divide-[var(--border)]">
             {data.map((d) => (

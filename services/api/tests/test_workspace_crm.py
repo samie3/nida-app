@@ -130,7 +130,17 @@ def test_contact_crud_notes_consent_tags_dnc():
     }
     assert c.get("/contacts", params={"tag_id": tag["id"]}).json()["total"] == 1
     assert c.get("/contacts", params={"q": "ahm"}).json()["total"] == 1
+    assert c.get("/contacts", params={"q": "٠٥٠١٢٣"}).json()["total"] == 1  # Arabic digits search too
     assert c.get("/dashboard/summary").json()["contacts"] == 1
+    # Contact forms read every common format (Arabic digits, lost 0) and reject non-numbers.
+    r2 = c.post("/contacts", json={"full_name": "Sara", "phone": "٥٥١١١٢٢٢٢"})
+    assert r2.status_code == 201 and r2.json()["phone"] == "+966551112222"
+    assert c.post("/contacts", json={"full_name": "X", "phone": "12"}).json()["detail"] == "invalid_phone"
+    assert c.get("/contacts", params={"has_phone": False}).json()["total"] == 0
+    assert c.get("/contacts", params={"has_phone": True}).json()["total"] == 2
+    assert c.patch(f"/contacts/{r2.json()['id']}", json={"phone": "+966 0551112223"}).json()["phone"] == (
+        "+966551112223"
+    )
 
     deal = c.post("/deals", json={"title": "Whitening", "contact_id": cid, "value_sar": 900})
     assert deal.status_code == 201

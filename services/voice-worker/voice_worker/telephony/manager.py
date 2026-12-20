@@ -173,12 +173,16 @@ class CallManager:
         if p is None or p.canceled:
             return None
         p.answered.set()
+        # Record only when the company records calls (Call rules -> recording, the consent setting):
+        # with it off the audio is never kept, not even in memory.
+        flags = (p.context or {}).get("flags") or {}
+        record = self.s.record_calls and flags.get("recording_enabled", True) is not False
         session = CallSession(
             call_id,
             p.context,
             link,
             frame_seconds=self.frame_seconds,
-            record=self.s.record_calls,
+            record=record,
             max_seconds=self.s.max_call_minutes * 60,
         )
         session.direction = p.direction

@@ -10,7 +10,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
@@ -18,17 +18,21 @@ from app.billing import limits
 from app.billing.plans import ensure_plans
 from app.billing.providers import get_provider
 from app.config import get_settings
+from app.crypto import encrypt
 from app.db import SessionLocal
 from app.deps import TenantContext, require_platform_owner
+from app.google import oauth
 from app.models import (
     AuditLog,
     DemoRequest,
+    GoogleConnection,
     Invoice,
     InvoiceStatus,
     Metric,
     Org,
     PaymentEvent,
     Plan,
+    PlatformSetting,
     Role,
     Subscription,
     SubStatus,
@@ -497,3 +501,92 @@ def payment_events(_: TenantContext = Owner) -> list[dict]:
             }
             for e in rows
         ]
+
+
+# ------------------------------------------------------------------ platform-wide Google OAuth client
+class GoogleClientIn(BaseModel):
+    client_id: str = Field(min_length=20, max_length=300)
+    client_secret: str | None = Field(default=None, max_length=300)
+
+    @field_validator("client_id")
+    @classmethod
+    def _cid(cls, v: str) -> str:
+        from app.routers.google import CLIENT_ID_RE
+
+        v = v.strip()
+        if not CLIENT_ID_RE.match(v):
+            raise ValueError("invalid_google_client_id")
+        return v
+
+    @field_validator("client_secret")
+    @classmethod
+    def _secret(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        if not v:
+            return None
+        if len(v) < 10 or any(ch.isspace() for ch in v):
+            raise ValueError("invalid_google_client_secret")
+        return v
+
+
+def _google_row(db) -> PlatformSetting | None:
+    return db.execute(
+        select(PlatformSetting).where(PlatformSetting.key == oauth.PLATFORM_KEY)
+    ).scalar_one_or_none()
+
+
+def _google_out(db) -> dict:
+    cid, _, source = oauth.platform_client(db)
+    row = _google_row(db)
+    conf = get_settings()
+    connected = db.execute(
+        select(func.count()).select_from(GoogleConnection).where(GoogleConnection.status == "connected")
+    ).scalar_one()
+    return {
+        "configured": bool(source),
+        "source": source,  # console | env | ""
+        "client_id": cid,
+        "from_env": bool(conf.google_client_id and conf.google_client_secret),
+        "redirect_uris": oauth.redirect_uris(),
+        "js_origin": conf.app_url.rstrip("/"),
+        "companies_connected": connected,
+        "updated_at": row.updated_at if row else None,
+    }
+
+
+@router.get("/settings/google")
+def google_settings(_: TenantContext = Owner) -> dict:
+    with SessionLocal() as db:
+        return _google_out(db)
+
+
+@router.put("/settings/google")
+def save_google_settings(body: GoogleClientIn, ctx: TenantContext = Owner) -> dict:
+    with SessionLocal() as db:
+        row = _google_row(db)
+        if row is None:
+            if not body.client_secret:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_google_client_secret")
+            row = PlatformSetting(key=oauth.PLATFORM_KEY, value={})
+            db.add(row)
+        if body.client_secret:
+            row.encrypted_secret = encrypt(body.client_secret)
+        elif not row.encrypted_secret:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_google_client_secret")
+        row.value = {"client_id": body.client_id}
+        _log(db, ctx, ctx.org.id, "platform.google_client_saved")
+        db.commit()
+        return _google_out(db)
+
+
+@router.delete("/settings/google")
+def remove_google_settings(ctx: TenantContext = Owner) -> dict:
+    with SessionLocal() as db:
+        row = _google_row(db)
+        if row is not None:
+            db.delete(row)
+            _log(db, ctx, ctx.org.id, "platform.google_client_removed")
+            db.commit()
+        return _google_out(db)

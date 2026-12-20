@@ -174,7 +174,7 @@ PROVIDERS: dict[str, ProviderInfo] = {
             "https://support.google.com/a/answer/176600",
             test=_smtp_test,
             config_fields=("host", "port", "from_address"),
-            optional_fields=("username", "security"),
+            optional_fields=("username", "from_name", "security"),
         ),
     ]
 }

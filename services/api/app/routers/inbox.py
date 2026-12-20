@@ -16,6 +16,7 @@ from app.messaging import channels as ch
 from app.messaging.service import (
     SendRequest,
     get_channel_settings,
+    qr_linked,
     send,
     sms_lines,
     whatsapp_window_open,
@@ -154,7 +155,8 @@ def conversation(
             "email": c.email,
             "opted_out": c.opted_out_at is not None,
         },
-        "whatsapp_window_open": whatsapp_window_open(ctx.db, c.id, now),
+        "whatsapp_window_open": qr_linked(get_channel_settings(ctx.db))
+        or whatsapp_window_open(ctx.db, c.id, now),
         "messages": [MessageOut.model_validate(m).model_dump(mode="json") for m in msgs],
     }
 
@@ -421,7 +423,9 @@ def channel_status(ctx: TenantContext = CanView) -> dict:
             "green" if any(ln.status == "online" for ln in lines) else ("yellow" if lines else "unknown"),
         ),
         "whatsapp": state(
-            s.whatsapp_enabled, bool(by["whatsapp_cloud"]), provider_health(by["whatsapp_cloud"])
+            s.whatsapp_enabled,
+            bool(by["whatsapp_cloud"]) or qr_linked(s),
+            "green" if qr_linked(s) else provider_health(by["whatsapp_cloud"]),
         ),
         "email": state(s.email_enabled, bool(by["smtp"]), provider_health(by["smtp"])),
         "fake": fake,

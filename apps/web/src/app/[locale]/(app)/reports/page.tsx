@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { buttonVariants } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
@@ -153,6 +154,7 @@ function BreakdownTable({ rows, empty }: { rows: Row[]; empty: string }) {
 
 export default function ReportsPage() {
   const t = useTranslations("reports");
+  const tfix = useTranslations("fix");
   const tcs = useTranslations("calls");
   const f = useFormat();
   const [preset, setPreset] = React.useState("30");
@@ -251,7 +253,16 @@ export default function ReportsPage() {
 
           {tot.calls === 0 && tot.meetings === 0 ? (
             <Card>
-              <EmptyState icon={BarChart3} title={t("emptyTitle")} description={t("emptyBody")} />
+              <EmptyState
+                icon={BarChart3}
+                title={t("emptyTitle")}
+                description={t("emptyBody")}
+                action={
+                  <Link href="/campaigns/new" className={buttonVariants({ size: "sm" })}>
+                    {tfix("newCampaign")}
+                  </Link>
+                }
+              />
             </Card>
           ) : (
             <div className="grid gap-5 lg:grid-cols-3">

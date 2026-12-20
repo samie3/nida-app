@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Megaphone, Pause, Play, Trash2, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Megaphone, Pause, Play, Trash2, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import * as React from "react";
@@ -21,6 +21,14 @@ import { api, ApiError } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+
+/** Where each block reason is fixed (blocked leads are re-checked when the campaign starts again). */
+const BLOCK_FIX: Record<string, string> = {
+  no_consent: "/leads?consent=false",
+  no_phone: "/leads?no_phone=1",
+  dnc: "/settings?tab=compliance",
+  opted_out: "/settings?tab=compliance",
+};
 
 const LEAD_TONE: Record<string, "neutral" | "accent" | "success" | "warning" | "danger"> = {
   pending: "neutral",
@@ -135,11 +143,25 @@ export default function CampaignDetailPage() {
         </div>
         {s.blocked > 0 && Object.keys(s.blocked_reasons).length > 0 && (
           <div className="flex flex-wrap gap-2 text-xs">
-            {Object.entries(s.blocked_reasons).map(([r, n]) => (
-              <Badge key={r} tone="warning">
-                {t.has(`blockedReasons.${r}`) ? t(`blockedReasons.${r}`) : r}: {f.number(n)}
-              </Badge>
-            ))}
+            {Object.entries(s.blocked_reasons).map(([r, n]) => {
+              const label = (
+                <>
+                  {t.has(`blockedReasons.${r}`) ? t(`blockedReasons.${r}`) : r}: {f.number(n)}
+                </>
+              );
+              const href = BLOCK_FIX[r];
+              return href ? (
+                <Link key={r} href={href} className="rounded-full transition hover:opacity-80">
+                  <Badge tone="warning">
+                    {label} <ArrowUpRight className="size-3 rtl:-scale-x-100" aria-hidden />
+                  </Badge>
+                </Link>
+              ) : (
+                <Badge key={r} tone="warning">
+                  {label}
+                </Badge>
+              );
+            })}
           </div>
         )}
       </Card>

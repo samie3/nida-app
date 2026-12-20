@@ -60,10 +60,14 @@ class SentenceChunker:
     comma so the caller never waits for a whole paragraph.
     """
 
-    def __init__(self, end_token: str = "[END_CALL]", soft_limit: int = 90):
+    def __init__(self, end_token: str = "[END_CALL]", soft_limit: int = 90, first_soft_limit: int = 40):
         self.buf = ""
         self.end_token = end_token
         self.soft_limit = soft_limit
+        # The first piece goes to the voice sooner (cut at a comma after ~40 chars): the caller hears
+        # the AI start while the rest of the reply is still being written.
+        self.first_soft_limit = first_soft_limit
+        self.emitted = 0
         self.saw_end = False
 
     def _clean(self, text: str) -> str:
@@ -86,15 +90,17 @@ class SentenceChunker:
                 if s and re.search(r"\w", s):
                     out.append(s)
                 continue
-            if len(self.buf) > self.soft_limit:
-                cut = max(self.buf.rfind("،", 0, self.soft_limit), self.buf.rfind(",", 0, self.soft_limit))
-                if cut > 20:
+            limit = self.first_soft_limit if not (self.emitted + len(out)) else self.soft_limit
+            if len(self.buf) > limit:
+                cut = max(self.buf.rfind("،", 0, limit), self.buf.rfind(",", 0, limit))
+                if cut > min(20, limit // 3):
                     s = self._clean(self.buf[: cut + 1])
                     self.buf = self.buf[cut + 1 :]
                     if s:
                         out.append(s)
                     continue
             break
+        self.emitted += len(out)
         return out
 
     def flush(self) -> list[str]:

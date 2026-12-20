@@ -184,7 +184,8 @@
       "orgs": "الشركات",
       "plans": "الباقات",
       "demos": "طلبات العرض",
-      "payments": "المدفوعات"
+      "payments": "المدفوعات",
+      "settings": "الإعدادات"
     },
     "kpi": {
       "orgs": "الشركات",
@@ -268,6 +269,29 @@
       "duplicate": "مكرر"
     },
     "loadError": "تعذر تحميل البيانات",
-    "you": "شركتك"
+    "you": "شركتك",
+    "google": {
+      "title": "ربط Google لكل الشركات",
+      "body": "عميل Google OAuth واحد للمنصة كلها، وبعدها تربط كل شركة التقويم وGmail وجداول البيانات وDrive بضغطة واحدة.",
+      "ready": "جاهز",
+      "fromEnv": "مضبوط على الخادم",
+      "notSet": "غير مضبوط",
+      "redirect": "روابط إعادة التوجيه المعتمدة",
+      "redirectHint": "أضف كل رابط منها إلى عميل OAuth في Google Cloud.",
+      "origin": "مصدر JavaScript المعتمد",
+      "copy": "نسخ",
+      "clientId": "معرّف العميل (Client ID)",
+      "clientIdHint": "يشبه 1234-abc….apps.googleusercontent.com",
+      "envHint": "الحفظ هنا يحل محل قيمة الخادم.",
+      "clientSecret": "سرّ العميل (Client secret)",
+      "secretHint": "يُحفظ مشفّرًا ولا يظهر مرة أخرى.",
+      "secretKept": "محفوظ مشفّرًا. اتركه فارغًا للإبقاء عليه.",
+      "saved": "تم حفظ عميل Google",
+      "remove": "إزالة",
+      "removed": "تمت إزالة عميل Google",
+      "openCloud": "افتح Google Cloud",
+      "companies": "{n, plural, =0 {لم تربط أي شركة بعد} one {شركة واحدة مربوطة} two {شركتان مربوطتان} few {# شركات مربوطة} many {# شركة مربوطة} other {# شركة مربوطة}}",
+      "updated": "حُدّث {when}"
+    }
   }
 }

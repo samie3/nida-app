@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import type { LucideIcon } from "lucide-react";
 import { useCan } from "@/components/shell/me-context";
+import { useOpenParam } from "@/components/ui/fix-hint";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -47,6 +48,7 @@ export function CrudList<T extends { id: string }, F>({
   const errorText = useErrorText();
   const { data, loading, reload } = useApi<T[]>(endpoint);
   const [editing, setEditing] = React.useState<{ id: string | null; form: F } | null>(null);
+  useOpenParam((what) => what === "add" && canEdit && setEditing({ id: null, form: empty })); // e.g. /workspace?tab=products&open=add
   const [saving, setSaving] = React.useState(false);
 
   const set = (patch: Partial<F>) => setEditing((e) => (e ? { ...e, form: { ...e.form, ...patch } } : e));

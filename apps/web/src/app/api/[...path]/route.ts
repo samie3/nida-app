@@ -39,6 +39,16 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
       if (v) headers.set(h, v);
     }
   }
+  // A paired SIM Box (install script, health reporter) proves itself with its own box token.
+  if (path[0] === "simbox") {
+    const v = req.headers.get("x-box-token");
+    if (v) headers.set("x-box-token", v);
+  }
+  // Two-way sync between the PC copy and the online copy (the API checks the token).
+  if (path[0] === "sync") {
+    const v = req.headers.get("x-sync-token");
+    if (v) headers.set("x-sync-token", v);
+  }
   if (path[0] === "webhooks") {
     for (const h of MESSAGING_WEBHOOK_HEADERS) {
       const v = req.headers.get(h);

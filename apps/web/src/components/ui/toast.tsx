@@ -1,17 +1,21 @@
 "use client";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
 import * as React from "react";
+import { Link } from "@/i18n/navigation";
+import { fixForMessage, type ErrorFix } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-type Toast = { id: number; message: string; tone: "success" | "error" };
+type Toast = { id: number; message: string; tone: "success" | "error"; fix?: ErrorFix };
 const Ctx = React.createContext<(message: string, tone?: Toast["tone"]) => void>(() => {});
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Toast[]>([]);
   const push = React.useCallback((message: string, tone: Toast["tone"] = "success") => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t, { id, message, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500);
+    // Errors that have a known fix (see ERROR_FIXES) get a button straight to it, and stay longer.
+    const fix = tone === "error" ? fixForMessage(message) : undefined;
+    setToasts((t) => [...t, { id, message, tone, fix }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), fix ? 8000 : 3500);
   }, []);
   return (
     <Ctx.Provider value={push}>
@@ -27,6 +31,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             {t.tone === "error" ? <AlertCircle className="size-4" /> : <CheckCircle2 className="size-4 text-success" />}
             {t.message}
+            {t.fix && (
+              <Link
+                href={t.fix.href}
+                onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
+                className="ms-1 inline-flex shrink-0 items-center gap-1 rounded-lg bg-danger px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+              >
+                {t.fix.label} <ArrowRight className="size-3 rtl:rotate-180" aria-hidden />
+              </Link>
+            )}
           </div>
         ))}
       </div>

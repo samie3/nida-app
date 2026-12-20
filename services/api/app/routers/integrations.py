@@ -1,11 +1,12 @@
 """Integrations & Keys: encrypted provider keys, fallback order, health lights, usage meter."""
 
+import re
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from sqlalchemy import func, select
 
 from app.audit import audit
@@ -34,6 +35,14 @@ class KeyIn(BaseModel):
         if v not in PROVIDERS:
             raise ValueError("unknown_provider")
         return v
+
+    @model_validator(mode="before")
+    @classmethod
+    def _smtp_password(cls, data):
+        # Google shows App Passwords as "abcd efgh ijkl mnop": the spaces are not part of it.
+        if isinstance(data, dict) and data.get("provider") == "smtp" and isinstance(data.get("key"), str):
+            data = {**data, "key": app_password(data["key"])}
+        return data
 
     @field_validator("key")
     @classmethod
@@ -77,6 +86,14 @@ class OrderItem(BaseModel):
 
 class OrderIn(BaseModel):
     providers: list[OrderItem] = Field(max_length=20)
+
+
+def app_password(value: str) -> str:
+    """Remove the display spaces from a 16-letter Google App Password; leave other passwords alone."""
+    v = value.strip()
+    if re.fullmatch(r"[A-Za-z]{4}( [A-Za-z]{4}){3}", v):
+        return v.replace(" ", "")
+    return v
 
 
 def _key_out(k: ApiKey) -> KeyOut:
@@ -321,3 +338,53 @@ def usage(ctx: TenantContext = CanView, days: int = Query(30, ge=1, le=365)) -> 
         "total_calls": sum(i["calls"] for i in items),
         "total_cost_usd": round(sum(i["cost_usd"] for i in items), 6),
     }
+
+
+# ---------------- email (SMTP): send a real test email ----------------
+class SmtpTestIn(BaseModel):
+    key_id: uuid.UUID | None = None  # test a saved key (its password unless a new one is typed)
+    password: str | None = Field(default=None, max_length=500)
+    config: dict[str, str] = Field(default_factory=dict)
+    to: EmailStr | None = None  # default: the person pressing the button
+
+
+_TEST_MAIL = {
+    "ar": ("رسالة تجربة من {brand}", "وصلت! بريد {company} جاهز للإرسال من {brand}."),
+    "en": ("Test email from {brand}", "It works! {company} email is ready to send from {brand}."),
+}
+
+
+@router.post("/smtp/test")
+def smtp_test(body: SmtpTestIn, ctx: TenantContext = CanAdmin) -> dict:
+    """Connect, log in and send one short email, so the owner knows the settings really work."""
+    from app.messaging import channels as ch
+
+    key = _get_key(ctx, body.key_id) if body.key_id else None
+    if key is not None and key.provider != "smtp":
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_smtp")
+    config = {**((key.config or {}) if key else {}), **_config_for("smtp", body.config)}
+    config = {k: v for k, v in config.items() if v}
+    if not config.get("from_address") and "@" in config.get("username", ""):
+        config["from_address"] = config["username"]
+    password = app_password(body.password) if body.password else (decrypt(key.encrypted_key) if key else "")
+    if not password:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "smtp_password_missing")
+    to = str(body.to or ctx.user.email)
+    lang = "ar" if (ctx.org.locale or "ar") == "ar" else "en"
+    subject, text = _TEST_MAIL[lang]
+    values = {"brand": get_settings().brand_name, "company": ctx.org.name}
+    try:
+        res = ch.send_test_email(password, config, to, subject.format(**values), text.format(**values))
+    except ProviderError as err:
+        code = str(err) if str(err).startswith("smtp_") else "smtp_error"
+        if key is not None:
+            key.last_checked_at = datetime.now(UTC)
+            key.last_error = f"{err.kind}: {code}"
+            ctx.db.commit()
+        return {"ok": False, "code": code, "to": to}
+    if key is not None:
+        key.last_checked_at = datetime.now(UTC)
+        key.consecutive_failures, key.cooldown_until, key.last_error = 0, None, None
+    audit(ctx.db, ctx, "smtp.test_sent", "api_key", key.id if key else None)
+    ctx.db.commit()
+    return {"ok": True, "to": to, "from": res.from_addr}

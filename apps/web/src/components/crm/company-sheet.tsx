@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import * as React from "react";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -59,7 +60,7 @@ export function CompanySheet({
             <Input id="co-web" name="website" maxLength={300} dir="ltr" defaultValue={company?.website ?? ""} placeholder="example.sa" />
           </Field>
           <Field label={t("phone")} htmlFor="co-phone">
-            <Input id="co-phone" name="phone" maxLength={32} dir="ltr" inputMode="tel" defaultValue={company?.phone ?? ""} placeholder="011xxxxxxx" />
+            <PhoneInput id="co-phone" name="phone" maxLength={32} defaultValue={company?.phone ?? ""} placeholder="011xxxxxxx" />
           </Field>
         </div>
         <Button type="submit" loading={busy} className="mt-2">

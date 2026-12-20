@@ -16,6 +16,7 @@ import {
   MessageSquareText,
   PhoneCall,
   PhoneForwarded,
+  PhoneOff,
   Plus,
   ShieldCheck,
   ShieldOff,
@@ -39,7 +40,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -138,6 +141,17 @@ export default function ContactPage() {
       <Link href="/leads" className="flex w-fit items-center gap-1.5 text-sm text-muted transition hover:text-fg">
         <Back className="size-4" /> {t("back")}
       </Link>
+
+      {canEdit && !c.phone && (
+        <PhoneFix
+          raw={c.custom?.phone_raw}
+          busy={busy === "phone"}
+          onSave={(phone) => {
+            const { phone_raw: _drop, ...custom } = c.custom ?? {}; // eslint-disable-line @typescript-eslint/no-unused-vars
+            return run("phone", () => api(`/contacts/${c.id}`, { method: "PATCH", body: { phone, custom } }), tc("saved"));
+          }}
+        />
+      )}
 
       {/* Header */}
       <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6 animate-slide-up">
@@ -398,7 +412,7 @@ export default function ContactPage() {
                   <dt className="text-muted">{t("created")}</dt>
                   <dd title={f.hijri(c.created_at)}>{f.date(c.created_at)}</dd>
                 </div>
-                {Object.entries(c.custom ?? {}).map(([k, v]) => (
+                {Object.entries(c.custom ?? {}).filter(([k]) => k !== "phone_raw").map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3">
                     <dt className="truncate text-muted">{k}</dt>
                     <dd className="truncate">{String(v)}</dd>
@@ -457,5 +471,30 @@ export default function ContactPage() {
         </form>
       </Sheet>
     </div>
+  );
+}
+
+/** Lead without a usable number (e.g. imported "without number"): fix it right here. */
+function PhoneFix({ raw, busy, onSave }: { raw?: string; busy: boolean; onSave: (phone: string) => Promise<void> }) {
+  const t = useTranslations("leadPhoneFix");
+  const [value, setValue] = React.useState(raw ?? "");
+  return (
+    <FixHint tone={raw ? "danger" : "info"} icon={PhoneOff}>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (value.trim()) void onSave(value);
+        }}
+      >
+        <span className="me-1">{raw ? t("invalid", { value: raw }) : t("missing")}</span>
+        <div className="w-full sm:w-56">
+          <PhoneInput aria-label={t("label")} placeholder="05xxxxxxxx" value={value} onChange={setValue} className="h-8" feedback={false} />
+        </div>
+        <Button type="submit" size="sm" loading={busy} disabled={!value.trim()}>
+          {t("save")}
+        </Button>
+      </form>
+    </FixHint>
   );
 }

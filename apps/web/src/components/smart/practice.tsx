@@ -3,6 +3,7 @@ import { Bot, Dumbbell, Flag, Moon, Plus, SendHorizontal, Sparkles, Trash2, User
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -167,6 +168,7 @@ function Result({ s }: { s: Sparring }) {
 
 function NewPractice({ onStarted }: { onStarted: (s: Sparring) => void }) {
   const t = useTranslations("smart.practice");
+  const tfix = useTranslations("fix");
   const locale = useLocale();
   const toast = useToast();
   const errText = useErrorText();
@@ -226,7 +228,9 @@ function NewPractice({ onStarted }: { onStarted: (s: Sparring) => void }) {
       {who === "auto" && (
         <Field label={t("chooseAgent")} htmlFor="sp-agent">
           {agents.data && agents.data.length === 0 ? (
-            <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">{t("noAgents")}</p>
+            <FixHint href="/agent-studio?open=new" action={tfix("createAgent")} compact>
+              {t("noAgents")}
+            </FixHint>
           ) : (
             <Select id="sp-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
               {(agents.data ?? []).map((a) => (

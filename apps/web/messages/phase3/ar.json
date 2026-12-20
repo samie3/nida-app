@@ -40,7 +40,7 @@
     "invalid_hours": "وقت النهاية يجب أن يكون بعد وقت البداية.",
     "provider_not_available": "هذا التقويم غير مربوط بعد.",
     "call_not_live": "انتهت هذه المكالمة.",
-    "voice_not_configured": "الاستماع المباشر يحتاج ضبط خدمة الصوت (INTERNAL_API_TOKEN).",
+    "voice_not_configured": "الاستماع المباشر يحتاج تفعيل خدمة الصوت على الخادم.",
     "invalid_link": "هذا الرابط غير صالح.",
     "invalid_days": "اختر يومًا صحيحًا واحدًا على الأقل.",
     "invalid_channel": "قناة غير معروفة.",
@@ -499,7 +499,7 @@
     "footer": "إلغاء الاشتراك يشمل كل القنوات: كلمة «إيقاف» واحدة توقف واتساب والرسائل والبريد والمكالمات لهذا الشخص.",
     "whatsapp": {
       "title": "واتساب (Cloud API الرسمي)",
-      "body": "يستخدم واجهة واتساب للأعمال الرسمية من Meta، فيبقى رقمك آمنًا. الشرح خطوة بخطوة: docs/WHATSAPP_SETUP.md.",
+      "body": "يستخدم واجهة واتساب للأعمال الرسمية من Meta، فيبقى رقمك آمنًا.",
       "phoneId": "معرّف رقم الهاتف (Phone number ID)",
       "phoneIdHint": "من Meta ← WhatsApp ← API setup (رقم طويل، ليس رقم جوالك).",
       "webhook": "عنوان الـ Webhook (الصقه في Meta)",
@@ -607,7 +607,7 @@
       "bad_ticket": "انتهت صلاحية الرابط. اضغط «استمع» مرة أخرى.",
       "origin_not_allowed": "هذا العنوان غير مسموح له بالاستماع (CORS_ORIGINS في خدمة الصوت).",
       "call_not_live": "انتهت هذه المكالمة.",
-      "voice_worker_not_configured": "خدمة الصوت غير مضبوطة (INTERNAL_API_TOKEN).",
+      "voice_worker_not_configured": "خدمة الصوت غير مفعّلة على هذا الخادم بعد.",
       "voice_worker_unreachable": "تعذّر الوصول لخدمة الصوت.",
       "mic_denied": "اسمح للمتصفح باستخدام الميكروفون لتتولى المكالمة.",
       "not_allowed": "دورك لا يسمح بذلك."

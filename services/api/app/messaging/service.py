@@ -32,6 +32,7 @@ from app.key_manager.adapters import PROVIDERS
 from app.key_manager.errors import AllProvidersFailed, ProviderError
 from app.key_manager.manager import CallResult
 from app.messaging import channels as ch
+from app.messaging import wa_bridge
 from app.messaging.optout import CONFIRM_TEXT, is_opt_out, opt_out_contact
 from app.models import (
     ChannelSettings,
@@ -218,7 +219,8 @@ def send(db: Session, org: Org, req: SendRequest, now: datetime | None = None) -
             return block("no_consent")
     wa_template = None
     if req.channel == "whatsapp":
-        window = whatsapp_window_open(db, contact.id if contact else None, now)
+        # A phone linked by QR is a normal WhatsApp account: no 24-hour rule, no templates needed.
+        window = qr_linked(settings) or whatsapp_window_open(db, contact.id if contact else None, now)
         if not window and tpl and tpl.wa_template_name:
             params = [variables.get(p, "") for p in (tpl.wa_params or [])]
             wa_template = {
@@ -248,7 +250,8 @@ def send(db: Session, org: Org, req: SendRequest, now: datetime | None = None) -
         template=wa_template,
         audio=req.audio,
         audio_mime=req.audio_mime,
-        from_name=settings.email_from_name or org.name,
+        from_name=settings.email_from_name,
+        default_from_name=org.name,
         reply_to=settings.email_reply_to,
     )
     if req.channel == "email" and contact is not None and purpose not in ("internal", "optout_confirm"):
@@ -274,6 +277,8 @@ def deliver(db: Session, org: Org, msg: Message, out: ch.OutMessage, now: dateti
             res = ch.FAKE_OUTBOX.add(out)
         elif out.channel == "sms":
             res = _send_sms(db, out)
+        elif out.channel == "whatsapp":
+            res = _send_whatsapp(db, org, out)
         else:
             res = _send_keyed(db, out)
     except (ProviderError, AllProvidersFailed, MessagingError) as exc:
@@ -300,6 +305,36 @@ def _error_code(exc: Exception) -> str:
     if "whatsapp_window_closed" in text:
         return "whatsapp_window_closed"
     return f"{getattr(exc, 'kind', 'error')}: {text}"[:300]
+
+
+def qr_linked(settings: ChannelSettings) -> bool:
+    """WhatsApp is linked by QR (wa-bridge) and the bridge is switched on."""
+    return wa_bridge.available() and settings.whatsapp_qr_status == "connected"
+
+
+def _send_whatsapp(db: Session, org: Org, out: ch.OutMessage) -> ch.SendResult:
+    """The phone linked by QR first (text only), then the WhatsApp Cloud API keys."""
+    settings = get_channel_settings(db)
+    bridge_error: ProviderError | None = None
+    if qr_linked(settings) and out.body.strip() and not out.audio:
+        try:
+            mid = wa_bridge.send_text(org.id, out.to, out.body)
+            return ch.SendResult(
+                external_id=mid or f"wa-qr-{uuid.uuid4().hex[:12]}",
+                provider="whatsapp_qr",
+                from_addr=settings.whatsapp_qr_phone,
+            )
+        except ProviderError as exc:
+            bridge_error = exc
+            if str(exc) == "wa_qr_not_linked":
+                settings.whatsapp_qr_status = "disconnected"
+            log.info("whatsapp by QR failed (%s), trying the Cloud API", exc)
+    try:
+        return _send_keyed(db, out)
+    except AllProvidersFailed:
+        if bridge_error is not None:
+            raise bridge_error from None
+        raise
 
 
 def _send_keyed(db: Session, out: ch.OutMessage) -> ch.SendResult:
@@ -400,7 +435,8 @@ def send_due(db: Session, org: Org, now: datetime, limit: int = 200) -> int:
             body=msg.body,
             subject=msg.subject,
             template=(msg.meta or {}).get("wa_template"),
-            from_name=settings.email_from_name or org.name,
+            from_name=settings.email_from_name,
+            default_from_name=org.name,
             reply_to=settings.email_reply_to,
         )
         if msg.channel == "email" and contact is not None:

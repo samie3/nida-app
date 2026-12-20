@@ -40,7 +40,7 @@
     "invalid_hours": "The end time must be after the start time.",
     "provider_not_available": "That calendar is not connected yet.",
     "call_not_live": "This call has already ended.",
-    "voice_not_configured": "Live listening needs the voice service (INTERNAL_API_TOKEN) to be set up.",
+    "voice_not_configured": "Live listening needs voice enabled on the server.",
     "invalid_link": "This link is not valid.",
     "invalid_days": "Pick at least one valid day.",
     "invalid_channel": "Unknown channel.",
@@ -499,7 +499,7 @@
     "footer": "Opt-out works on every channel: one \"stop\" blocks WhatsApp, SMS, email and calls for that person.",
     "whatsapp": {
       "title": "WhatsApp (official Cloud API)",
-      "body": "Uses Meta's official WhatsApp Business Cloud API, so your number stays safe. Step-by-step guide: docs/WHATSAPP_SETUP.md.",
+      "body": "Uses Meta's official WhatsApp Business Cloud API, so your number stays safe.",
       "phoneId": "Phone number ID",
       "phoneIdHint": "From Meta → WhatsApp → API setup (a long number, not your phone number).",
       "webhook": "Webhook address (paste in Meta)",
@@ -607,7 +607,7 @@
       "bad_ticket": "The link expired. Press Listen in again.",
       "origin_not_allowed": "This web address isn't allowed to listen (CORS_ORIGINS on the voice service).",
       "call_not_live": "This call has already ended.",
-      "voice_worker_not_configured": "The voice service isn't set up (INTERNAL_API_TOKEN).",
+      "voice_worker_not_configured": "Voice isn't enabled on this server yet.",
       "voice_worker_unreachable": "Can't reach the voice service.",
       "mic_denied": "Allow the microphone in your browser to take over.",
       "not_allowed": "Your role can't do that."

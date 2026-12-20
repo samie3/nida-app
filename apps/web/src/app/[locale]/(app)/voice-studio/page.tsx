@@ -6,8 +6,9 @@ import * as React from "react";
 import { PlayButton, usePreview } from "@/components/agents/sections";
 import { SOUND_SLOTS, type CatalogProvider, type ProviderVoice, type SavedVoice, type Sound } from "@/components/agents/types";
 import { useCan } from "@/components/shell/me-context";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Badge, StatusDot } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -111,12 +112,9 @@ function BrowseTab() {
             </span>
           </div>
           {current.keys === 0 && (
-            <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning">
-              {t("noKeyBody")}{" "}
-              <Link href="/integrations" className="font-medium underline">
-                {t("addKey")}
-              </Link>
-            </p>
+            <FixHint href="/integrations" action={t("addKey")} compact>
+              {t("noKeyBody")}
+            </FixHint>
           )}
           {voicesError && <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{voicesError}</p>}
           <div className="grid gap-2 sm:grid-cols-[1fr_1.4fr]">
@@ -270,7 +268,16 @@ function LibraryTab() {
 
       <Sheet open={cloning} onClose={() => setCloning(false)} title={t("cloneVoice")} description={t("cloneHint")} closeLabel={tc("close")}>
         {cloneProviders.length === 0 ? (
-          <EmptyState icon={Mic2} title={t("noCloneProvider")} description={t("noCloneProviderBody")} />
+          <EmptyState
+            icon={Mic2}
+            title={t("noCloneProvider")}
+            description={t("noCloneProviderBody")}
+            action={
+              <Link href="/integrations" className={buttonVariants({ size: "sm" })}>
+                {t("addKey")}
+              </Link>
+            }
+          />
         ) : (
           <form className="flex flex-col gap-4" onSubmit={clone}>
             <Field label={t("voiceName")} htmlFor="c-name">

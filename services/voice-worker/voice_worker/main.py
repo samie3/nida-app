@@ -131,6 +131,9 @@ def create_app(
                 await websocket.close(code=exc.code, reason=exc.reason)
                 return
             agent.setdefault("max_session_seconds", s.max_session_minutes * 60)
+            # A short "mm-hmm" over the AI should not cut it off in the browser test either.
+            agent.setdefault("behaviour", {})
+            agent["behaviour"].setdefault("barge_in_min_ms", 250)
             keys = KeyedCaller(
                 ApiKeySource(agent["org_id"], s.api_internal_url, s.internal_api_token, client),
                 timeout=s.provider_timeout_seconds,
@@ -138,11 +141,34 @@ def create_app(
             knowledge = ApiKnowledge(
                 client, s.api_internal_url, s.internal_api_token, agent["org_id"], agent.get("agent_id", "")
             )
+            providers = None
+            from voice_worker.providers import local
+
+            if local.enabled():  # VOICE_PROVIDERS=local: try the whole loop with no AI keys
+                keys, agent, providers = (
+                    local.local_keys(),
+                    local.prepare_agent(agent),
+                    local.LocalVoice().providers(),
+                )
+            phone_line = websocket.query_params.get("line") == "phone"
 
             def engine_factory(io):
                 from voice_worker.engine.conversation import ConversationEngine
 
-                return ConversationEngine(agent, keys, io, knowledge=knowledge, playback_events=True)
+                if phone_line:  # hear exactly what a caller hears: 8 kHz, phone-line barge-in
+                    from voice_worker.pipecat_app import PhoneLineIO
+
+                    io = PhoneLineIO(io)
+                    agent["behaviour"]["barge_in_min_ms"] = max(350, agent["behaviour"]["barge_in_min_ms"])
+                return ConversationEngine(
+                    agent,
+                    keys,
+                    io,
+                    knowledge=knowledge,
+                    providers=providers,
+                    playback_events=True,
+                    warm_fillers=providers is None,
+                )
 
             app.state.active_sessions += 1
             try:

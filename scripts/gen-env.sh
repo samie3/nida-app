@@ -5,7 +5,7 @@
 #   bash scripts/gen-env.sh --domain nida.example.com   # a server with HTTPS (docker-compose.prod.yml)
 #   bash scripts/gen-env.sh --force              # replace an existing .env (makes a .env.bak copy first)
 #
-# Secrets filled: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN, SIMBOX_ARI_PASSWORD,
+# Secrets filled: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN, SYNC_TOKEN, SIMBOX_ARI_PASSWORD,
 # POSTGRES_PASSWORD (+ DATABASE_URL), FAKE_WEBHOOK_SECRET, MOYASAR_WEBHOOK_SECRET.
 # Keys you get from a provider (Stripe whsec_..., API keys) are left empty: paste them yourself.
 # Windows PowerShell twin: scripts/gen-env.ps1
@@ -52,6 +52,7 @@ declare -A val=(
   [SECRET_KEY]="$(rand 48)"
   [ENCRYPTION_KEY]="$(fernet)"
   [INTERNAL_API_TOKEN]="$(rand 32)"
+  [SYNC_TOKEN]="$(rand 32)"
   [SIMBOX_ARI_PASSWORD]="$(rand 24)"
   [POSTGRES_PASSWORD]="$pg_pass"
   [DATABASE_URL]="postgresql://nida:${pg_pass}@db:5432/nida"

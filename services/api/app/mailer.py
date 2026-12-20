@@ -5,8 +5,6 @@ Pick the backend with MAILER=console|smtp|fake. `fake` keeps messages in memory 
 """
 
 import logging
-import smtplib
-import ssl
 import threading
 from dataclasses import dataclass, field
 from email.message import EmailMessage
@@ -55,7 +53,12 @@ class FakeMailer(Mailer):
 
 
 class SmtpMailer(Mailer):
+    """Platform mail (SMTP_* settings). Port 465 uses implicit SSL, other ports STARTTLS
+    (or plain when SMTP_STARTTLS=false), through the same helper as customer email."""
+
     def send(self, mail: Mail) -> None:
+        from app.messaging import smtp as smtp_mod
+
         s = get_settings()
         msg = EmailMessage()
         msg["From"] = s.smtp_from
@@ -64,11 +67,17 @@ class SmtpMailer(Mailer):
         msg.set_content(mail.text)
         if mail.html:
             msg.add_alternative(mail.html, subtype="html")
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
-            if s.smtp_starttls:
-                smtp.starttls(context=ssl.create_default_context())
-            if s.smtp_user:
-                smtp.login(s.smtp_user, s.smtp_password)
+        port = int(s.smtp_port)
+        security = "ssl" if port == 465 else ("starttls" if s.smtp_starttls else "none")
+        cfg = smtp_mod.SmtpConfig(
+            host=s.smtp_host,
+            port=port,
+            security=security,
+            username=s.smtp_user,
+            password=s.smtp_password,
+            from_address=s.smtp_from,
+        )
+        with smtp_mod.session(cfg, timeout=15) as smtp:
             smtp.send_message(msg)
 
 

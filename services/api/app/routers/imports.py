@@ -29,6 +29,7 @@ from app.models import (
 from app.schemas import ORM
 from app.services import importer
 from app.services.importer import FIELDS, Lead, Table
+from app.services.phone import org_region
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 
@@ -44,7 +45,8 @@ class PreviewOut(BaseModel):
 
 
 class CommitOut(BaseModel):
-    job_id: uuid.UUID
+    job_id: uuid.UUID | None  # None on a dry run (nothing saved)
+    dry_run: bool = False
     total_rows: int
     created: int
     updated: int
@@ -54,6 +56,14 @@ class CommitOut(BaseModel):
     with_consent: int
     on_dnc: int
     errors: list[dict]
+    # The compact report: imported N, fixed M, duplicates D (skipped), invalid I, each with its rows.
+    skipped_existing: int = 0
+    fixed: int = 0
+    duplicates: int = 0
+    invalid: int = 0
+    fixed_rows: list[dict] = []
+    duplicate_rows: list[dict] = []
+    invalid_rows: list[dict] = []
 
 
 class JobOut(ORM):
@@ -113,8 +123,17 @@ async def commit(
     mapping: str = Form(...),
     source_label: str = Form("", max_length=64),
     tag: str = Form("", max_length=64),
+    on_existing: str = Form("skip", pattern="^(skip|merge)$"),
+    allow_invalid: bool = Form(False),
+    overrides: str = Form("", max_length=1_000_000),
+    rows: str = Form("", max_length=1_000_000),
+    dry_run: bool = Form(False),
     ctx: TenantContext = CanEdit,
 ):
+    """on_existing: skip (default) or merge rows whose number/e-mail is already a contact.
+    overrides: {"row": "corrected number"} typed in the report; rows: [row numbers] to import only those;
+    allow_invalid: import rows whose number cannot be read (kept aside on the contact);
+    dry_run: count everything, save nothing (the preview's numbers)."""
     source, filename, table = await _read_input(file, text)
     try:
         cols = json.loads(mapping)
@@ -125,8 +144,24 @@ async def commit(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_mapping") from exc
     if "phone" not in cols.values() and "email" not in cols.values():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "phone_or_email_column_required")
+    try:
+        fix_map = {int(k): str(v)[:40] for k, v in (json.loads(overrides) if overrides else {}).items()}
+        only = {int(r) for r in json.loads(rows)} if rows else None
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_rows") from exc
     return commit_table(
-        ctx, table, cols, source=source, filename=filename, source_label=source_label, tag=tag
+        ctx,
+        table,
+        cols,
+        source=source,
+        filename=filename,
+        source_label=source_label,
+        tag=tag,
+        on_existing=on_existing,
+        allow_invalid=allow_invalid,
+        overrides=fix_map,
+        only_rows=only,
+        dry_run=dry_run,
     )
 
 
@@ -139,9 +174,24 @@ def commit_table(
     filename: str = "",
     source_label: str = "",
     tag: str = "",
+    on_existing: str = "merge",
+    allow_invalid: bool = False,
+    overrides: dict[int, str] | None = None,
+    only_rows: set[int] | None = None,
+    dry_run: bool = False,
 ) -> CommitOut:
-    """Write prepared leads into the CRM (also used by Google Sheets / Google Contacts import)."""
-    prepared = importer.prepare(table, cols, get_settings().default_country)
+    """Write prepared leads into the CRM (also used by Google Sheets / Google Contacts import).
+
+    on_existing="merge" fills blanks on contacts that already exist (Sheets re-sync); "skip" leaves
+    them alone and lists them as duplicates (the default for uploads)."""
+    prepared = importer.prepare(
+        table,
+        cols,
+        org_region(ctx.db),
+        overrides=overrides,
+        only_rows=only_rows,
+        allow_invalid=allow_invalid,
+    )
     leads = prepared.leads
     db = ctx.db
     now = datetime.now(UTC)
@@ -192,7 +242,8 @@ def commit_table(
             tags[name] = t
         return tags[name]
 
-    created = updated = with_consent = on_dnc = 0
+    created = updated = with_consent = on_dnc = skipped_existing = 0
+    duplicate_rows = list(prepared.duplicates)
     new_ids: list[uuid.UUID] = []  # Phase 3: "contact_created" automations
     new_tag_links: list[tuple[uuid.UUID, uuid.UUID]] = []
     tag_links: set[tuple[uuid.UUID, uuid.UUID]] = (
@@ -205,7 +256,23 @@ def commit_table(
         contact = (by_phone.get(lead.phone) if lead.phone else None) or (
             by_email.get(lead.email) if lead.email else None
         )
+        if contact is not None and on_existing == "skip":
+            skipped_existing += 1
+            if len(duplicate_rows) < importer.DETAIL_LIMIT:
+                duplicate_rows.append(
+                    {
+                        "row": lead.row_numbers[0],
+                        "value": (lead.raw_phone or lead.email or "")[:60],
+                        "name": lead.full_name[:80],
+                        "reason": "existing",
+                        "contact_id": str(contact.id),
+                    }
+                )
+            continue
         if contact is None:
+            custom = dict(lead.custom)
+            if lead.invalid_phone:
+                custom["phone_raw"] = lead.invalid_phone  # imported anyway: fix it on the contact page
             contact = Contact(
                 full_name=lead.full_name,
                 phone=lead.phone,
@@ -213,7 +280,7 @@ def commit_table(
                 city=lead.city,
                 notes=lead.notes,
                 source=lead.source or label,
-                custom=lead.custom,
+                custom=custom,
                 company_id=company_id(lead.company),
                 stage_id=first_stage.id if first_stage else None,
                 owner_user_id=ctx.user.id,
@@ -278,7 +345,19 @@ def commit_table(
         "invalid_phones": prepared.invalid_phones,
         "with_consent": with_consent,
         "on_dnc": on_dnc,
+        "skipped_existing": skipped_existing,
+        "fixed": prepared.fixed_count,
+        "duplicates": prepared.merged_in_file + skipped_existing,
+        "invalid": prepared.invalid_phones,
     }
+    details = {
+        "fixed_rows": prepared.fixed,
+        "duplicate_rows": duplicate_rows,
+        "invalid_rows": prepared.invalid,
+    }
+    if dry_run:
+        db.rollback()
+        return CommitOut(job_id=None, dry_run=True, errors=prepared.errors, **stats, **details)
     from app.automations.engine import emit, has_automations
 
     for cid in new_ids if has_automations(db, "contact_created") else []:
@@ -290,7 +369,7 @@ def commit_table(
     db.flush()
     audit(db, ctx, "import.completed", "import_job", job.id, **stats)
     db.commit()
-    return CommitOut(job_id=job.id, errors=prepared.errors, **stats)
+    return CommitOut(job_id=job.id, errors=prepared.errors, **stats, **details)
 
 
 def _merge_existing(contact: Contact, lead: Lead, by_phone, by_email, company_id) -> None:

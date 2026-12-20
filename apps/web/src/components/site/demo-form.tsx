@@ -2,6 +2,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
@@ -66,7 +67,7 @@ export function DemoForm() {
         <Input id="d-email" name="email" type="email" dir="ltr" autoComplete="email" inputMode="email" />
       </Field>
       <Field label={t("demo.phone")} htmlFor="d-phone">
-        <Input id="d-phone" name="phone" type="tel" dir="ltr" autoComplete="tel" inputMode="tel" placeholder="05xxxxxxxx" />
+        <PhoneInput id="d-phone" name="phone" placeholder="05xxxxxxxx" />
       </Field>
       <Field label={t("demo.sector")} htmlFor="d-sector" className="sm:col-span-2">
         <Select id="d-sector" name="sector" defaultValue="">

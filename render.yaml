@@ -34,6 +34,11 @@ services:
         value: console
       - key: SIGNUP_ENABLED
         value: "true"
+      # Online + home (docs/DEPLOY.md): this copy is the standby; paste the same SYNC_TOKEN as on your PC.
+      - key: SYNC_ROLE
+        value: standby
+      - key: SYNC_TOKEN
+        sync: false
   - type: keyvalue
     name: nida-redis
     plan: free

@@ -20,7 +20,7 @@ from app.calls.watchdog import resolve_incident
 from app.deps import CanAdmin, CanView, TenantContext
 from app.models import ACTIVE_CALL_STATUSES, Call, Metric, SimLine, WatchdogIncident
 from app.schemas import ORM, clean
-from app.services.phone import normalize_phone
+from app.services.phone import normalize_phone, org_region
 
 router = APIRouter(prefix="/lines", tags=["lines"])
 STALE = timedelta(minutes=2)
@@ -150,11 +150,22 @@ def list_lines(ctx: TenantContext = CanView):
     return _rows(ctx, list(ctx.db.execute(select(SimLine).order_by(SimLine.name)).scalars()))
 
 
+def _line_number(ctx: TenantContext, raw: str | None) -> str:
+    """The SIM's own number in E.164 (optional; 422 invalid_phone when typed but unreadable)."""
+    if not raw or not raw.strip():
+        return ""
+    e164 = normalize_phone(raw, org_region(ctx.db))
+    if not e164:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_phone")
+    return e164
+
+
 @router.post("", response_model=LineOut, status_code=201)
 def create_line(body: LineIn, ctx: TenantContext = CanAdmin):
     limits.check(ctx.db, ctx.org_id, Metric.lines.value)  # plan line limit (402 when full)
     data = body.model_dump()
     data["name"] = clean(data["name"]) or data["device"]
+    data["phone_number"] = _line_number(ctx, data["phone_number"])
     line = SimLine(**data)
     ctx.db.add(line)
     try:
@@ -300,6 +311,8 @@ def update_line(line_id: uuid.UUID, body: LinePatch, ctx: TenantContext = CanAdm
     changes = body.model_dump(exclude_unset=True)
     if changes.get("enabled") and not line.enabled:
         limits.check(ctx.db, ctx.org_id, Metric.lines.value)  # switching a line back on takes a slot
+    if "phone_number" in changes:
+        changes["phone_number"] = _line_number(ctx, changes["phone_number"])
     for k, v in changes.items():
         setattr(line, k, clean(v) if isinstance(v, str) else v)
     audit(ctx.db, ctx, "line.updated", "sim_line", line.id, fields=sorted(changes))

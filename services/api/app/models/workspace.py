@@ -18,6 +18,8 @@ class BusinessProfile(IdMixin, TimestampMixin, OrgScoped, Base):
     tone: Mapped[str] = mapped_column(String(200), default="")
     website: Mapped[str] = mapped_column(String(300), default="")
     phone: Mapped[str] = mapped_column(String(32), default="")
+    # Country used to read numbers typed without a country code (0501234567 -> +966...). ISO 3166 alpha-2.
+    phone_region: Mapped[str] = mapped_column(String(2), default="SA", server_default="SA")
     # e.g. {"sun": ["09:00","17:00"], ...}; free-form so any schedule fits.
     hours: Mapped[dict] = mapped_column(JSON, default=dict)
     locations: Mapped[list] = mapped_column(JSON, default=list)

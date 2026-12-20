@@ -4,7 +4,9 @@ It decides *what* should happen; the conversation engine decides *how*:
 
 * wait-for-callee: on an outbound call the AI stays silent until the other side speaks
   ("ألو؟"), then greets. If nobody speaks for `callee_greet_after_s`, it greets anyway.
-* barge-in: if the caller starts speaking while the AI talks, the AI stops at once (INTERRUPT).
+* barge-in: if the caller starts speaking while the AI talks, the AI stops (INTERRUPT). With
+  `barge_in_min_s` the caller must keep talking that long first: a short "اها" / "mm-hmm" / "ok"
+  (a backchannel) or a cough does not cut the AI off, and is not treated as a turn.
   The closing goodbye is not interruptible, so a call always ends politely.
 * fillers: if a reply is not ready after `filler_after_s`, say one short natural filler.
 * silence: after `silence_timeout_s` of caller silence, re-prompt (up to `max_silence_prompts`),
@@ -42,6 +44,7 @@ class TurnConfig:
     wait_for_callee: bool = True
     callee_greet_after_s: float = 4.0  # 0 = wait forever
     barge_in: bool = True
+    barge_in_min_s: float = 0.0  # 0 = stop at the first sound; phone calls use ~0.35 s
     fillers: bool = True
     filler_after_s: float = 0.8
     silence_timeout_s: float = 7.0
@@ -59,11 +62,20 @@ class TurnController:
         self._since = clock()  # when the current state started (waiting / thinking / listening)
         self._filler_done = False
         self._bot_audio = False
+        self._overlap_since: float | None = None  # caller talking over the AI, not yet a barge-in
+        self.backchannels = 0
 
     # ---------- helpers ----------
     def _enter(self, state: State) -> None:
         self.state = state
         self._since = self.clock()
+        if state != State.SPEAKING:
+            self._overlap_since = None
+
+    @property
+    def overlapping(self) -> bool:
+        """The caller is talking over the AI, not (yet) long enough to interrupt it."""
+        return self._overlap_since is not None
 
     def _greet(self) -> list[Action]:
         self.greeted = True
@@ -85,6 +97,9 @@ class TurnController:
         if self.state == State.SPEAKING:
             if self.ending or not self.cfg.barge_in:
                 return []  # keep talking (goodbye, or barge-in switched off)
+            if self.cfg.barge_in_min_s > 0:
+                self._overlap_since = self.clock()  # tick() interrupts if they keep talking
+                return []
             self._enter(State.USER_SPEAKING)
             return [Action.INTERRUPT]
         if self.state == State.THINKING:
@@ -99,6 +114,9 @@ class TurnController:
         if self.state == State.ENDED or self.ending:
             return []
         if self.state == State.SPEAKING:
+            if self._overlap_since is not None:
+                self._overlap_since = None
+                self.backchannels += 1  # "اها" while the AI talks: it keeps talking
             return []  # barge-in off: speech while the AI talks is ignored
         if not self.greeted:
             return self._greet()  # the callee said "hello": greet them (not sent to the AI)
@@ -132,6 +150,10 @@ class TurnController:
         if self.ending:
             self._enter(State.ENDED)
             return [Action.HANG_UP]
+        if self.state == State.SPEAKING and self._overlap_since is not None:
+            # The AI finished while the caller was still talking: that is their turn now.
+            self._enter(State.USER_SPEAKING)
+            return []
         if self.state in (State.SPEAKING, State.THINKING):
             self._enter(State.LISTENING)
         return []
@@ -152,6 +174,13 @@ class TurnController:
     def tick(self) -> list[Action]:
         now = self.clock()
         elapsed = now - self._since
+        if self._overlap_since is not None and self.state == State.SPEAKING:
+            if self.ending:
+                self._overlap_since = None
+            elif now - self._overlap_since >= self.cfg.barge_in_min_s:
+                self._enter(State.USER_SPEAKING)
+                return [Action.INTERRUPT]
+            return []
         if self.state == State.WAITING_FOR_CALLEE:
             if self.cfg.callee_greet_after_s and elapsed >= self.cfg.callee_greet_after_s:
                 return self._greet()

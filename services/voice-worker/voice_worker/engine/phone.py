@@ -43,7 +43,7 @@ from voice_worker.engine.conversation import (
     Providers,
 )
 from voice_worker.telephony import handlers
-from voice_worker.telephony.audio import FRAME_MS, PHONE_RATE, resample
+from voice_worker.telephony.audio import FRAME_MS, PHONE_RATE, Resampler
 from voice_worker.telephony.session import CallSession
 from voice_worker.telephony.sounds import CallSounds, SoundCache, api_fetcher
 from voice_worker.telephony.voicemail import AmdConfig, VoicemailDetector
@@ -125,9 +125,11 @@ class PhoneIO:
         self.engine: ConversationEngine | None = None
         self.sounds = sounds
         self.voicemail: VoicemailGuard | None = None
+        # 24 kHz voice -> 8 kHz line, filtered (no aliasing) and continuous across streamed chunks.
+        self._down = Resampler(OUT_RATE, PHONE_RATE)
 
     async def play(self, pcm: bytes) -> None:
-        await self.session.play(resample(pcm, OUT_RATE, PHONE_RATE))
+        await self.session.play(self._down.process(pcm))
         await self.sync_playback()
 
     async def sync_playback(self) -> None:
@@ -143,6 +145,7 @@ class PhoneIO:
 
     async def flush(self) -> None:
         await self.session.flush()  # barge-in: drop everything not yet played
+        self._down.reset()
 
     async def event(self, data: dict) -> None:
         self.events.append(data)
@@ -208,6 +211,9 @@ def phone_agent(agent: dict, context: dict, max_seconds: int) -> dict:
     # Outbound: wait for the customer's "ألو" (the API asks for it on every outbound call).
     # Inbound: the customer called us, so the AI greets at once.
     behaviour["wait_for_callee"] = bool(context.get("wait_for_greeting", outbound)) if outbound else False
+    # Phone lines carry a little echo and people say "اها" / "ايوه" while listening: only ~0.35 s of
+    # real talking over the AI stops it.
+    behaviour.setdefault("barge_in_min_ms", 350)
     agent["behaviour"] = behaviour
     agent["max_session_seconds"] = min(float(agent.get("max_session_seconds") or max_seconds), max_seconds)
     return agent
@@ -215,6 +221,13 @@ def phone_agent(agent: dict, context: dict, max_seconds: int) -> dict:
 
 def _default_keys(org_id: str, agent_id: str, call_id: str = ""):
     import httpx
+
+    from voice_worker.providers import local
+
+    if local.enabled():  # VOICE_PROVIDERS=local: no keys, offline stand-ins (try the line first)
+        from voice_worker.engine.conversation import NoKnowledge
+
+        return local.local_keys(), NoKnowledge(), _nothing
 
     from voice_worker.config import get_settings
     from voice_worker.keys import ApiKeySource, KeyedCaller
@@ -460,6 +473,12 @@ async def run_agent_call(session: CallSession, deps: PhoneDeps | None = None) ->
         await session.hangup("system", "no_agent")
         return
     agent = phone_agent(compiled, ctx, session.max_seconds)
+    providers = deps.providers
+    if providers is None:
+        from voice_worker.providers import local
+
+        if local.enabled():
+            agent, providers = local.prepare_agent(agent), local.LocalVoice().providers()
     org_id = str(ctx.get("org_id") or compiled.get("org_id") or "")
     keys, knowledge, close = (deps.keys_factory or _default_keys)(
         org_id, str(compiled.get("agent_id") or ""), session.call_id
@@ -480,9 +499,10 @@ async def run_agent_call(session: CallSession, deps: PhoneDeps | None = None) ->
         keys,
         io,
         knowledge=knowledge,
-        providers=deps.providers,
+        providers=providers,
         playback_events=True,
         tick_seconds=deps.tick_seconds,
+        warm_fillers=providers is None,  # real providers: synthesize the fillers once up front
         **({"tools": tools} if tools is not None else {}),
         **deps.engine_kwargs,
     )
@@ -501,6 +521,7 @@ async def run_agent_call(session: CallSession, deps: PhoneDeps | None = None) ->
             await asyncio.sleep(session.frame_seconds or FRAME_MS / 1000)
 
     watcher = asyncio.create_task(watch_playback())
+    up = Resampler(PHONE_RATE, IN_RATE)  # 8 kHz line -> 16 kHz for VAD / STT / live voice
     taken = False
     try:
         if sounds is not None:
@@ -510,7 +531,7 @@ async def run_agent_call(session: CallSession, deps: PhoneDeps | None = None) ->
         await engine.start()
         async for frame in session.frames():
             change = await vad.feed(frame)
-            pcm16 = resample(frame, PHONE_RATE, IN_RATE)
+            pcm16 = up.process(frame)
             if guard is not None and not getattr(session, "takeover", False):
                 guard.feed(frame, pcm16)
                 if guard.handling:

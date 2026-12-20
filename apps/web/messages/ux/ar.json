@@ -1,0 +1,92 @@
+{
+  "phoneInput": {
+    "check": "تحقق من الرقم"
+  },
+  "import": {
+    "mapPhone": "اختر عمود الجوال",
+    "learnConsent": "عن الموافقة",
+    "willImport": "{n} للاستيراد",
+    "willFix": "{n} رقم سيُصحَّح",
+    "willSkip": "{n} مكرر",
+    "willReject": "{n} رقم غير صالح",
+    "mergeExisting": "حدّث العملاء الموجودين",
+    "mergeExistingHint": "يكمل الحقول الفارغة فقط. بدونه تُتخطى المكررات.",
+    "rowsImported": "استُورد {n}",
+    "rowsMerged": "حُدّث {n}"
+  },
+  "importReport": {
+    "summary": "نتيجة الاستيراد",
+    "created": "تم استيرادهم",
+    "fixed": "أرقام صُحّحت",
+    "duplicates": "مكررات تُخطّيت",
+    "invalid": "أرقام غير صالحة",
+    "more": "{rows} صف · {consent} بموافقة · {dnc} في قائمة عدم الاتصال · {updated} محدّث",
+    "fixedTitle": "أرقام صحّحناها",
+    "dupTitle": "مكررات",
+    "invalidTitle": "أرقام غير صالحة",
+    "invalidHint": "اكتب الرقم الصحيح ثم استورد، أو استوردها بدون رقم.",
+    "row": "الصف",
+    "rowN": "صف {n}",
+    "before": "قبل",
+    "after": "بعد",
+    "becomes": "يصبح",
+    "value": "القيمة",
+    "name": "الاسم",
+    "reason": {
+      "in_file": "مكرر للصف {row}",
+      "existing": "عميل موجود"
+    },
+    "fix": {
+      "digits": "أرقام عربية",
+      "junk": "نص زائد",
+      "missing_zero": "صفر ناقص",
+      "trunk_zero": "صفر زائد",
+      "several": "أكثر من رقم"
+    },
+    "mergeHint": "لإكمال بياناتهم الناقصة من الملف:",
+    "mergeExisting": "حدّث {n}",
+    "fixFor": "الرقم الصحيح للصف {n}",
+    "fixPlaceholder": "05xxxxxxxx",
+    "anyway": "استورد بدون رقم",
+    "anywayHint": "يُحفظ الرقم كما هو في بيانات العميل لتصحيحه لاحقًا",
+    "importFixed": "استورد المصحّح ({n})",
+    "download": "تنزيل CSV"
+  },
+  "leadPhoneFix": {
+    "label": "رقم الجوال",
+    "missing": "لا يوجد رقم جوال لهذا العميل.",
+    "invalid": "الرقم «{value}» غير صالح.",
+    "save": "حفظ الرقم"
+  },
+  "fix": {
+    "addKey": "أضف مفتاحًا",
+    "checkKeys": "راجع المفاتيح",
+    "addSim": "أضف شريحة",
+    "openPhones": "الشرائح",
+    "reviewLeads": "راجع العملاء",
+    "resumeCalls": "استئناف",
+    "callHours": "ساعات الاتصال",
+    "openDnc": "قائمة عدم الاتصال",
+    "upgrade": "ترقية الباقة",
+    "billing": "الاشتراك",
+    "connectGoogle": "اربط Google",
+    "setupChannel": "إعداد القناة",
+    "createAgent": "أنشئ وكيلًا",
+    "open": "افتح",
+    "fix": "إصلاح",
+    "help": "المساعدة",
+    "campaigns": "الحملات",
+    "newCampaign": "حملة جديدة",
+    "testCall": "مكالمة تجريبية",
+    "importLeads": "استورد عملاء",
+    "addLead": "أضف عميلًا",
+    "uploadFile": "ارفع ملفًا",
+    "openVoiceStudio": "استوديو الأصوات",
+    "addService": "أضف خدمة",
+    "openLeads": "العملاء"
+  },
+  "leads": {
+    "noPhoneFilter": "بلا رقم",
+    "openExisting": "افتح العميل"
+  }
+}

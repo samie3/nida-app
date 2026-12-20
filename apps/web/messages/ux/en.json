@@ -1,0 +1,92 @@
+{
+  "phoneInput": {
+    "check": "Check the number"
+  },
+  "import": {
+    "mapPhone": "Pick phone column",
+    "learnConsent": "About consent",
+    "willImport": "{n} to import",
+    "willFix": "{n} numbers fixed",
+    "willSkip": "{n} duplicates",
+    "willReject": "{n} invalid numbers",
+    "mergeExisting": "Update existing leads",
+    "mergeExistingHint": "Fills empty fields only. Off: duplicates are skipped.",
+    "rowsImported": "{n} imported",
+    "rowsMerged": "{n} updated"
+  },
+  "importReport": {
+    "summary": "Import result",
+    "created": "Imported",
+    "fixed": "Numbers fixed",
+    "duplicates": "Duplicates skipped",
+    "invalid": "Invalid numbers",
+    "more": "{rows} rows · {consent} with consent · {dnc} on Do-Not-Call · {updated} updated",
+    "fixedTitle": "Numbers we fixed",
+    "dupTitle": "Duplicates",
+    "invalidTitle": "Invalid numbers",
+    "invalidHint": "Type the right number and import, or import them without a number.",
+    "row": "Row",
+    "rowN": "Row {n}",
+    "before": "Before",
+    "after": "After",
+    "becomes": "becomes",
+    "value": "Value",
+    "name": "Name",
+    "reason": {
+      "in_file": "Same as row {row}",
+      "existing": "Existing lead"
+    },
+    "fix": {
+      "digits": "Arabic digits",
+      "junk": "Extra text",
+      "missing_zero": "Missing 0",
+      "trunk_zero": "Extra 0",
+      "several": "Several numbers"
+    },
+    "mergeHint": "Fill their missing details from the file:",
+    "mergeExisting": "Update {n}",
+    "fixFor": "Correct number for row {n}",
+    "fixPlaceholder": "05xxxxxxxx",
+    "anyway": "Import without number",
+    "anywayHint": "The number is kept as typed on the lead so you can fix it later",
+    "importFixed": "Import fixed ({n})",
+    "download": "Download CSV"
+  },
+  "leadPhoneFix": {
+    "label": "Phone number",
+    "missing": "This lead has no phone number.",
+    "invalid": "“{value}” isn't a valid number.",
+    "save": "Save number"
+  },
+  "fix": {
+    "addKey": "Add key",
+    "checkKeys": "Check keys",
+    "addSim": "Add SIM",
+    "openPhones": "Phones",
+    "reviewLeads": "Review leads",
+    "resumeCalls": "Resume",
+    "callHours": "Call hours",
+    "openDnc": "Do-Not-Call list",
+    "upgrade": "Upgrade",
+    "billing": "Billing",
+    "connectGoogle": "Connect Google",
+    "setupChannel": "Set up channel",
+    "createAgent": "Create agent",
+    "open": "Open",
+    "fix": "Fix",
+    "help": "Help",
+    "campaigns": "Campaigns",
+    "newCampaign": "New campaign",
+    "testCall": "Test call",
+    "importLeads": "Import leads",
+    "addLead": "Add lead",
+    "uploadFile": "Upload file",
+    "openVoiceStudio": "Voice Studio",
+    "addService": "Add service",
+    "openLeads": "Leads"
+  },
+  "leads": {
+    "noPhoneFilter": "No phone",
+    "openExisting": "Open lead"
+  }
+}

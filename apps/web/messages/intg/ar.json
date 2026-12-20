@@ -1,0 +1,73 @@
+{
+  "integrations": {
+    "smtp": {
+      "title": "إضافة حساب بريد",
+      "subtitle": "أرسل رسائل الحملات والمتابعة من بريدك الخاص.",
+      "provider": "مزوّد البريد",
+      "presets": {
+        "gmail": "Gmail",
+        "workspace": "Google Workspace",
+        "hostinger": "Hostinger",
+        "outlook": "Outlook / Microsoft 365",
+        "custom": "آخر"
+      },
+      "appPasswordHint": "تحتاج Google إلى «كلمة مرور التطبيق» وليس كلمة مرورك العادية.",
+      "createAppPassword": "إنشاء كلمة مرور تطبيق",
+      "howToFix": "كيف أصلحها",
+      "checkServer": "مراجعة إعدادات الخادم",
+      "email": "البريد الإلكتروني",
+      "appPassword": "كلمة مرور التطبيق",
+      "password": "كلمة المرور",
+      "appPasswordFormat": "١٦ حرفًا، ولا بأس بالمسافات.",
+      "passwordHint": "كلمة مرور صندوق بريدك.",
+      "fromName": "اسم المرسل",
+      "fromNameHint": "ما يراه المستلم، مثل اسم شركتك.",
+      "server": "إعدادات الخادم",
+      "fromAddress": "الإرسال من",
+      "fromAddressHint": "اتركه فارغًا لاستخدام البريد أعلاه.",
+      "host": "الخادم",
+      "port": "المنفذ",
+      "security": "الأمان",
+      "securityHint": "التلقائي يختار SSL على المنفذ 465 وإلا STARTTLS.",
+      "securityAuto": "تلقائي",
+      "sendTest": "إرسال رسالة تجريبية",
+      "save": "حفظ",
+      "saved": "تم حفظ حساب البريد",
+      "testSent": "أُرسلت رسالة تجريبية إلى {to}",
+      "err": {
+        "smtp_app_password": "رفضت Google كلمة المرور. استخدم «كلمة مرور التطبيق» (تتطلب التحقق بخطوتين) وليس كلمة مرورك العادية.",
+        "smtp_auth": "تم رفض البريد أو كلمة المرور. راجعهما وحاول مرة أخرى.",
+        "smtp_connect": "تعذّر الوصول إلى خادم البريد. راجع الخادم والمنفذ.",
+        "smtp_host": "لم يُعثر على اسم الخادم. راجع كتابته.",
+        "smtp_microsoft_auth": "تمنع Microsoft الإرسال من التطبيقات افتراضيًا. فعّل SMTP المصادَق لهذا الصندوق.",
+        "smtp_tls": "فشل الاتصال الآمن. جرّب خيار الأمان أو المنفذ الآخر.",
+        "smtp_error": "فشل اختبار البريد. راجع البيانات وحاول مرة أخرى.",
+        "smtp_host_missing": "أدخل اسم خادم البريد.",
+        "smtp_password_missing": "أدخل كلمة المرور."
+      }
+    },
+    "config": {
+      "phone_number_id": "معرّف رقم الهاتف",
+      "waba_id": "معرّف حساب الأعمال",
+      "host": "الخادم",
+      "port": "المنفذ",
+      "from_address": "عنوان الإرسال",
+      "username": "اسم المستخدم",
+      "from_name": "اسم المرسل",
+      "security": "الأمان"
+    },
+    "configHint": {
+      "phone_number_id": "من صفحة إعداد API في WhatsApp Business على Meta",
+      "waba_id": "معرّف حساب WhatsApp Business (اختياري)",
+      "host": "مثل smtp.gmail.com",
+      "port": "مثل 587 أو 465",
+      "from_address": "العنوان الذي تُرسل منه الرسائل",
+      "username": "اتركه فارغًا لاستخدام عنوان الإرسال",
+      "from_name": "ما يراه المستلم",
+      "security": "ssl أو starttls أو اتركه فارغًا للتلقائي"
+    }
+  },
+  "importReport": {
+    "reasonCol": "السبب"
+  }
+}

@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -100,7 +101,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
               <Input id="p-tone" value={form.tone} onChange={(e) => set("tone", e.target.value)} maxLength={200} />
             </Field>
             <Field label={t("phone")} htmlFor="p-phone">
-              <Input id="p-phone" dir="ltr" inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
+              <PhoneInput id="p-phone" value={form.phone} onChange={(v) => set("phone", v)} />
             </Field>
             <Field label={t("website")} htmlFor="p-web">
               <Input id="p-web" dir="ltr" inputMode="url" placeholder="https://" value={form.website} onChange={(e) => set("website", e.target.value)} />

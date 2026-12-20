@@ -77,9 +77,15 @@ def google_status(ctx: TenantContext = CanView) -> dict:
     conn = oauth.get_connection(ctx.db)
     cal = gcal.settings_of(conn)
     drive = gbackup.settings_of(conn)
+    platform_ready = bool(oauth.platform_client(ctx.db)[2])
+    own = oauth.has_own_client(conn)
     return {
-        "configured": oauth.has_client(conn),
-        "uses_platform_client": bool(oauth.has_client(conn) and not (conn and conn.client_id)),
+        "configured": own or platform_ready,
+        "platform_ready": platform_ready,
+        "own_client": own,
+        "uses_platform_client": platform_ready and not own,
+        # Only the platform owner can set the shared client (the web app links them to the console).
+        "can_set_platform": bool(ctx.user.is_platform_owner),
         "client_id": conn.client_id if conn else "",
         "has_secret": bool(conn and conn.encrypted_client_secret),
         "status": conn.status if conn else "not_connected",
@@ -181,11 +187,11 @@ class ConnectIn(BaseModel):
 @router.post("/connect")
 def start_connect(body: ConnectIn, ctx: TenantContext = CanAdmin) -> dict:
     conn = oauth.get_connection(ctx.db)
-    if conn is None and oauth.has_client(None):  # platform-wide client: no company setup needed
+    if conn is None and oauth.has_client(None, ctx.db):  # platform-wide client: no company setup needed
         conn = GoogleConnection(features=[], scopes=[], calendar={}, gmail={}, drive={})
         ctx.db.add(conn)
         ctx.db.commit()
-    if conn is None or not oauth.has_client(conn):
+    if conn is None or not oauth.has_client(conn, ctx.db):
         raise HTTPException(status.HTTP_409_CONFLICT, "google_not_configured")
     state = oauth.make_state(ctx.org_id, ctx.user.id, body.features, body.locale)
     return {"url": oauth.authorize_url(conn, state, body.features)}

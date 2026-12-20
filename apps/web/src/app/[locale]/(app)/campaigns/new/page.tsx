@@ -6,6 +6,7 @@ import type { Line, Purpose, Rules } from "@/components/calls/types";
 import type { Tag } from "@/components/leads/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,6 +42,8 @@ type Form = {
   voicemail_action: "retry" | "hangup" | "message";
   voicemail_message: string;
 };
+
+const DRAFT_KEY = "campaign-draft";
 
 const INITIAL: Form = {
   name: "",
@@ -84,6 +87,7 @@ export default function NewCampaignPage() {
   const tp = useTranslations("campaigns");
   const td = useTranslations("days");
   const tc = useTranslations("common");
+  const tfix = useTranslations("fix");
   const f = useFormat();
   const locale = useLocale();
   const router = useRouter();
@@ -91,6 +95,22 @@ export default function NewCampaignPage() {
   const errorText = useErrorText();
   const [step, setStep] = React.useState<Step>("basics");
   const [form, setForm] = React.useState<Form>(INITIAL);
+  // Keep the draft while the user follows a fix link (add a SIM, tag leads…) and comes back.
+  React.useEffect(() => {
+    const saved = sessionStorage.getItem(DRAFT_KEY);
+    if (!saved) return;
+    try {
+      const d = JSON.parse(saved) as { form: Form; step: Step };
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore after hydration
+      setForm({ ...INITIAL, ...d.form });
+      setStep(d.step);
+    } catch {
+      sessionStorage.removeItem(DRAFT_KEY);
+    }
+  }, []);
+  React.useEffect(() => {
+    if (form !== INITIAL) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ form, step }));
+  }, [form, step]);
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [busy, setBusy] = React.useState<"create" | "start" | null>(null);
   const tags = useApi<Tag[]>("/tags");
@@ -124,6 +144,7 @@ export default function NewCampaignPage() {
     try {
       const body = { ...form, agent_id: form.agent_id || null, daily_limit: Number(form.daily_limit), max_concurrent: Number(form.max_concurrent), max_attempts: Number(form.max_attempts), retry_minutes: Number(form.retry_minutes) };
       const camp = await api<{ id: string }>("/campaigns", { method: "POST", body });
+      sessionStorage.removeItem(DRAFT_KEY);
       toast(t("created"));
       if (start) {
         try {
@@ -224,7 +245,9 @@ export default function NewCampaignPage() {
                   {tags.loading && !tags.data ? (
                     <Skeleton className="h-10" />
                   ) : !tags.data?.length ? (
-                    <p className="rounded-xl bg-surface-muted p-3 text-sm text-muted">{t("noTags")}</p>
+                    <FixHint tone="info" icon={TagIcon} href="/import" action={tfix("importLeads")} compact>
+                      {t("noTags")}
+                    </FixHint>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {tags.data.map((tag) => {
@@ -282,10 +305,12 @@ export default function NewCampaignPage() {
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">{t("lines")}</span>
-                {!lines.data?.length ? (
-                  <p className="flex items-center gap-2 rounded-xl bg-warning-soft p-3 text-sm text-warning">
-                    <Smartphone className="size-4 shrink-0" /> {t("noLines")}
-                  </p>
+                {lines.loading && !lines.data ? (
+                  <Skeleton className="h-9" />
+                ) : !lines.data?.length ? (
+                  <FixHint tone="warning" icon={Smartphone} href="/phones?open=add" action={tfix("addSim")} compact>
+                    {t("noLines")}
+                  </FixHint>
                 ) : (
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -408,9 +433,9 @@ function PreviewBox({ preview, empty }: { preview: Preview | null; empty: boolea
   if (empty) return <p className="rounded-2xl border border-dashed border-border-strong p-4 text-sm text-muted">{t("previewEmpty")}</p>;
   if (!preview) return <Skeleton className="h-28 rounded-2xl" />;
   const rows = [
-    { k: "noConsent", v: preview.no_consent },
-    { k: "dnc", v: preview.dnc },
-    { k: "noPhone", v: preview.no_phone },
+    { k: "noConsent", v: preview.no_consent, href: "/leads?consent=false" },
+    { k: "dnc", v: preview.dnc, href: "/settings?tab=compliance" },
+    { k: "noPhone", v: preview.no_phone, href: "/leads?no_phone=1" },
   ].filter((r) => r.v > 0);
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted p-4 animate-fade-in">
@@ -424,8 +449,11 @@ function PreviewBox({ preview, empty }: { preview: Preview | null; empty: boolea
       {rows.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
           {rows.map((r) => (
-            <li key={r.k} className="flex items-center gap-2 text-warning">
-              <ShieldAlert className="size-4" /> {t(r.k)}: <span className="tabular">{f.number(r.v)}</span>
+            <li key={r.k}>
+              <Link href={r.href} className="flex items-center gap-2 text-warning underline-offset-2 hover:underline">
+                <ShieldAlert className="size-4" /> {t(r.k)}: <span className="tabular">{f.number(r.v)}</span>
+                <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
+              </Link>
             </li>
           ))}
         </ul>

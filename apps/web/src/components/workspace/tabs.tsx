@@ -1,6 +1,7 @@
 "use client";
 import { MessageSquareQuote, Package, Plus, Trash2, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -177,7 +178,7 @@ export function TeamTab() {
             <Input id="tm-title" value={m.title} onChange={(e) => set({ title: e.target.value })} />
           </Field>
           <Field label={t("phone")} htmlFor="tm-phone" hint={t("phoneHint")}>
-            <Input id="tm-phone" dir="ltr" inputMode="tel" value={m.phone} onChange={(e) => set({ phone: e.target.value })} />
+            <PhoneInput id="tm-phone" value={m.phone} onChange={(v) => set({ phone: v })} />
           </Field>
           <Field label={t("email")} htmlFor="tm-email">
             <Input id="tm-email" dir="ltr" type="email" value={m.email} onChange={(e) => set({ email: e.target.value })} />

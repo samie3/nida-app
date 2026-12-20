@@ -49,6 +49,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       UPLOAD_DIR: /data/uploads
       RECORDINGS_DIR: /data/recordings
+      # WhatsApp-by-QR sidecar (profile "whatsapp"). While it is not running the QR option stays hidden.
+      WA_BRIDGE_URL: ${WA_BRIDGE_URL:-http://wa-bridge:8090}
     volumes:
       - uploads:/data/uploads
       - recordings:/data/recordings
@@ -116,6 +118,9 @@ services:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
     environment:
       API_INTERNAL_URL: http://api:8000
+      # The "Open Nida" page (/ar/go) tries this PC first, then the online copy.
+      NIDA_HOME_URL: ${NIDA_HOME_URL:-http://localhost:3000}
+      ONLINE_URL: ${ONLINE_URL:-}
     depends_on:
       api: { condition: service_healthy }
     ports:
@@ -125,6 +130,19 @@ services:
       interval: 15s
       timeout: 5s
       retries: 8
+
+  # Daily copy of the ONLINE database to ./backups on this PC (only when ONLINE_DATABASE_URL is set
+  # in .env). Small and idle otherwise. Same as running scripts/backup-online.sh by hand.
+  online-backup:
+    <<: *restart
+    image: postgres:17-alpine
+    entrypoint: ["sh", "/scripts/online-backup-loop.sh"]
+    environment:
+      ONLINE_DATABASE_URL: ${ONLINE_DATABASE_URL:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/online-backup-loop.sh:/scripts/online-backup-loop.sh:ro
 
   # SIM Box (Asterisk + chan_quectel, GPL, separate service). Only starts with:
   #   docker compose --profile simbox up -d --build
@@ -138,18 +156,48 @@ services:
       API_INTERNAL_URL: http://api:8000
       NIDA_VOICE_HOST: voice-worker:9092
       NIDA_VOICE_HTTP: http://voice-worker:8100
-    devices:
-      # EC25 = 4 serial ports. ttyUSB1 = voice, ttyUSB2 = AT commands. Add ttyUSB4.. for a 2nd modem.
-      - /dev/ttyUSB0:/dev/ttyUSB0
-      - /dev/ttyUSB1:/dev/ttyUSB1
-      - /dev/ttyUSB2:/dev/ttyUSB2
-      - /dev/ttyUSB3:/dev/ttyUSB3
+      # The reporter posts to the API with its box token (set by scripts/install-simbox.*). For a box
+      # paired with a Nida on another machine, the install script sets SIMBOX_API_URL in .env.
+      SIMBOX_API_URL: ${SIMBOX_API_URL:-http://api:8000}
+    # USB serial ports are found at start and again after a modem reconnects (ttyUSB numbers can
+    # change), so the container sees /dev and may use USB serial (major 188) and raw USB (189) only.
+    volumes:
+      - /dev:/dev
+      - /sys:/sys:ro
+      - simbox_state:/var/lib/nida
+    device_cgroup_rules:
+      - "c 188:* rmw"
+      - "c 189:* rmw"
     ports:
       - "127.0.0.1:8088:8088"   # ARI, local only
     depends_on:
       - voice-worker
 
+  # WhatsApp linked by QR (like WhatsApp Web), optional. Only starts with:
+  #   docker compose --profile whatsapp up -d --build
+  # The linked phone's session is kept in the "wa-sessions" volume (survives restarts and updates).
+  wa-bridge:
+    <<: *restart
+    profiles: ["whatsapp"]
+    build: ./services/wa-bridge
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+      DATA_DIR: /data/wa
+      PORT: "8090"
+    volumes:
+      - wa-sessions:/data/wa
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
 volumes:
+  wa-sessions:
+  simbox_state:
   recordings:
   pgdata:
   redisdata:

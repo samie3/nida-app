@@ -10,7 +10,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
-from app.services.phone import normalize_phone
+from app.services.phone import check_phone, normalize_phone
 
 MAX_ROWS = 50_000
 
@@ -367,6 +367,12 @@ class Lead:
     consent_source: str = ""
     custom: dict[str, str] = field(default_factory=dict)
     row_numbers: list[int] = field(default_factory=list)
+    raw_phone: str = ""  # the cell as typed (for the "fixed" / "duplicate" lists)
+    invalid_phone: str = ""  # kept when an invalid number is imported anyway
+
+
+# Longest list returned per kind (fixed / invalid / duplicates); counts are always exact.
+DETAIL_LIMIT = 5000
 
 
 @dataclass
@@ -377,6 +383,17 @@ class Prepared:
     skipped_empty: int = 0
     merged_in_file: int = 0
     errors: list[dict] = field(default_factory=list)  # first few problems, for the UI
+    # Row-level detail for the import report: [{row, before, after, fixes}], [{row, value, name}],
+    # [{row, value, reason, of_row}] (reason "in_file": same number/e-mail as an earlier row).
+    fixed: list[dict] = field(default_factory=list)
+    fixed_count: int = 0
+    invalid: list[dict] = field(default_factory=list)
+    duplicates: list[dict] = field(default_factory=list)
+
+
+def _add(items: list[dict], item: dict) -> None:
+    if len(items) < DETAIL_LIMIT:
+        items.append(item)
 
 
 def _merge_into(dst: Lead, src: Lead) -> None:
@@ -395,27 +412,49 @@ def _merge_into(dst: Lead, src: Lead) -> None:
     dst.row_numbers += src.row_numbers
 
 
-def prepare(table: Table, mapping: dict[str, str], default_region: str = "SA") -> Prepared:
-    """Turn rows into de-duplicated leads (merged by phone, then e-mail)."""
+def prepare(
+    table: Table,
+    mapping: dict[str, str],
+    default_region: str = "SA",
+    *,
+    overrides: dict[int, str] | None = None,
+    only_rows: set[int] | None = None,
+    allow_invalid: bool = False,
+) -> Prepared:
+    """Turn rows into de-duplicated leads (merged by phone, then e-mail).
+
+    overrides: row number -> corrected phone typed in the report. only_rows: import just these rows
+    (re-importing fixed rows). allow_invalid: keep rows whose number cannot be read (number saved aside).
+    """
     col = {h: i for i, h in enumerate(table.headers)}
     out = Prepared(leads=[], total_rows=len(table.rows))
     by_phone: dict[str, Lead] = {}
     by_email: dict[str, Lead] = {}
     first_row = 2 if table.has_header else 1
+    overrides = overrides or {}
+    phone_cols = [h for h, t in mapping.items() if t == "phone" and h in col]
     for n, row in enumerate(table.rows, start=first_row):
+        if only_rows is not None and n not in only_rows:
+            continue
         lead = Lead(row_numbers=[n])
         first = last = ""
         bad_phone = None
+        fixed_from = None
         for header, target in mapping.items():
             if header not in col or not target or target == "ignore":
                 continue
             value = row[col[header]].strip() if col[header] < len(row) else ""
+            if target == "phone" and n in overrides and phone_cols and header == phone_cols[0]:
+                value = str(overrides[n]).strip()
             if not value:
                 continue
             if target == "phone":
-                e164 = normalize_phone(value, default_region)
-                if e164:
-                    lead.phone = lead.phone or e164
+                chk = check_phone(value, default_region)
+                if chk.e164:
+                    if not lead.phone:
+                        lead.phone, lead.raw_phone = chk.e164, value
+                        if chk.fixes:
+                            fixed_from = (value, chk.e164, chk.fixes)
                 else:
                     bad_phone = value
             elif target == "email":
@@ -439,17 +478,35 @@ def prepare(table: Table, mapping: dict[str, str], default_region: str = "SA") -
             lead.full_name = f"{first} {last}".strip()[:200]
         if bad_phone and not lead.phone:
             out.invalid_phones += 1
+            _add(out.invalid, {"row": n, "value": bad_phone[:60], "name": lead.full_name[:80]})
             if len(out.errors) < 20:
                 out.errors.append({"row": n, "problem": "invalid_phone", "value": bad_phone[:40]})
-        if not lead.phone and not lead.email:
+            if allow_invalid:
+                lead.invalid_phone = bad_phone[:60]
+            elif not lead.email:
+                continue  # listed as invalid, not imported
+        if not lead.phone and not lead.email and not lead.invalid_phone:
             out.skipped_empty += 1
             continue
+        if fixed_from:
+            out.fixed_count += 1
+            _add(out.fixed, {"row": n, "before": fixed_from[0][:60], "after": fixed_from[1], "fixes": fixed_from[2]})
         existing = (by_phone.get(lead.phone) if lead.phone else None) or (
             by_email.get(lead.email) if lead.email else None
         )
         if existing:
             _merge_into(existing, lead)
             out.merged_in_file += 1
+            _add(
+                out.duplicates,
+                {
+                    "row": n,
+                    "value": (lead.raw_phone or lead.email or "")[:60],
+                    "name": lead.full_name[:80],
+                    "reason": "in_file",
+                    "of_row": existing.row_numbers[0],
+                },
+            )
             target = existing
         else:
             out.leads.append(lead)

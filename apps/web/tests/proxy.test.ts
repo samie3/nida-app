@@ -63,6 +63,26 @@ test("proxy forwards the WhatsApp signature on /webhooks only", async () => {
   }
 });
 
+test("proxy forwards the SIM Box token on /simbox only", async () => {
+  const seen: Headers[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    seen.push(new Headers(init.headers));
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const mk = () => ({ method: "GET", headers: new Headers({ "x-box-token": "nbx_abc" }), nextUrl: { search: "" } });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await GET(mk() as any, { params: Promise.resolve({ path: ["simbox", "status"] }) });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await GET(mk() as any, { params: Promise.resolve({ path: ["lines"] }) });
+    assert.equal(seen[0].get("x-box-token"), "nbx_abc");
+    assert.equal(seen[1].get("x-box-token"), null);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 test("the email unsubscribe page is public, the inbox is not", async () => {
   const { isPublicPage } = await import("../src/config/public-pages.ts");
   assert.ok(isPublicPage("unsubscribe"));

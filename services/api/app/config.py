@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # Where the *browser* reaches the voice worker for "Talk to it" (WebSocket).
     voice_worker_public_url: str = "ws://localhost:8100"
     voice_ticket_seconds: int = 120
+    # WhatsApp linked by QR (services/wa-bridge sidecar). Empty = off; Docker sets http://wa-bridge:8090.
+    wa_bridge_url: str = ""
+    wa_bridge_timeout_seconds: float = 15.0
     # Phase 2: calls. The jobs worker, voice-worker and SIM Box reporter also call /internal/* with
     # the same shared `internal_api_token` (Phase 5 usage metering too).
     voice_worker_url: str = "http://voice-worker:8100"
@@ -104,6 +107,21 @@ class Settings(BaseSettings):
     messaging_batch: int = 200
     # Voice-worker URL the *browser* uses to listen to a live call (same host as "Talk to it").
     supervise_ticket_seconds: int = 60
+
+    # --- Two-way sync between the PC copy and the online copy (docs/DEPLOY.md, "Online + home") ----
+    # Same long random SYNC_TOKEN on both copies; empty = sync is off and /sync/* answers 404.
+    sync_token: str = ""
+    # Set on the copy that starts the exchange (the PC): the other copy's address, e.g.
+    # https://nida-xxxx.onrender.com. Empty = this copy only answers.
+    sync_peer_url: str = ""
+    # primary = runs phone calls and every timed job (the PC). standby = the online copy: never dials,
+    # and runs the other timed jobs only while the primary has not been heard from for a while.
+    sync_role: str = "primary"  # primary | standby
+    sync_standby_after_minutes: int = 20
+    sync_page_rows: int = 1000  # rows per request
+    sync_max_pages: int = 50  # per run; the next run continues
+    sync_overlap_seconds: int = 300  # each run looks back this far again (late commits)
+    sync_timeout_seconds: float = 90.0  # the online copy may need a minute to wake up
 
     @property
     def public_api_base(self) -> str:

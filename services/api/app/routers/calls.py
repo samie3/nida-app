@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.privacy import mask_call_rows
 from app.schemas import ORM, clean
-from app.services.phone import normalize_phone
+from app.services.phone import normalize_phone, org_region
 
 router = APIRouter(tags=["calls"])
 
@@ -235,7 +235,7 @@ class TestCallIn(BaseModel):
 def test_call(body: TestCallIn, ctx: TenantContext = CanAdmin):
     """Owner's hardware test: one call from a chosen line to a number (all compliance rules still apply)."""
     now = clock.now()
-    to = normalize_phone(body.to)
+    to = normalize_phone(body.to, org_region(ctx.db))
     if not to:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_phone")
     line = ctx.db.get(SimLine, body.line_id)
