@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, Clock, Mic, Moon } from "lucide-react";
+import { AlertTriangle, Clock, Headphones, Mic, Moon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { CallingBanner, useClock, useNow } from "@/components/calls/shared";
@@ -62,6 +62,7 @@ export function CallRulesTab() {
         ramadan_mode: draft.ramadan_mode,
         recording_enabled: draft.recording_enabled,
         recording_retention_days: Number(draft.recording_retention_days),
+        recording_stereo: !!draft.recording_stereo,
       };
       const saved = await api<Rules>("/compliance/rules", { method: "PATCH", body });
       rules.setData(saved);
@@ -182,6 +183,16 @@ export function CallRulesTab() {
                 <span className="text-xs text-muted">{t("recordingHint")}</span>
               </span>
               <Switch checked={draft.recording_enabled} disabled={!canAdmin} onChange={(v) => set("recording_enabled", v)} label={t("recording")} />
+            </label>
+            <label className={cn("flex items-center justify-between gap-4 rounded-xl bg-surface-muted px-4 py-3", !draft.recording_enabled && "opacity-60")}>
+              <span className="flex items-start gap-2">
+                <Headphones className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium">{t("stereo")}</span>
+                  <span className="text-xs text-muted">{t("stereoHint")}</span>
+                </span>
+              </span>
+              <Switch checked={!!draft.recording_stereo} disabled={!canAdmin || !draft.recording_enabled} onChange={(v) => set("recording_stereo", v)} label={t("stereo")} />
             </label>
             <Field label={t("retention")} htmlFor="cr-ret">
               <Input id="cr-ret" type="number" min={1} max={3650} disabled={!canAdmin || !draft.recording_enabled} value={draft.recording_retention_days} onChange={(e) => set("recording_retention_days", Number(e.target.value))} className="max-w-40" />

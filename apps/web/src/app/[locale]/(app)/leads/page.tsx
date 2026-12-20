@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, KanbanSquare, Plus, Search, ShieldCheck, Upl
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
-import { type ContactPage, type Stage, type Tag, stageTone } from "@/components/leads/types";
+import { type ContactPage, type Stage, type Tag, stageTone, stageLabel } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
@@ -140,7 +140,7 @@ function LeadsInner() {
             <option value="">{t("allStages")}</option>
             {stages.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {stageLabel(s, locale)}
               </option>
             ))}
           </Select>
@@ -240,7 +240,7 @@ function LeadsInner() {
                       <Phone value={c.phone} />
                     </td>
                     <td className="px-3 py-3">
-                      {c.stage_id && stageById[c.stage_id] ? <Badge tone={stageTone(stageById[c.stage_id])}>{stageById[c.stage_id].name}</Badge> : "—"}
+                      {c.stage_id && stageById[c.stage_id] ? <Badge tone={stageTone(stageById[c.stage_id])}>{stageLabel(stageById[c.stage_id], locale)}</Badge> : "—"}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex flex-wrap gap-1">
@@ -273,7 +273,7 @@ function LeadsInner() {
                         <Phone value={c.phone ?? c.email} />
                       </p>
                     </div>
-                    {c.stage_id && stageById[c.stage_id] && <Badge tone={stageTone(stageById[c.stage_id])}>{stageById[c.stage_id].name}</Badge>}
+                    {c.stage_id && stageById[c.stage_id] && <Badge tone={stageTone(stageById[c.stage_id])}>{stageLabel(stageById[c.stage_id], locale)}</Badge>}
                   </Link>
                 </li>
               ))}

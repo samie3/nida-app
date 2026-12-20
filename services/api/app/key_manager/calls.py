@@ -10,6 +10,7 @@ the key's `model` / `tts_model` / `embedding_model` settings (Integrations & Key
 
 import base64
 import io
+import re
 import struct
 import wave
 from collections.abc import Callable
@@ -63,6 +64,30 @@ STOCK_VOICES: dict[str, list[dict]] = {
     ],
 }
 CLONE_PROVIDERS = ("elevenlabs", "cartesia", "fish")
+
+# Same accent rule as the voice worker (voice_worker/providers/tts.py), so a preview sounds like the
+# call: Arabic text is spoken with a Saudi / Gulf accent by voices that take a style instruction.
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+GULF_STYLE = (
+    "Speak in natural Saudi (Gulf) Arabic, the way people talk in Riyadh and Jeddah: warm, clear and "
+    "friendly, at a relaxed phone pace. Do not use Egyptian or Levantine pronunciation."
+)
+
+
+def arabic_style(config: dict, text: str) -> str:
+    if not ARABIC.search(text):
+        return ""
+    style = (config or {}).get("tts_style")
+    return GULF_STYLE if style is None else str(style).strip()
+
+
+def gemini_text(config: dict, text: str) -> str:
+    style = arabic_style(config, text)
+    if not style:
+        return text
+    if style == GULF_STYLE:
+        return f"Say in a warm, natural Saudi (Gulf) Arabic accent: {text}"
+    return f"{style.rstrip(':. ')}: {text}"
 
 
 def _client() -> httpx.Client:
@@ -209,6 +234,11 @@ def tts_once(
                     "input": text,
                     "response_format": "mp3",
                     "speed": speed,
+                    **(
+                        {"instructions": arabic_style(config, text)}
+                        if model.startswith("gpt-4o") and arabic_style(config, text)
+                        else {}
+                    ),
                 },
             )
         )
@@ -219,7 +249,7 @@ def tts_once(
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 headers={"x-goog-api-key": key},
                 json={
-                    "contents": [{"parts": [{"text": text}]}],
+                    "contents": [{"parts": [{"text": gemini_text(config, text)}]}],
                     "generationConfig": {
                         "responseModalities": ["AUDIO"],
                         "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
@@ -238,7 +268,12 @@ def tts_once(
                 f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
                 params={"output_format": "mp3_44100_128"},
                 headers={"xi-api-key": key},
-                json={"text": text, "model_id": model, "voice_settings": {"speed": speed}},
+                json={
+                    "text": text,
+                    "model_id": model,
+                    "voice_settings": {"speed": speed},
+                    **({"language_code": "ar"} if ARABIC.search(text) and "v2_5" in model else {}),
+                },
             )
         )
         return r.content, "audio/mpeg"

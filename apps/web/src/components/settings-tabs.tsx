@@ -1,4 +1,5 @@
 "use client";
+import { SyncCard } from "@/components/sync/sync-card";
 import { Ban, Building, KeyRound, Plus, ScrollText, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
@@ -356,6 +357,17 @@ export function SecurityTab() {
   );
 }
 
+/** "campaign.created" -> "Campaign created" / "إنشاء حملة"; never shows the raw code. */
+export function auditLabel(t: ReturnType<typeof useTranslations>, action: string): string {
+  const full = `actions.${action.replace(/\./g, "__")}`;
+  if (t.has(full)) return t(full);
+  const [thing, ...rest] = action.split(".");
+  const verb = rest.join(".");
+  if (t.has(`things.${thing}`) && t.has(`verbs.${verb}`)) return t("pattern", { thing: t(`things.${thing}`), verb: t(`verbs.${verb}`) });
+  if (t.has(`things.${thing}`)) return `${t(`things.${thing}`)} · ${t("other")}`;
+  return t("other");
+}
+
 type AuditRow = { action: string; entity: string; entity_id: string | null; ip: string | null; created_at: string; user_email: string | null };
 
 export function AuditTab() {
@@ -377,9 +389,9 @@ export function AuditTab() {
           <ul className="divide-y divide-[var(--border)] text-sm">
             {data.map((a, i) => (
               <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                <code className="rounded-md bg-surface-muted px-1.5 py-0.5 text-xs" dir="ltr">
-                  {a.action}
-                </code>
+                <span className="font-medium" title={a.action}>
+                  {auditLabel(t, a.action)}
+                </span>
                 <span className="flex-1 truncate text-muted" dir="ltr">
                   {a.user_email ?? "—"}
                 </span>
@@ -406,7 +418,8 @@ export function PlatformTab() {
   const [busy, setBusy] = React.useState(false);
   return (
     <>
-      <Card>
+      <SyncCard />
+      <Card className="mt-5">
         <div className="flex items-center justify-between gap-3 border-b border-border p-4 sm:px-6">
           <div>
             <p className="font-semibold">{t("title")}</p>

@@ -21,7 +21,8 @@ export const brand = {
     gradientTo: "#14b8a6",
   },
   contact: {
-    email: "hello@example.com",
+    /** Support address shown on the site and in Help. Leave empty to hide (set NEXT_PUBLIC_SUPPORT_EMAIL). */
+    email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
     /** International format without +, e.g. 9665XXXXXXXX. Leave empty to hide. */
     whatsapp: "",
     city: { ar: "الرياض، المملكة العربية السعودية", en: "Riyadh, Saudi Arabia" },

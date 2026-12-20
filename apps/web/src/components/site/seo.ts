@@ -35,7 +35,7 @@ export function organizationLd(locale: string) {
     name: brandName(locale),
     url: siteUrl(`/${locale}`),
     logo: siteUrl("/icons/icon-512.png"),
-    email: brand.contact.email,
+    ...(brand.contact.email ? { email: brand.contact.email } : {}),
     areaServed: "SA",
   };
 }

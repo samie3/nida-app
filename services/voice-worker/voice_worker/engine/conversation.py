@@ -139,6 +139,10 @@ class ConversationEngine:
         self._playing = False
         self._producing = 0
         self._closed = False
+        # Set by stop_talking(): the phone handler (voicemail) now runs the call. The engine keeps
+        # playing what it is asked to say but takes no turn actions of its own, so a greeting that
+        # stops playing can no longer end the call as "completed" behind the handler's back.
+        self._held = False
         self._last_state: State | None = None
         self._started_at = clock()
         self.max_seconds = float(agent.get("max_session_seconds", 15 * 60))
@@ -321,6 +325,7 @@ class ConversationEngine:
     # ------------------------------------------------------------------ outside control (phone)
     async def stop_talking(self) -> None:
         """Stop everything the AI is saying or preparing, and stop reacting (voicemail detected)."""
+        self._held = True
         self.turns.ending = True
         await self._cancel_reply()
         for t in list(self._tasks):
@@ -354,6 +359,8 @@ class ConversationEngine:
 
     # ------------------------------------------------------------------ the brain
     async def _handle(self, actions: list[Action]) -> None:
+        if self._held:
+            return  # the phone handler owns the call now (see stop_talking)
         for action in actions:
             if self.mode == "realtime":
                 await self._handle_realtime(action)

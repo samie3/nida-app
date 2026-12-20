@@ -33,7 +33,7 @@ import { ContactFollowUps } from "@/components/phase3/contact-activity";
 import { ChannelIcon } from "@/components/phase3/shared";
 import type { Channel } from "@/components/phase3/types";
 import { EmailButton } from "@/components/google/email-sheet";
-import { type ContactDetail, type Stage, type Tag, stageTone } from "@/components/leads/types";
+import { type ContactDetail, type Stage, type Tag, stageTone, stageLabel } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -209,11 +209,11 @@ export default function ContactPage() {
           >
             {stages.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {stageLabel(s, locale)}
               </option>
             ))}
           </Select>
-          {stage && <Badge tone={stageTone(stage)} className="sr-only">{stage.name}</Badge>}
+          {stage && <Badge tone={stageTone(stage)} className="sr-only">{stageLabel(stage, locale)}</Badge>}
         </div>
       </Card>
 

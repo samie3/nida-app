@@ -3,12 +3,14 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1 -Domain nida.example.com   # server with HTTPS
 #   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1 -Force                     # replace .env (keeps .env.bak)
+#   powershell -ExecutionPolicy Bypass -File scripts\gen-env.ps1 -Online https://nida-xxxx.onrender.com   # link the online standby copy
 #
 # Same result as scripts/gen-env.sh: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN, SYNC_TOKEN,
 # SIMBOX_ARI_PASSWORD, POSTGRES_PASSWORD (+ DATABASE_URL), FAKE_WEBHOOK_SECRET, MOYASAR_WEBHOOK_SECRET.
 # Keys you get from a provider (Stripe whsec_..., API keys) are left empty: paste them yourself.
 param(
     [string]$Domain = "",
+    [string]$Online = "",
     [switch]$Force
 )
 $ErrorActionPreference = "Stop"
@@ -36,11 +38,18 @@ $val = [ordered]@{
     ENCRYPTION_KEY         = New-Fernet
     INTERNAL_API_TOKEN     = New-Secret 32
     SYNC_TOKEN             = New-Secret 32
+    SYNC_ROLE              = "primary"
     SIMBOX_ARI_PASSWORD    = New-Secret 24
     POSTGRES_PASSWORD      = $pg
     DATABASE_URL           = "postgresql://nida:$pg@db:5432/nida"
     FAKE_WEBHOOK_SECRET    = New-Secret 32
     MOYASAR_WEBHOOK_SECRET = New-Secret 32
+}
+$Online = $Online.Trim().TrimEnd('/')
+if ($Online) {
+    # This PC is the main copy; it syncs with the online copy and keeps it awake.
+    $val["SYNC_PEER_URL"] = $Online
+    $val["ONLINE_URL"] = $Online
 }
 if ($Domain) {
     $val["DOMAIN"] = $Domain

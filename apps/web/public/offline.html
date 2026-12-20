@@ -17,7 +17,9 @@
   h1 { font-size:20px; margin:16px 0 6px; }
   p { color:var(--muted); font-size:14px; line-height:1.6; margin:0 0 4px; }
   .en { direction:ltr; margin-top:18px; }
-  button { margin-top:22px; border:0; border-radius:999px; padding:10px 22px; font:inherit; font-weight:600; color:#fff; background:var(--accent); cursor:pointer; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:22px; }
+  a.alt { display:none; border-radius:999px; padding:10px 22px; font-weight:600; color:var(--accent); background:transparent; border:1px solid var(--accent); text-decoration:none; }
+  button { border:0; border:0; border-radius:999px; padding:10px 22px; font:inherit; font-weight:600; color:#fff; background:var(--accent); cursor:pointer; }
 </style>
 </head>
 <body>
@@ -29,7 +31,25 @@
       <h1>You're offline</h1>
       <p>Check your connection and try again. Your calls and campaigns keep running on the server.</p>
     </div>
-    <button onclick="location.reload()">إعادة المحاولة · Try again</button>
+    <div class="row">
+      <button onclick="location.reload()">إعادة المحاولة · Try again</button>
+      <a class="alt" id="online" href="#">افتح النسخة على الإنترنت · Open online copy</a>
+    </div>
   </main>
+  <script>
+    // This PC's copy is off but the internet works: offer (and try) the online copy.
+    (async () => {
+      try {
+        const res = (await caches.match("/go-targets.json")) || (await fetch("/go-targets.json"));
+        const t = await res.json();
+        const online = (t.online || "").replace(/\/+$/, "");
+        if (!/^https?:\/\//.test(online) || online === location.origin) return;
+        const a = document.getElementById("online");
+        const lang = location.pathname.startsWith("/en") ? "en" : "ar";
+        a.href = online + "/" + lang;
+        a.style.display = "inline-block";
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

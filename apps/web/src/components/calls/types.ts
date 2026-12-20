@@ -34,6 +34,8 @@ export type CallRow = {
   summary: string;
   ai_status: string;
   has_recording: boolean;
+  /** 1 = both voices mixed, 2 = stereo (customer left, AI right), 0 = none. */
+  recording_channels?: number;
   contact_name: string | null;
   campaign_name: string | null;
   line_name: string | null;
@@ -208,6 +210,7 @@ export type Rules = {
   ramadan_mode: boolean;
   recording_enabled: boolean;
   recording_retention_days: number;
+  recording_stereo: boolean;
   calls_paused: boolean;
   paused_at: string | null;
   paused_by: string | null;

@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
 import { brand } from "@/config/brand";
 
+// Read at request time: the online standby copy starts at the launcher, so the installed app opens the
+// copy on your PC first and only falls back to the online one.
+export const dynamic = "force-dynamic";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: `${brand.name.en} · ${brand.name.ar}`,
     short_name: brand.shortName,
     description: "Arabic-first AI sales & service team",
-    start_url: "/ar",
+    start_url: process.env.SYNC_ROLE === "standby" ? "/ar/go" : "/ar",
     display: "standalone",
     background_color: "#f3f5f9",
     theme_color: brand.colors.accentLight,

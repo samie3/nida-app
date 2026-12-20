@@ -68,9 +68,11 @@ export default function HelpPage() {
           <p className="font-semibold">{t("contactTitle")}</p>
           <p className="text-sm text-muted">{t("contactBody")}</p>
         </div>
-        <a href={`mailto:${brand.contact.email}`} className="flex items-center gap-2 text-sm font-medium text-accent hover:underline" dir="ltr">
-          <Mail className="size-4" /> {brand.contact.email}
-        </a>
+        {brand.contact.email && (
+          <a href={`mailto:${brand.contact.email}`} className="flex items-center gap-2 text-sm font-medium text-accent hover:underline" dir="ltr">
+            <Mail className="size-4" /> {brand.contact.email}
+          </a>
+        )}
       </Card>
     </>
   );

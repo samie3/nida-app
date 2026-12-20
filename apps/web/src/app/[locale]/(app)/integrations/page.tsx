@@ -481,7 +481,7 @@ function OtherConnections() {
         <CardTitle>{t("otherTitle")}</CardTitle>
         <CardDescription>{t("otherBody")}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {items.map(({ key, icon: Icon, href }) => {
           const ch = key === "google" ? null : data?.[channelOf[key]];
           const health: Health =
@@ -519,10 +519,7 @@ function OtherConnections() {
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-solid shadow-sm">
                 <Icon className="size-4 text-accent" />
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{t(`other.${key}`)}</p>
-                <p className="truncate text-xs text-subtle">{status}</p>
-              </div>
+              <p className="min-w-0 flex-1 text-sm font-medium leading-snug">{t(`other.${key}`)}</p>
               <StatusDot status={health} label={status} />
             </>
           );

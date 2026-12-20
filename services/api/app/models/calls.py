@@ -43,6 +43,9 @@ class ComplianceSettings(IdMixin, TimestampMixin, OrgScoped, Base):
     ramadan_mode: Mapped[bool] = mapped_column(Boolean, default=False)
     recording_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     recording_retention_days: Mapped[int] = mapped_column(Integer, default=90)
+    # Recordings are one mixed track (both voices, any speaker). Stereo keeps the customer on the left
+    # and the AI on the right, for reviewing who said what.
+    recording_stereo: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # 5.12 Sensitive mode (clinics, hospitals): stricter retention, no transcript text in summaries or
     # notifications, recording off by default, masked phone/e-mail for non-admins (app/privacy.py).
     sensitive_mode: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

@@ -64,6 +64,7 @@ class CallDetail(CallRow):
     transferred_to: str | None
     ai_error: str | None
     flags: dict
+    recording_channels: int = 0  # 1 = both voices mixed, 2 = stereo (customer left, AI right)
 
 
 class CallPage(BaseModel):
@@ -164,7 +165,10 @@ def live(ctx: TenantContext = CanView) -> dict:
 
 @router.get("/calls/{call_id}", response_model=CallDetail)
 def get_call(call_id: uuid.UUID, ctx: TenantContext = CanView):
-    return _rows(ctx, [_get(ctx, call_id)], CallDetail)[0]
+    call = _get(ctx, call_id)
+    row = _rows(ctx, [call], CallDetail)[0]
+    row.recording_channels = recordings.channels(ctx.org_id, call.recording_path) if row.has_recording else 0
+    return row
 
 
 @router.get("/calls/{call_id}/recording")

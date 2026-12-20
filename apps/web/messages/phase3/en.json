@@ -486,7 +486,7 @@
     }
   },
   "channels": {
-    "fakeMode": "Test mode is on (MESSAGING_TRANSPORT=fake): messages are recorded but never really sent.",
+    "fakeMode": "Test mode: messages are saved here but not really sent.",
     "loadError": "Couldn't load channel settings.",
     "copy": "Copy",
     "enable": "Turn {channel} on or off",
@@ -498,8 +498,8 @@
     "unsaved": "Unsaved changes",
     "footer": "Opt-out works on every channel: one \"stop\" blocks WhatsApp, SMS, email and calls for that person.",
     "whatsapp": {
-      "title": "WhatsApp (official Cloud API)",
-      "body": "Uses Meta's official WhatsApp Business Cloud API, so your number stays safe.",
+      "title": "WhatsApp",
+      "body": "For high volume and approved templates. Needs a Meta Business account.",
       "phoneId": "Phone number ID",
       "phoneIdHint": "From Meta → WhatsApp → API setup (a long number, not your phone number).",
       "webhook": "Webhook address (paste in Meta)",
@@ -508,7 +508,8 @@
       "appSecret": "App secret",
       "secretSet": "Saved. Type a new one to replace it.",
       "secretMissing": "Needed to check that messages really come from Meta.",
-      "tokenLink": "Add the WhatsApp access token in Integrations & Keys"
+      "tokenLink": "Add the WhatsApp access token in Integrations & Keys",
+      "cloudTitle": "Official Business API (Meta)"
     },
     "email": {
       "title": "Email",
@@ -605,7 +606,7 @@
     "hangUp": "Hang up",
     "error": {
       "bad_ticket": "The link expired. Press Listen in again.",
-      "origin_not_allowed": "This web address isn't allowed to listen (CORS_ORIGINS on the voice service).",
+      "origin_not_allowed": "Live listening isn't allowed from this address. Open Nida from its usual address.",
       "call_not_live": "This call has already ended.",
       "voice_worker_not_configured": "Voice isn't enabled on this server yet.",
       "voice_worker_unreachable": "Can't reach the voice service.",

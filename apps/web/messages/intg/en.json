@@ -69,5 +69,32 @@
   },
   "importReport": {
     "reasonCol": "Reason"
+  },
+  "waQr": {
+    "title": "Link by QR code",
+    "body": "Use your own WhatsApp number, like WhatsApp Web. No Meta account needed.",
+    "start": "Show QR code",
+    "newCode": "Show a new code",
+    "checking": "Checking WhatsApp…",
+    "step1": "Open WhatsApp on your phone",
+    "step2": "Tap Settings, then Linked devices",
+    "step3": "Tap Link a device and scan this code",
+    "refreshes": "The code refreshes by itself.",
+    "qrAlt": "QR code to link WhatsApp",
+    "connecting": "Linking your phone…",
+    "linked": "Linked",
+    "unlink": "Unlink this phone",
+    "unlinked": "WhatsApp unlinked",
+    "expired": "The code expired. Show a new one when your phone is ready.",
+    "offline": "WhatsApp linking isn't answering right now.",
+    "lastLinked": "Last linked:",
+    "retry": "Retry",
+    "adminOnly": "An admin can link WhatsApp."
+  },
+  "errors": {
+    "wa_bridge_off": "Linking WhatsApp by QR isn't available on this server.",
+    "wa_bridge_unreachable": "WhatsApp linking isn't answering. Try again in a moment.",
+    "wa_bridge_timeout": "WhatsApp took too long to answer. Try again.",
+    "wa_qr_not_linked": "Link WhatsApp by QR first."
   }
 }

@@ -25,6 +25,7 @@ export const ERROR_FIXES: Record<string, { href: string; label: string }> = {
   google_feature_off: { href: "/integrations?tab=google", label: "connectGoogle" },
   channel_not_configured: { href: "/settings?tab=channels", label: "setupChannel" },
   provider_not_available: { href: "/settings?tab=channels", label: "setupChannel" },
+  wa_qr_not_linked: { href: "/settings?tab=channels#wa-qr", label: "setupChannel" },
   agent_required: { href: "/agent-studio?open=new", label: "createAgent" },
 };
 

@@ -164,3 +164,42 @@ def test_sound_library_upload_play_and_link_to_agent(org):
     assert c.patch(f"/voice/sounds/{sid}", json={"kind": "hold"}).json()["kind"] == "hold"
     assert c.delete(f"/voice/sounds/{sid}").status_code == 204
     assert c.get(f"/voice/sounds/{sid}/file").status_code == 404
+
+
+def test_arabic_previews_ask_for_a_saudi_accent():
+    """Previews sound like calls: Arabic text gets the Saudi / Gulf style on voices that take one."""
+    import json as _json
+
+    import httpx
+
+    from app.key_manager import calls
+
+    sent = []
+
+    def handler(request):
+        sent.append(_json.loads(request.content))
+        if "generativelanguage" in str(request.url):
+            import base64 as _b64
+
+            pcm = _b64.b64encode(b"\x00\x00" * 10).decode()
+            return httpx.Response(
+                200, json={"candidates": [{"content": {"parts": [{"inlineData": {"data": pcm}}]}}]}
+            )
+        return httpx.Response(200, content=b"mp3")
+
+    old = calls.TRANSPORT
+    calls.TRANSPORT = httpx.MockTransport(handler)
+    try:
+        calls.tts_once("openai", "k", {}, "أهلًا وسهلًا", "alloy")
+        calls.tts_once("openai", "k", {}, "Hello there", "alloy")
+        calls.tts_once("gemini", "k", {}, "أهلًا وسهلًا", "Kore")
+        calls.tts_once("elevenlabs", "k", {"tts_model": "eleven_flash_v2_5"}, "أهلًا", "v1")
+        calls.tts_once("openai", "k", {"tts_style": ""}, "أهلًا", "alloy")
+    finally:
+        calls.TRANSPORT = old
+    assert "Saudi" in sent[0]["instructions"]
+    assert "instructions" not in sent[1]
+    assert sent[2]["contents"][0]["parts"][0]["text"].endswith(": أهلًا وسهلًا")
+    assert "Saudi" in sent[2]["contents"][0]["parts"][0]["text"]
+    assert sent[3]["language_code"] == "ar"
+    assert "instructions" not in sent[4]  # switched off by the key's settings

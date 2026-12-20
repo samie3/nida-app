@@ -121,4 +121,10 @@ def run_sync(db: Engine, s: Settings, client: httpx.Client) -> dict:
 
 def record_failure(db: Engine, code: str) -> None:
     with db.begin() as conn:
-        se.save_state(conn, PEER, last_error=code)
+        prev = se.load_state(conn, PEER).get("last_result") or {}
+        se.save_state(
+            conn,
+            PEER,
+            last_error=code,
+            last_result={**prev, "failed_at": datetime.now(UTC).isoformat()},
+        )

@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, Bot, FileText, ListChecks, PhoneOff, Sparkles, User, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bot, FileText, Headphones, ListChecks, PhoneOff, Sparkles, User, Volume2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import * as React from "react";
@@ -127,7 +127,17 @@ export default function CallDetailPage() {
                 <div className="flex flex-col gap-2">
                   {/* Range requests go through the web proxy so seeking works. */}
                   <audio controls preload="metadata" src={`/api/calls/${c.id}/recording`} className="w-full" />
-                  <p className="text-xs text-subtle">{t("recordingHint")}</p>
+                  {c.recording_channels === 2 && (
+                    <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-subtle" aria-label={t("stereoLegend")}>
+                      <Headphones className="size-3.5" aria-hidden />
+                      <span className="inline-flex items-center gap-1">
+                        <User className="size-3.5" aria-hidden /> {t("earLeft")}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Bot className="size-3.5" aria-hidden /> {t("earRight")}
+                      </span>
+                    </p>
+                  )}
                 </div>
               ) : (
                 <p className="text-sm text-muted">{t("noRecording")}</p>

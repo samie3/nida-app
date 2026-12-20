@@ -376,6 +376,35 @@ def test_voicemail_keyword_leaves_the_short_message_after_the_beep():
     run(scenario())
 
 
+def test_voicemail_found_while_the_greeting_still_plays_still_leaves_the_message():
+    """Regression (flaky before): the greeting was still on the line when the machine was found.
+    Flushing it used to look like "the goodbye finished" to the engine, which then hung up as
+    `completed` before the message was left."""
+
+    async def scenario():
+        fake = FakeProviders(transcript="الرجاء ترك رسالة بعد سماع الصافرة", tts_chunks=40)
+        message = "بنعاود الاتصال إن شاء الله."
+        cfg = agent(wait_for_callee=True)
+        cfg["greeting"] = "السلام عليكم، معك سارة من شركة نداء. " * 4
+        m, t, api = setup(fake, cfg)
+        vm_api = VmApi(api.agent_cfg, {"detect": True, "action": "message", "message": message})
+        m.api = vm_api
+        call_id, session, _ = await dial(m, t, vm_api)
+        await say(session, loud_frames=50, quiet_frames=45)
+        await until(lambda: any(e.get("type") == "voicemail" for e in session.events))
+        for _ in range(60):
+            await session.on_audio(SILENCE_FRAME)
+            await asyncio.sleep(0.002)
+        await until(lambda: finals(vm_api, call_id), timeout=10)
+        [(status, f)] = finals(vm_api, call_id)
+        assert status == "voicemail" and f["end_reason"] == "voicemail_message", f["end_reason"]
+        assert [x["text"] for x in f["transcript"] if x["role"] == "agent"][-1] == message
+        await m.close()
+
+    for _ in range(3):
+        run(scenario())
+
+
 def test_a_person_saying_hello_is_not_voicemail_and_retry_action_is_reported():
     async def scenario():
         fake = FakeProviders(transcript="كم السعر؟", reply="مية ريال. مع السلامة. [END_CALL]")

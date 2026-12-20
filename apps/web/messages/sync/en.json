@@ -13,5 +13,63 @@
     "down": "Not answering",
     "openHome": "Open on your PC",
     "openOnline": "Open online"
+  },
+  "syncCard": {
+    "title": "PC and online copy",
+    "rolePrimary": "This PC is the main copy. The online copy stands by while you're away.",
+    "roleStandby": "Online standby copy. Your PC is the main copy.",
+    "running": "Syncing…",
+    "healthy": "In sync",
+    "attention": "Needs attention",
+    "syncNow": "Sync now",
+    "lastSync": "Last sync",
+    "pcLastSeen": "PC last synced",
+    "never": "Not yet",
+    "pulled": "From online",
+    "pushed": "To online",
+    "pulledHint": "Changes copied from the online copy to this PC in the last sync",
+    "pushedHint": "Changes copied from this PC to the online copy in the last sync",
+    "rowErrors": "{n, plural, one {# change} other {# changes}} couldn't be copied",
+    "onlineCopy": "Online copy",
+    "awake": "Awake",
+    "asleep": "Asleep",
+    "loadError": "Couldn't load sync status.",
+    "retry": "Retry",
+    "problems": {
+      "sync_off": "Sync is off on this copy.",
+      "no_peer": "Not linked to an online copy yet.",
+      "peer_unreachable": "The online copy didn't answer. It may be waking up.",
+      "bad_token": "The two copies use different sync keys.",
+      "peer_sync_off": "Sync is off on the online copy.",
+      "peer_error": "The online copy returned an error.",
+      "schema_mismatch": "The two copies run different versions. Update the older one.",
+      "first_copy_needed": "The online copy holds different companies. Copy this PC's data to it first.",
+      "rows_pull": "{n, plural, one {# change} other {# changes}} from online couldn't be copied.",
+      "rows_push": "{n, plural, one {# change} other {# changes}} couldn't be copied online.",
+      "pc_quiet": "Your PC hasn't synced for a while. This copy is running the timed jobs.",
+      "online_asleep": "The online copy is asleep. It wakes on the next sync.",
+      "unknown": "Sync stopped."
+    },
+    "fix": {
+      "syncNow": "Retry",
+      "openOnline": "Open",
+      "openRender": "Settings",
+      "howTo": "How to fix"
+    },
+    "how": {
+      "sync_off": "Run the settings script on this PC once (Start {brand} does it for you). It creates the sync key.",
+      "no_peer": "Put the online copy's address in SYNC_PEER_URL and ONLINE_URL in this PC's settings file, paste the same SYNC_TOKEN into the online copy's settings, then restart.",
+      "bad_token": "Make SYNC_TOKEN the same value on both copies, then press Sync now.",
+      "peer_sync_off": "Paste this PC's SYNC_TOKEN into the online copy's settings, then press Sync now.",
+      "schema_mismatch": "Update the older copy. Online: press Manual Deploy. On this PC: download the update and restart.",
+      "first_copy_needed": "Copy this PC's database online once with the included move tool (migrate-db). Sync then carries on by itself.",
+      "pc_quiet": "Turn on your PC and start {brand}. It syncs within two minutes and this copy steps back.",
+      "peer_unreachable": "Open the online copy once to wake it, then press Sync now.",
+      "unknown": "Press Sync now. If it keeps failing, restart {brand} on this PC."
+    }
+  },
+  "errors": {
+    "sync_runs_on_pc": "Sync runs from your PC copy.",
+    "sync_not_configured": "Link this PC to the online copy first."
   }
 }

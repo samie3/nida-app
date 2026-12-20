@@ -292,6 +292,17 @@
       "openCloud": "افتح Google Cloud",
       "companies": "{n, plural, =0 {لم تربط أي شركة بعد} one {شركة واحدة مربوطة} two {شركتان مربوطتان} few {# شركات مربوطة} many {# شركة مربوطة} other {# شركة مربوطة}}",
       "updated": "حُدّث {when}"
+    },
+    "values": {
+      "fake": "تجريبي (بلا خصم فعلي)",
+      "console": "تجريبي (سجل الخادم فقط)",
+      "smtp": "خادم بريد (SMTP)",
+      "development": "تجريبية",
+      "production": "حيّة",
+      "test": "تجريبية",
+      "moyasar": "ميسّر",
+      "tap": "تاب",
+      "stripe": "Stripe"
     }
   }
 }

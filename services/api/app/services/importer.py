@@ -490,7 +490,10 @@ def prepare(
             continue
         if fixed_from:
             out.fixed_count += 1
-            _add(out.fixed, {"row": n, "before": fixed_from[0][:60], "after": fixed_from[1], "fixes": fixed_from[2]})
+            _add(
+                out.fixed,
+                {"row": n, "before": fixed_from[0][:60], "after": fixed_from[1], "fixes": fixed_from[2]},
+            )
         existing = (by_phone.get(lead.phone) if lead.phone else None) or (
             by_email.get(lead.email) if lead.email else None
         )

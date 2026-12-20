@@ -5,8 +5,9 @@ All, hours and prayer can change in a second), dial through the transport, repor
 the customer answers the AudioSocket connects with the call id -> the handler runs.
 Inbound: Asterisk asks /telephony/asterisk/inbound -> the API decides (known line, Stop All, lead)
 -> Asterisk connects the AudioSocket with the call id it got back.
-After every answered call: the stereo recording is uploaded, then the final event (status, who hung
-up, duration, transcript) is posted, so the API's after-call AI finds the recording ready.
+After every answered call: the recording is uploaded (one mixed track; stereo when the company asks),
+then the final event (status, who hung up, duration, transcript) is posted, so the API's after-call AI
+finds the recording ready.
 """
 
 import asyncio
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field
 
 from voice_worker.telephony import handlers
 from voice_worker.telephony.api_client import ApiError, NidaApi
-from voice_worker.telephony.audio import FRAME_MS
+from voice_worker.telephony.audio import FRAME_MS, mono_mix_wav
 from voice_worker.telephony.config import TelephonySettings
 from voice_worker.telephony.session import CallSession
 from voice_worker.telephony.transport import CallTransport, TransportError, not_reached_outcome
@@ -186,6 +187,8 @@ class CallManager:
             max_seconds=self.s.max_call_minutes * 60,
         )
         session.direction = p.direction
+        # One mixed track (both voices) unless the company keeps the two sides apart (stereo).
+        session.record_stereo = bool(flags.get("recording_stereo", False))
         self.sessions[call_id] = session
         session.start()
         await self._event(call_id, "in_progress")
@@ -222,8 +225,11 @@ class CallManager:
     async def _finalize(self, session: CallSession) -> None:
         self.sessions.pop(session.call_id, None)
         if session.recorder and session.recorder.seconds >= MIN_RECORDING_SECONDS:
+            wav = session.recorder.wav()
+            if not session.record_stereo:
+                wav = mono_mix_wav(wav) or wav
             try:
-                await self.api.upload_recording(session.call_id, session.recorder.wav())
+                await self.api.upload_recording(session.call_id, wav)
             except ApiError as exc:
                 log.warning("recording upload failed for %s: %s", session.call_id, exc)
         await self._event(

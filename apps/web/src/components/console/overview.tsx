@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatSar } from "@/lib/billing";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { SyncCard } from "@/components/sync/sync-card";
 import { LoadError } from "./shared";
 import type { Overview } from "./types";
 
@@ -16,6 +17,7 @@ export function OverviewTab() {
   const fmt = useFormat();
   const { data, error, reload } = useApi<Overview>("/platform/overview");
   if (error) return <LoadError onRetry={reload} />;
+  const val = (v: string) => (t.has(`values.${v}`) ? t(`values.${v}`) : v);
   const sar = (h: number) => `${formatSar(h, locale)} ${locale === "ar" ? "ر.س" : "SAR"}`;
   const kpis: { key: string; icon: LucideIcon; value: (d: Overview) => string; tone?: string }[] = [
     { key: "mrr", icon: TrendingUp, value: (d) => sar(d.mrr), tone: "text-success" },
@@ -31,6 +33,7 @@ export function OverviewTab() {
   ];
   return (
     <div className="flex flex-col gap-6">
+      <SyncCard />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {kpis.map(({ key, icon: Icon, value, tone }) => (
           <Card key={key} className="flex flex-col gap-3 p-4 sm:p-5 animate-slide-up">
@@ -58,14 +61,14 @@ export function OverviewTab() {
               <HealthRow label={t("database")} ok={data.health.database} />
               <HealthRow label={t("redis")} ok={data.health.redis} />
               <HealthRow
-                label={`${t("billing")} · ${data.health.billing_provider}`}
+                label={`${t("billing")} · ${val(data.health.billing_provider)}`}
                 ok={data.health.billing_configured}
                 okText={t("ok")}
                 badText={t("notConfigured")}
               />
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-sm text-muted">{t("mailer")}</dt>
-                <dd className="text-sm font-medium" dir="ltr">{data.health.mailer}</dd>
+                <dd className="text-sm font-medium">{val(data.health.mailer)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-sm text-muted">{t("webhooks")}</dt>
@@ -75,7 +78,7 @@ export function OverviewTab() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-sm text-muted">{t("env")}</dt>
-                <dd className="text-sm font-medium" dir="ltr">{data.health.environment}</dd>
+                <dd className="text-sm font-medium">{val(data.health.environment)}</dd>
               </div>
             </dl>
           )}

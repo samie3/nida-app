@@ -5,6 +5,7 @@ SILMA has no public API yet (registered as a preview).
 """
 
 import base64
+import re
 from collections.abc import AsyncIterator
 from xml.sax.saxutils import escape
 
@@ -23,6 +24,31 @@ DEFAULT_MODEL = {
 # Voices that exist for every account (used when an agent has no voice chosen for a fallback provider).
 STOCK_DEFAULT_VOICE = {"azure": "ar-SA-ZariyahNeural", "openai": "alloy", "gemini": "Kore"}
 EL_RATES = {16000, 22050, 24000, 44100}
+ARABIC = re.compile(r"[\u0600-\u06FF]")
+# Voices that take a spoken-style instruction get a Saudi / Gulf accent for Arabic text by default
+# (a key's settings can override it with "tts_style"; an empty value turns it off).
+GULF_STYLE = (
+    "Speak in natural Saudi (Gulf) Arabic, the way people talk in Riyadh and Jeddah: warm, clear and "
+    "friendly, at a relaxed phone pace. Do not use Egyptian or Levantine pronunciation."
+)
+
+
+def arabic_style(config: dict, text: str) -> str:
+    """The accent instruction for this sentence ("" for non-Arabic text or when switched off)."""
+    if not ARABIC.search(text):
+        return ""
+    style = config.get("tts_style")
+    return GULF_STYLE if style is None else str(style).strip()
+
+
+def gemini_text(config: dict, text: str) -> str:
+    """Gemini voices take the style in the text itself ("Say ...: <words>"); it is not read aloud."""
+    style = arabic_style(config, text)
+    if not style:
+        return text
+    if style == GULF_STYLE:
+        return f"Say in a warm, natural Saudi (Gulf) Arabic accent: {text}"
+    return f"{style.rstrip(':. ')}: {text}"
 
 
 async def _stream(c, method, url, *, rate_in: int, rate_out: int, **kw) -> AsyncIterator[bytes]:
@@ -82,7 +108,13 @@ async def synthesize(
                     rate_out=sample_rate,
                     params={"output_format": f"pcm_{rate}"},
                     headers={"xi-api-key": key},
-                    json={"text": text, "model_id": model, "voice_settings": {"speed": speed}},
+                    json={
+                        "text": text,
+                        "model_id": model,
+                        "voice_settings": {"speed": speed},
+                        # v2.5 models take a language hint: keeps short Arabic replies in Arabic.
+                        **({"language_code": "ar"} if ARABIC.search(text) and "v2_5" in model else {}),
+                    },
                 ):
                     yield b
             elif provider == "openai":
@@ -99,6 +131,12 @@ async def synthesize(
                         "input": text,
                         "response_format": "pcm",
                         "speed": speed,
+                        # gpt-4o voices follow a spoken-style instruction (Saudi / Gulf accent for Arabic).
+                        **(
+                            {"instructions": arabic_style(config, text)}
+                            if model.startswith("gpt-4o") and arabic_style(config, text)
+                            else {}
+                        ),
                     },
                 ):
                     yield b
@@ -160,7 +198,7 @@ async def synthesize(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                     headers={"x-goog-api-key": key},
                     json={
-                        "contents": [{"parts": [{"text": text}]}],
+                        "contents": [{"parts": [{"text": gemini_text(config, text)}]}],
                         "generationConfig": {
                             "responseModalities": ["AUDIO"],
                             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},

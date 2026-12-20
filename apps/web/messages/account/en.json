@@ -292,6 +292,17 @@
       "openCloud": "Open Google Cloud",
       "companies": "{n, plural, =0 {No company connected yet} one {# company connected} other {# companies connected}}",
       "updated": "updated {when}"
+    },
+    "values": {
+      "fake": "Test (no real charges)",
+      "console": "Test (server log only)",
+      "smtp": "Email server (SMTP)",
+      "development": "Test",
+      "production": "Live",
+      "test": "Test",
+      "moyasar": "Moyasar",
+      "tap": "Tap",
+      "stripe": "Stripe"
     }
   }
 }

@@ -31,6 +31,7 @@ class RulesOut(ORM):
     ramadan_mode: bool
     recording_enabled: bool
     recording_retention_days: int
+    recording_stereo: bool = False
     calls_paused: bool
     paused_at: datetime | None
     paused_by: str | None
@@ -51,6 +52,7 @@ class RulesPatch(BaseModel):
     ramadan_mode: bool | None = None
     recording_enabled: bool | None = None
     recording_retention_days: int | None = Field(default=None, ge=1, le=3650)
+    recording_stereo: bool | None = None
 
     @field_validator("allowed_days")
     @classmethod

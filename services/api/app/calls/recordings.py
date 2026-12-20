@@ -43,8 +43,20 @@ def is_wav(data: bytes) -> bool:
     return len(data) > 44 and data[:4] == b"RIFF" and data[8:12] == b"WAVE"
 
 
+def channels(org_id: uuid.UUID, rel: str | None) -> int:
+    """1 = one mixed track, 2 = stereo (left = customer, right = AI); 0 = no readable recording."""
+    p = path_for(org_id, rel) if rel else None
+    if p is None:
+        return 0
+    try:
+        with wave.open(str(p)) as w:
+            return w.getnchannels()
+    except (wave.Error, EOFError, OSError):
+        return 0
+
+
 def split_stereo(data: bytes) -> tuple[bytes, bytes] | None:
-    """Recordings are stereo: left = customer, right = AI agent. Returns two mono WAVs."""
+    """Stereo recordings: left = customer, right = AI agent. Returns two mono WAVs (None if mono)."""
     try:
         with wave.open(io.BytesIO(data)) as w:
             if w.getnchannels() != 2:

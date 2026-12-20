@@ -1,8 +1,8 @@
 /* nida service worker — offline shell + fast static assets. Never caches API data or pages with
  * personal data: navigations always go to the network first and only fall back to /offline.html.
  * Bump VERSION to drop old caches. Registered only in production builds (src/components/pwa/pwa.tsx). */
-const VERSION = "nida-v1";
-const SHELL = ["/offline.html", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"];
+const VERSION = "nida-v2";
+const SHELL = ["/offline.html", "/go-targets.json", "/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -28,6 +28,21 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   // API calls, auth and live data: always the network, never stored.
   if (url.pathname.startsWith("/api/")) return;
+  // The two copies' addresses: fresh when this copy is up, the saved copy when it is not.
+  if (url.pathname === "/go-targets.json") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put("/go-targets.json", copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match("/go-targets.json")),
+    );
+    return;
+  }
 
   // Page navigations: network first; offline -> the offline screen.
   if (req.mode === "navigate") {

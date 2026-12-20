@@ -20,6 +20,8 @@ import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { useHashFocus } from "@/components/ui/fix-hint";
+import { WhatsAppQrLink } from "@/components/whatsapp/qr-link";
 import { cn } from "@/lib/utils";
 
 export type MessagingSettings = {
@@ -294,6 +296,7 @@ export function ChannelsTab() {
   const toast = useToast();
   const errorText = useErrorText();
   const settings = useApi<MessagingSettings>("/messaging/settings");
+  useHashFocus(!!settings.data);
   const status = useApi<ChannelStatus>("/messaging/channels");
   const lines = useApi<Line[]>("/lines");
   const [edits, setEdits] = React.useState<Draft>({});
@@ -344,7 +347,13 @@ export function ChannelsTab() {
         <Card className="flex flex-col">
           <ChannelHeader channel="whatsapp" title={t("whatsapp.title")} status={status.data} on={d.whatsapp_enabled} onToggle={(v) => set("whatsapp_enabled", v)} disabled={!canAdmin} />
           <CardContent className="flex flex-col gap-4">
-            <p className="text-sm text-muted">{t("whatsapp.body")}</p>
+            <div id="wa-qr">
+              <WhatsAppQrLink canAdmin={canAdmin} onLinked={status.reload} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-sm font-semibold">{t("whatsapp.cloudTitle")}</h3>
+              <p className="text-sm text-muted">{t("whatsapp.body")}</p>
+            </div>
             <Field label={t("whatsapp.phoneId")} htmlFor="wa-id" hint={t("whatsapp.phoneIdHint")}>
               <Input id="wa-id" dir="ltr" inputMode="numeric" disabled={!canAdmin} value={d.whatsapp_phone_number_id} onChange={(e) => set("whatsapp_phone_number_id", e.target.value.replace(/\D/g, ""))} />
             </Field>

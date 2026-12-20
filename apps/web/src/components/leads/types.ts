@@ -34,3 +34,21 @@ export function stageTone(stage?: Stage): "success" | "danger" | "accent" | "neu
   if (stage.is_lost) return "danger";
   return stage.position === 0 ? "neutral" : "accent";
 }
+
+/** The starter stage names every new company gets (same list as the API's defaults). */
+const DEFAULT_STAGE_NAMES: Record<string, [string, string]> = {
+  new: ["جديد", "New"],
+  contacted: ["تم التواصل", "Contacted"],
+  qualified: ["مؤهل", "Qualified"],
+  meeting: ["موعد محجوز", "Meeting booked"],
+  won: ["تم الإغلاق", "Won"],
+  lost: ["خسارة", "Lost"],
+};
+
+/** A stage's name in the reader's language while it still has its starter name; a renamed stage shows as typed. */
+export function stageLabel(s: { key?: string; name: string } | null | undefined, locale: string): string {
+  if (!s) return "";
+  const pair = s.key ? DEFAULT_STAGE_NAMES[s.key] : undefined;
+  if (pair && pair.includes(s.name)) return locale === "ar" ? pair[0] : pair[1];
+  return s.name;
+}

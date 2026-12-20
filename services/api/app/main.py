@@ -141,13 +141,11 @@ def _feature_routers():
     # Phase 4: smart upgrades (best time, A/B, reactivation, research, sparring, coaching, shadow, meters).
     modules += [smart, internal_smart]
     # WhatsApp linked by QR (wa-bridge sidecar): user endpoints + bridge -> API callbacks.
-    from app.routers import whatsapp_qr
-
     # Two-way sync between the PC copy and the online copy.
-    from app.routers import sync
+    from app.routers import sync, whatsapp_qr
 
     modules += [sync]
-    return [m.router for m in modules] + [whatsapp_qr.router, whatsapp_qr.internal]
+    return [m.router for m in modules] + [sync.owner, whatsapp_qr.router, whatsapp_qr.internal]
 
 
 app = create_app()

@@ -171,7 +171,7 @@ def test_outbound_answered_echo_recorded_then_completed():
         assert final["hangup_by"] == "customer"
         assert final["duration"] >= 0
         with wave.open(io.BytesIO(api.recordings[call_id])) as w:
-            assert w.getnchannels() == 2
+            assert w.getnchannels() == 1  # one mixed track by default (stereo is a call-rules option)
         assert call_id not in m.sessions
         await m.close()
 

@@ -37,9 +37,11 @@ export async function SiteFooter() {
         </div>
         <div className="flex flex-col gap-2 text-sm">
           <p className="font-semibold">{t("footer.contact")}</p>
-          <a href={`mailto:${brand.contact.email}`} className="text-muted hover:text-fg" dir="ltr">
-            {brand.contact.email}
-          </a>
+          {brand.contact.email && (
+            <a href={`mailto:${brand.contact.email}`} className="text-muted hover:text-fg" dir="ltr">
+              {brand.contact.email}
+            </a>
+          )}
           {brand.contact.whatsapp && (
             <a href={`https://wa.me/${brand.contact.whatsapp}`} className="text-muted hover:text-fg" rel="noopener">
               WhatsApp

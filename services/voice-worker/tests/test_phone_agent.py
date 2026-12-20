@@ -212,7 +212,7 @@ def test_outbound_call_waits_greets_answers_and_hangs_up_itself():
         assert ("agent", "السعر مية ريال. مع السلامة.") in roles
         assert [c[0] for c in fake.calls].count("stt") == 1
         with wave.open(io.BytesIO(api.recordings[call_id])) as w:
-            assert w.getnchannels() == 2 and w.getframerate() == 8000
+            assert w.getnchannels() == 1 and w.getframerate() == 8000  # one mixed track by default
         assert call_id not in m.sessions
         await m.close()
 

@@ -120,8 +120,10 @@ def build_context(db, org: Org, call: Call) -> dict:
     company = (profile.name if profile else "") or org.name
     flags = dict(call.flags or agent_flags(db, org, company=company, reason=camp.reason if camp else ""))
     # Recording can be switched off after the call was queued: never announce a recording we won't keep.
-    if not get_settings(db).recording_enabled:
+    rules = get_settings(db)
+    if not rules.recording_enabled:
         flags["recording_enabled"] = flags["recording_notice"] = False
+    flags["recording_stereo"] = bool(rules.recording_stereo)
     transfer_to = db.execute(
         select(TeamMember.id, TeamMember.name)
         .where(TeamMember.accepts_transfers.is_(True), TeamMember.phone != "")

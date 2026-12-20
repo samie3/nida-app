@@ -1,11 +1,11 @@
 "use client";
 import { KanbanSquare, List, Search, Settings2, ShieldCheck, Upload } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { Board, type BoardCol } from "@/components/crm/board";
 import { StageManager } from "@/components/crm/stage-manager";
 import type { BoardData } from "@/components/crm/types";
-import { type ContactRow, stageTone } from "@/components/leads/types";
+import { type ContactRow, stageTone, stageLabel } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,6 +23,7 @@ import { useApi } from "@/lib/use-api";
 export default function PipelinePage() {
   const t = useTranslations("crm.pipeline");
   const tb = useTranslations("crm.board");
+  const locale = useLocale();
   const f = useFormat();
   const canEdit = useCan("agent");
   const canAdmin = useCan("admin");
@@ -56,7 +57,7 @@ export default function PipelinePage() {
     try {
       await api(`/crm/contacts/${contactId}/move`, { method: "POST", body: { stage_id: to || null } });
       const stage = data.columns.find((c) => (c.stage?.id ?? "") === to)?.stage;
-      toast(t("moved", { stage: stage?.name ?? tb("noStage") }));
+      toast(t("moved", { stage: stage ? stageLabel(stage, locale) : tb("noStage") }));
     } catch (e) {
       setData(before);
       toast(errorText(e), "error");
@@ -66,7 +67,7 @@ export default function PipelinePage() {
   const columns: BoardCol<ContactRow>[] =
     data?.columns.map((c) => ({
       id: c.stage?.id ?? "",
-      title: c.stage?.name ?? tb("noStage"),
+      title: c.stage ? stageLabel(c.stage, locale) : tb("noStage"),
       tone: stageTone(c.stage ?? undefined),
       count: c.count,
       footer: c.count > c.items.length ? tb("showing", { shown: f.number(c.items.length), total: f.number(c.count) }) : undefined,

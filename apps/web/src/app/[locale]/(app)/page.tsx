@@ -1,4 +1,5 @@
 "use client";
+import { stageLabel } from "@/components/leads/types";
 import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, Circle, PhoneCall, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CallingBanner, usePoll } from "@/components/calls/shared";
@@ -17,7 +18,7 @@ type Summary = {
   new_this_week: number;
   with_consent: number;
   dnc: number;
-  stages: { id: string; name: string; count: number }[];
+  stages: { id: string; key?: string; name: string; count: number }[];
   checklist: Record<string, boolean>;
   calls_today: number | null;
   meetings_booked: number | null;
@@ -167,7 +168,7 @@ export default function HomePage() {
                 ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-6" />)
                 : data.stages.map((s) => (
                     <div key={s.id} className="flex items-center gap-3">
-                      <span className="w-28 shrink-0 truncate text-sm text-muted">{s.name}</span>
+                      <span className="w-28 shrink-0 truncate text-sm text-muted">{stageLabel(s, locale)}</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-muted">
                         <div className="h-full rounded-full bg-accent/80 transition-all duration-700" style={{ width: `${(s.count / maxStage) * 100}%` }} />
                       </div>

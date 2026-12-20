@@ -74,7 +74,7 @@ function BrowseTab() {
   const shown = (voices ?? []).filter((v) => !query || `${v.name} ${v.id} ${v.language ?? ""}`.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       <Card className="p-2">
         <ul className="flex gap-1 overflow-x-auto lg:flex-col" role="listbox" aria-label={t("providers")}>
           {list.map((p) => (
@@ -144,7 +144,7 @@ function BrowseTab() {
                     <p className="truncate text-sm font-medium">{v.name || v.id}</p>
                     <p className="truncate text-xs text-subtle">
                       <span dir="ltr">{v.id}</span>
-                      {v.language ? ` · ${v.language}` : ""}
+                      {v.language ? ` · ${t.has(`lang.${v.language}`) ? t(`lang.${v.language}`) : v.language}` : ""}
                       {v.gender ? ` · ${t(`gender.${v.gender}`)}` : ""}
                     </p>
                   </div>

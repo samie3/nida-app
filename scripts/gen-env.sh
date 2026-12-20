@@ -4,6 +4,7 @@
 #   bash scripts/gen-env.sh                      # this PC (http://localhost:3000)
 #   bash scripts/gen-env.sh --domain nida.example.com   # a server with HTTPS (docker-compose.prod.yml)
 #   bash scripts/gen-env.sh --force              # replace an existing .env (makes a .env.bak copy first)
+#   bash scripts/gen-env.sh --online https://nida-xxxx.onrender.com   # link the online standby copy
 #
 # Secrets filled: SECRET_KEY, ENCRYPTION_KEY (Fernet), INTERNAL_API_TOKEN, SYNC_TOKEN, SIMBOX_ARI_PASSWORD,
 # POSTGRES_PASSWORD (+ DATABASE_URL), FAKE_WEBHOOK_SECRET, MOYASAR_WEBHOOK_SECRET.
@@ -13,13 +14,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 domain=""
+online=""
 force=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) domain="${2:?--domain needs a value, e.g. nida.example.com}"; shift 2 ;;
     --domain=*) domain="${1#*=}"; shift ;;
+    --online) online="${2:?--online needs the online copy address}"; shift 2 ;;
+    --online=*) online="${1#*=}"; shift ;;
     --force) force=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -53,12 +57,18 @@ declare -A val=(
   [ENCRYPTION_KEY]="$(fernet)"
   [INTERNAL_API_TOKEN]="$(rand 32)"
   [SYNC_TOKEN]="$(rand 32)"
+  [SYNC_ROLE]="primary"
   [SIMBOX_ARI_PASSWORD]="$(rand 24)"
   [POSTGRES_PASSWORD]="$pg_pass"
   [DATABASE_URL]="postgresql://nida:${pg_pass}@db:5432/nida"
   [FAKE_WEBHOOK_SECRET]="$(rand 32)"
   [MOYASAR_WEBHOOK_SECRET]="$(rand 32)"
 )
+online="${online%/}"
+if [ -n "$online" ]; then  # this PC is the main copy: sync with the online copy and keep it awake
+  val[SYNC_PEER_URL]="$online"
+  val[ONLINE_URL]="$online"
+fi
 if [ -n "$domain" ]; then
   val[DOMAIN]="$domain"
   val[APP_ENV]="production"

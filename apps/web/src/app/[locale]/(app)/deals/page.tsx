@@ -1,11 +1,11 @@
 "use client";
 import { CircleDollarSign, HandCoins, KanbanSquare, List, Plus, Search, Trophy, XCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { Board, type BoardCol } from "@/components/crm/board";
 import { DealSheet } from "@/components/crm/deal-sheet";
 import type { Deal, DealList } from "@/components/crm/types";
-import { type Stage, stageTone } from "@/components/leads/types";
+import { type Stage, stageTone, stageLabel } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ const STATUS_TONE = { open: "accent", won: "success", lost: "danger" } as const;
 export default function DealsPage() {
   const t = useTranslations("crm.deals");
   const tb = useTranslations("crm.board");
+  const locale = useLocale();
   const f = useFormat();
   const canEdit = useCan("agent");
   const toast = useToast();
@@ -70,7 +71,7 @@ export default function DealsPage() {
     setData({ ...data, items: data.items.map((d) => (d.id === dealId ? { ...d, stage_id: to || null, status } : d)) });
     try {
       await api(`/crm/deals/${dealId}/move`, { method: "POST", body: { stage_id: to || null } });
-      toast(t("moved", { stage: stage?.name ?? tb("noStage") }));
+      toast(t("moved", { stage: stage ? stageLabel(stage, locale) : tb("noStage") }));
       reload();
     } catch (e) {
       setData(before);
@@ -82,7 +83,7 @@ export default function DealsPage() {
   const columns: BoardCol<Deal>[] = [
     ...stages.map((s) => {
       const items = data?.items.filter((d) => d.stage_id === s.id) ?? [];
-      return { id: s.id, title: s.name, tone: stageTone(s), count: items.length, footer: f.sar(sum(items)), items };
+      return { id: s.id, title: stageLabel(s, locale), tone: stageTone(s), count: items.length, footer: f.sar(sum(items)), items };
     }),
   ];
   const unstaged = data?.items.filter((d) => !d.stage_id || !stageById[d.stage_id]) ?? [];
@@ -234,7 +235,7 @@ export default function DealsPage() {
                     )}
                     {d.company_name && <span className="block text-xs text-subtle">{d.company_name}</span>}
                   </td>
-                  <td className="px-3 py-3 text-muted">{d.stage_id ? (stageById[d.stage_id]?.name ?? "—") : "—"}</td>
+                  <td className="px-3 py-3 text-muted">{d.stage_id ? (stageLabel(stageById[d.stage_id], locale) || "—") : "—"}</td>
                   <td className="px-3 py-3">
                     <Badge tone={STATUS_TONE[d.status]}>{t(`statuses.${d.status}`)}</Badge>
                   </td>
@@ -250,7 +251,7 @@ export default function DealsPage() {
                 <button className="flex w-full items-center gap-3 px-4 py-3 text-start" onClick={() => canEdit && open(d)}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{d.title}</p>
-                    <p className="truncate text-xs text-muted">{[d.contact_name, d.stage_id ? stageById[d.stage_id]?.name : null].filter(Boolean).join(" · ") || "—"}</p>
+                    <p className="truncate text-xs text-muted">{[d.contact_name, d.stage_id ? stageLabel(stageById[d.stage_id], locale) : null].filter(Boolean).join(" · ") || "—"}</p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-sm font-semibold tabular">{f.sar(d.value_sar)}</span>

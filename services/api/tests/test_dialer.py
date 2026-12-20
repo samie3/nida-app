@@ -287,6 +287,12 @@ def test_call_context_carries_the_compiled_agent_with_compliance_lines(client, a
     assert "This call:" in agent["system_prompt"] and "we called the customer" in agent["system_prompt"]
     assert agent["behaviour"]["ai_disclosure"] is True
     assert ctx["wait_for_greeting"] is True and agent["end_token"]
+    assert ctx["flags"]["recording_stereo"] is False  # one mixed track by default
+    with scoped(org_id) as db:
+        db.execute(ComplianceSettings.__table__.update().values(recording_stereo=True))
+        db.commit()
+    ctx = client.get(f"/internal/calls/{d.originated[0]['call_id']}/context", headers=INTERNAL).json()
+    assert ctx["flags"]["recording_stereo"] is True
 
     # recording switched off for the company: the AI must not say the call is recorded
     with scoped(org_id) as db:

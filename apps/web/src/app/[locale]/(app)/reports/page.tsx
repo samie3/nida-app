@@ -1,4 +1,5 @@
 "use client";
+import { useDuration } from "@/components/calls/shared";
 import { BarChart3, CalendarCheck, Coins, Download, FileSpreadsheet, PhoneCall, PhoneIncoming, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
@@ -180,7 +181,7 @@ export default function ReportsPage() {
   const exportUrl = (format: string, kind: string) => `/api/reports/export?${new URLSearchParams({ ...Object.fromEntries(params), format, kind })}`;
   const tot = data?.totals;
   const outcomeTotal = data ? Object.values(data.outcomes).reduce((a, b) => a + b, 0) : 0;
-  const mins = (s: number) => `${f.number(Math.floor(s / 60))}:${String(s % 60).padStart(2, "0")}`;
+  const mins = useDuration();
 
   return (
     <>

@@ -4,7 +4,7 @@ A handler reads the customer's audio with `async for frame in session.frames()` 
 20 ms frames), speaks with `await session.play(pcm)`, stops speaking at once with
 `await session.flush()` (barge-in), and ends the call with `await session.hangup()`.
 Lines said by either side go in `session.add_transcript(role, text)`; they are sent to the API
-with the final call event. Everything played and heard is recorded in stereo.
+with the final call event. Both sides are recorded apart and uploaded mixed (or stereo on request).
 """
 
 import asyncio
@@ -54,6 +54,8 @@ class CallSession:
         self.link = link
         self.frame_seconds = frame_seconds
         self.recorder = StereoRecorder(max_seconds=max_seconds + 60) if record else None
+        # Uploaded as one mixed track unless the company keeps the sides apart (set by the manager).
+        self.record_stereo = False
         self.max_seconds = max_seconds
         self.transcript: list[dict] = []
         self.events: list[dict] = []

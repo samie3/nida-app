@@ -121,6 +121,8 @@ services:
       # The "Open Nida" page (/ar/go) tries this PC first, then the online copy.
       NIDA_HOME_URL: ${NIDA_HOME_URL:-http://localhost:3000}
       ONLINE_URL: ${ONLINE_URL:-}
+      # This PC is the main copy; the installed app starts here (the online copy starts at /ar/go).
+      SYNC_ROLE: ${SYNC_ROLE:-primary}
     depends_on:
       api: { condition: service_healthy }
     ports:

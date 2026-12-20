@@ -122,6 +122,10 @@ class Settings(BaseSettings):
     sync_max_pages: int = 50  # per run; the next run continues
     sync_overlap_seconds: int = 300  # each run looks back this far again (late commits)
     sync_timeout_seconds: float = 90.0  # the online copy may need a minute to wake up
+    # The online copy's address (kept awake by the jobs worker) and its Render service id: the sync
+    # card in the dashboard links straight to them when a fix is needed there.
+    online_url: str = ""
+    render_service_id: str = ""
 
     @property
     def public_api_base(self) -> str:

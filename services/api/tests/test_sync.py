@@ -425,3 +425,64 @@ def test_standby_copy_steps_aside_while_the_pc_is_around(client, internal_token,
     assert client.get("/internal/sync/leader", headers=INTERNAL).json()["active"] is False
     later = datetime.now(UTC) + timedelta(minutes=sync_on.sync_standby_after_minutes + 1)
     assert is_leader(later)["active"] is True  # the PC went quiet: the online copy takes over
+
+
+# ----------------------------------------------------------------------------- owner card
+
+
+def _owner_client():
+    from tests.helpers import login, make_org
+
+    make_org("Platform", "root-sync@nida.sa", platform_owner=True)
+    return login("root-sync@nida.sa")
+
+
+def test_owner_sync_card_needs_the_platform_owner(client):
+    from tests.helpers import login, make_org
+
+    make_org("Shop", "shop-sync@nida.sa")
+    assert login("shop-sync@nida.sa").get("/platform/sync").status_code == 403
+
+
+def test_owner_sync_card_reports_counts_and_problems(sync_on, monkeypatch):
+    from app.routers import sync as sync_router
+
+    monkeypatch.setattr(sync_router, "_probe_online", lambda url: False)
+    with get_engine().begin() as conn:
+        se.save_state(
+            conn,
+            runner.PEER,
+            last_ok_at=datetime.now(UTC),
+            last_error="",
+            last_result={"pulled": {"applied": 3, "conflicts": 1}, "pushed": {"applied": 2}, "seconds": 1.5},
+        )
+    c = _owner_client()
+    st = c.get("/platform/sync").json()
+    assert st["pulled"]["applied"] == 3 and st["pushed"]["applied"] == 2 and st["can_run"] is True
+    codes = [p["code"] for p in st["problems"]]
+    assert "rows_pull" in codes and "online_asleep" in codes
+    assert st["online_url"] == "https://online.example"
+    runner.record_failure(get_engine(), "bad_token")
+    st = c.get("/platform/sync").json()
+    assert st["problems"][0]["code"] == "bad_token" and st["problems"][0]["at"]
+
+
+def test_owner_sync_now_runs_in_the_background(sync_on, monkeypatch):
+    from app.routers import sync as sync_router
+
+    ran = []
+    monkeypatch.setattr(sync_router, "run", lambda: ran.append(1))
+    c = _owner_client()
+    assert c.post("/platform/sync/run").status_code == 202 and ran == [1]
+    monkeypatch.setattr(sync_on, "sync_role", "standby")
+    r = c.post("/platform/sync/run")
+    assert r.status_code == 409 and r.json()["detail"] == "sync_runs_on_pc"
+    monkeypatch.setattr(sync_router, "_probe_online", lambda url: None)
+    st = c.get("/platform/sync").json()
+    assert st["can_run"] is False and [p["code"] for p in st["problems"]] == ["pc_quiet"]
+
+
+def test_owner_sync_card_when_sync_is_off(client):
+    c = _owner_client()
+    st = c.get("/platform/sync").json()
+    assert [p["code"] for p in st["problems"]] == ["sync_off"] and st["can_run"] is False

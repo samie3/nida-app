@@ -106,6 +106,11 @@ def test_call_rules_validation_and_warnings(at):
     assert r["warnings"] == ["starts_before_recommended"] and round(r["latitude"], 1) == 24.7
     assert owner.patch("/compliance/rules", json={"allowed_start": "23:00"}).status_code == 422
     assert owner.patch("/compliance/rules", json={"prayer_city": "paris"}).status_code == 422
+    # Recordings: one mixed track unless the company asks for stereo (customer left, AI right).
+    assert rules["recording_stereo"] is False
+    assert (
+        owner.patch("/compliance/rules", json={"recording_stereo": True}).json()["recording_stereo"] is True
+    )
     today = owner.get("/compliance/today").json()
     assert set(today["prayers"]) == {"fajr", "dhuhr", "asr", "maghrib", "isha"}
     assert today["can_call_now"] is True  # frozen at 10:30

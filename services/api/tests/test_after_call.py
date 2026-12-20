@@ -235,4 +235,5 @@ def test_recording_upload_playback_and_stt_fallback(client, at, fake_llm, monkey
     owner = login("owner@org.com")
     rec = owner.get(f"/calls/{call_id}/recording")
     assert rec.status_code == 200 and rec.content == wav
-    assert owner.get(f"/calls/{call_id}").json()["has_recording"] is True
+    detail = owner.get(f"/calls/{call_id}").json()
+    assert detail["has_recording"] is True and detail["recording_channels"] == 2  # stereo player hint
