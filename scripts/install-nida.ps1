@@ -39,6 +39,7 @@ New-Item -ItemType Directory -Path $Dir -Force | Out-Null
 Get-ChildItem -Path $Src.FullName -Force | Where-Object { $_.Name -ne ".env" } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $Dir -Recurse -Force
 }
+Set-Content -Path (Join-Path $Dir ".nida-updated") -Value (Get-Date -Format o)
 Remove-Item -Path $Tmp -Recurse -Force -ErrorAction SilentlyContinue
 Say "Nida is in $Dir"
 

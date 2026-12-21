@@ -74,7 +74,14 @@ $HomeUrl = $HomeUrl.TrimEnd('/')
 
 # ---- start ----------------------------------------------------------------------------------------
 Say "Starting Nida (the first start builds it and takes 5-10 minutes)..."
-docker compose up -d
+$Marker = Join-Path $Root ".nida-updated"
+if (Test-Path $Marker) {
+    Say "New version found: rebuilding (5-10 minutes the first time)..."
+    docker compose up -d --build --remove-orphans
+    if ($LASTEXITCODE -eq 0) { Remove-Item $Marker -Force -ErrorAction SilentlyContinue }
+} else {
+    docker compose up -d
+}
 if ($LASTEXITCODE -ne 0) { Fail "Nida could not start. Send the text above to whoever helps you." }
 
 Write-Host -NoNewline "Waiting for Nida to answer"
@@ -84,11 +91,16 @@ for ($i = 0; $i -lt 300; $i++) {
         $r = Invoke-WebRequest -Uri "$HomeUrl/ar/health" -UseBasicParsing -TimeoutSec 3
         if ($r.StatusCode -lt 400) { $ok = $true; break }
     } catch { }
+    try {
+        $r = Invoke-WebRequest -Uri "http://127.0.0.1:3000/ar/health" -UseBasicParsing -TimeoutSec 3
+        if ($r.StatusCode -lt 400) { $ok = $true; $HomeUrl = "http://localhost:3000"; break }
+    } catch { }
+    if ($i -eq 45) { Write-Host ""; Say "Still starting. Web status:"; docker compose ps web; docker compose logs --tail 15 web }
     Write-Host -NoNewline "."
     Start-Sleep -Seconds 2
 }
 Write-Host ""
-if (-not $ok) { Fail "Nida is not answering yet. Check Docker Desktop -> Containers -> nida, then try again." }
+if (-not $ok) { docker compose logs --tail 40 web; Fail "Nida is not answering yet. Send the text above to whoever helps you." }
 Say "Nida is running: $HomeUrl"
 if (-not $NoBrowser) { Start-Process "$HomeUrl/ar" }
 exit 0

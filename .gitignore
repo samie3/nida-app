@@ -29,3 +29,4 @@ Thumbs.db
 
 # Backups made by scripts/backup.sh
 backups/
+.nida-updated
