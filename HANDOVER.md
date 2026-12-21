@@ -127,3 +127,6 @@ The old `-wip` branches and `phase-1…phase-5`, `integ-wip` can now be deleted.
 
 ## Repo
 - GitHub (private): https://github.com/samie3/nida — `main` is the only finished branch; it always runs. Old branches `phase-1`, `phase-1-5`, `phase-1-5-wip`, `phase-2`, `phase-5`, `phase-5-wip`, `integ-wip`, `int2-wip` are already inside `main` and can be ignored.
+
+## One-line Windows install (2026-12-21)
+PowerShell: `irm https://raw.githubusercontent.com/samie3/nida-app/main/scripts/install-nida.ps1 | iex` — installs Docker Desktop (winget) if missing, downloads to %USERPROFILE%\nida (keeps .env), auto-starts at sign-in, opens the browser. Not run on real Windows yet.
