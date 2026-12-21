@@ -113,7 +113,7 @@ function OwnClientCard({ status, onSaved }: { status: GoogleStatus; onSaved: () 
   }
 
   return (
-    <details className="group rounded-[var(--radius-card)] border border-border bg-surface-solid/60 p-5" open={status.own_client || undefined}>
+    <details id="google-own" className="group scroll-mt-24 rounded-[var(--radius-card)] border border-border bg-surface-solid/60 p-5" open={status.own_client || undefined}>
       <summary className="flex cursor-pointer select-none items-center gap-2 text-sm font-medium text-muted marker:content-none">
         <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
         <KeyRound className="size-4" aria-hidden /> {t("title")}
@@ -191,9 +191,20 @@ function OwnClientCard({ status, onSaved }: { status: GoogleStatus; onSaved: () 
   );
 }
 
-/** No Google client anywhere yet: the platform owner jumps to the console field; others ask their admin. */
+/** Opens the "own Google project" section and puts the cursor in its first field. */
+function openOwnClient() {
+  const el = document.getElementById("google-own") as HTMLDetailsElement | null;
+  if (!el) return;
+  el.open = true;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.setTimeout(() => (document.getElementById("g-cid") as HTMLInputElement | null)?.focus({ preventScroll: true }), 300);
+}
+
+/** No Google client anywhere yet: the platform owner jumps to the console field; a company admin can use its own project. */
 function NotReadyCard({ status }: { status: GoogleStatus }) {
   const t = useTranslations("google.notReady");
+  const canAdmin = useCan("admin");
+  const ownFix = canAdmin && !status.can_set_platform;
   return (
     <Card>
       <div className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
@@ -202,8 +213,13 @@ function NotReadyCard({ status }: { status: GoogleStatus }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{t("title")}</p>
-          <p className="text-sm text-muted">{status.can_set_platform ? t("owner") : t("askAdmin")}</p>
+          <p className="text-sm text-muted">{status.can_set_platform ? t("owner") : ownFix ? t("askAdminOrOwn") : t("askAdmin")}</p>
         </div>
+        {ownFix && (
+          <Button variant="secondary" onClick={openOwnClient}>
+            <KeyRound /> {t("useOwn")}
+          </Button>
+        )}
         {status.can_set_platform && (
           <Link href="/console?tab=settings#google" className={buttonVariants({ variant: "primary" })}>
             <Settings2 /> {t("setUp")}
@@ -314,12 +330,10 @@ function AccountCard({ status, onChange }: { status: GoogleStatus; onChange: () 
               <p className="font-semibold">{t("title")}</p>
               <StatusDot status={health} label={t(`status.${status.status}`)} />
             </div>
-            {status.account_email ? (
+            {status.account_email && (
               <p className="truncate text-sm text-muted" dir="ltr">
                 {status.account_email}
               </p>
-            ) : (
-              <p className="text-sm text-muted">{status.configured ? t("status.not_connected") : t("status.notConfigured")}</p>
             )}
             {status.connected_at && <p className="text-xs text-subtle">{t("account.since", { when: f.ago(status.connected_at) })}</p>}
           </div>

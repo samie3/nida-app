@@ -110,10 +110,13 @@ def process_pending(now: datetime | None = None, limit: int = 20) -> dict:
     return {"processed": done, "failed": failed, "purged": purged, "transcripts_cleared": cleared}
 
 
+AGENT_ROLES = ("agent", "assistant", "ai", "bot", "system")
+
+
 def _customer_text(transcript: list[dict]) -> list[str]:
     turns = [t.get("text", "") for t in transcript if t.get("role") in ("customer", "user", "caller")]
-    if not turns:  # unknown roles: use everything
-        turns = [t.get("text", "") for t in transcript]
+    if not turns:  # unknown roles: use everything but our own side (the AI's words are not the customer's)
+        turns = [t.get("text", "") for t in transcript if t.get("role") not in AGENT_ROLES]
     return [t for t in turns if t]
 
 

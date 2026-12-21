@@ -1,5 +1,5 @@
 "use client";
-import { Pencil, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Pencil, Play, Plus, Power, PowerOff, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
@@ -213,7 +213,7 @@ export function ReactivationTab() {
                     {t("every")}: <span className="tabular">{f.number(r.every_days)}</span> · {t(`purposes.${r.purpose}`)}
                   </p>
                 </div>
-                <Badge tone={r.enabled ? "success" : "neutral"}>{r.enabled ? t("enabled") : tc("off")}</Badge>
+                <Badge tone={r.enabled ? "success" : "neutral"} icon={r.enabled ? Power : PowerOff}>{r.enabled ? t("enabled") : tc("off")}</Badge>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Badge tone="accent">{t("eligible", { count: f.number(r.eligible_now) })}</Badge>

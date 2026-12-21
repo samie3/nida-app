@@ -163,6 +163,27 @@ def test_works_without_any_ai_key_using_rules(client, at):
         assert cb.due_at == OPEN + timedelta(minutes=10)
 
 
+def test_the_ai_saying_well_call_back_is_not_a_customer_callback(client, at):
+    """Silent line: only the agent spoke ("we'll call you another time"). No callback, no 'callback' outcome."""
+    org_id, _ = make_org("Org", "owner@org.com")
+    _answered_call(
+        client,
+        org_id,
+        [
+            {"role": "agent", "text": "ألو؟ معي؟"},
+            {
+                "role": "agent",
+                "text": "يبدو أن الخط فيه مشكلة. بنتواصل معك في وقت ثاني إن شاء الله، مع السلامة!",
+            },
+        ],
+    )
+    process_pending(OPEN)
+    with scoped(org_id) as db:
+        call = db.execute(select(Call)).scalar_one()
+        assert call.outcome != "callback"
+        assert db.execute(select(Callback)).first() is None
+
+
 def test_llm_says_no_callback_so_none_is_scheduled(client, at, fake_llm):
     org_id, _ = make_org("Org", "owner@org.com")
     _add_gemini_key(org_id)

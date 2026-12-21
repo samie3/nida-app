@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { useFormat } from "@/lib/format";
 import * as React from "react";
 import type { Campaign } from "@/components/calls/types";
 import { useToast } from "@/components/ui/toast";
@@ -30,7 +31,8 @@ export function useCampaignActions(onDone: () => void) {
 
 export function DaysLabel({ days }: { days: number[] }) {
   const t = useTranslations();
+  const f = useFormat();
   if (days.length === 7) return <>{t("campaigns.everyDay")}</>;
-  return <>{[...days].sort().map((d) => t(`days.${d}`)).join("، ")}</>;
+  return <>{f.list([...days].sort().map((d) => t(`days.${d}`)))}</>;
 }
 

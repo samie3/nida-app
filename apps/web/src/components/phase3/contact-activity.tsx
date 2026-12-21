@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -74,7 +75,7 @@ export function ContactFollowUps({ contactId }: { contactId: string }) {
                       <span className="block truncate font-medium">{m.title}</span>
                       <span className="block text-xs text-subtle">{f.dateTime(m.starts_at)}</span>
                     </span>
-                    <Badge tone={m.status === "booked" ? "accent" : m.status === "done" ? "success" : "neutral"}>{tcal(`status.${m.status}`)}</Badge>
+                    <Badge tone={m.status === "booked" ? "accent" : m.status === "done" ? "success" : "neutral"} icon={statusIcon(m.status)}>{tcal(`status.${m.status}`)}</Badge>
                   </Link>
                 </li>
               ))}

@@ -1,6 +1,6 @@
 "use client";
 import { SyncCard } from "@/components/sync/sync-card";
-import { Ban, Building, KeyRound, Plus, ScrollText, Trash2, UserPlus } from "lucide-react";
+import { Ban, Building, CircleCheck, Crown, Eye, Headset, KeyRound, Plus, ScrollText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan, useMe } from "@/components/shell/me-context";
@@ -134,7 +134,7 @@ export function UsersTab() {
                     {u.email}
                   </p>
                 </div>
-                {!u.is_active && <Badge tone="danger">{t("disabled")}</Badge>}
+                {!u.is_active && <Badge tone="danger" icon={Ban}>{t("disabled")}</Badge>}
                 <span className="hidden text-xs text-subtle md:inline">{u.last_login_at ? t("lastSeen", { when: f.ago(u.last_login_at) }) : t("never")}</span>
                 {canAdmin && u.id !== me.user.id && ROLE_RANK[u.role] <= ROLE_RANK[me.user.role] ? (
                   <div className="flex items-center gap-2">
@@ -157,7 +157,9 @@ export function UsersTab() {
                     />
                   </div>
                 ) : (
-                  <Badge tone="accent">{tr(u.role)}</Badge>
+                  <Badge tone="accent" icon={u.role === "owner" ? Crown : u.role === "admin" ? ShieldCheck : u.role === "agent" ? Headset : Eye}>
+                    {tr(u.role)}
+                  </Badge>
                 )}
               </li>
             ))}
@@ -303,9 +305,14 @@ export function ComplianceTab() {
                   <span className="flex-1 text-muted">{d.reason}</span>
                   <span className="text-xs text-subtle">{f.date(d.created_at)}</span>
                   {canAdmin && (
-                    <ConfirmButton size="sm" onConfirm={async () => {
+                    <ConfirmButton
+                      size="icon"
+                      className="size-8"
+                      aria-label={tc("delete")}
+                      onConfirm={async () => {
                         if (await save(() => api(`/dnc/${d.id}`, { method: "DELETE" }), tc("deleted"))) reload();
-                      }}>
+                      }}
+                    >
                       <Trash2 />
                     </ConfirmButton>
                   )}
@@ -358,14 +365,14 @@ export function SecurityTab() {
 }
 
 /** "campaign.created" -> "Campaign created" / "إنشاء حملة"; never shows the raw code. */
-export function auditLabel(t: ReturnType<typeof useTranslations>, action: string): string {
+export function auditLabel(tl: ReturnType<typeof useTranslations>, action: string): string {
   const full = `actions.${action.replace(/\./g, "__")}`;
-  if (t.has(full)) return t(full);
+  if (tl.has(full)) return tl(full);
   const [thing, ...rest] = action.split(".");
   const verb = rest.join(".");
-  if (t.has(`things.${thing}`) && t.has(`verbs.${verb}`)) return t("pattern", { thing: t(`things.${thing}`), verb: t(`verbs.${verb}`) });
-  if (t.has(`things.${thing}`)) return `${t(`things.${thing}`)} · ${t("other")}`;
-  return t("other");
+  if (tl.has(`things.${thing}`) && tl.has(`verbs.${verb}`)) return tl("pattern", { thing: tl(`things.${thing}`), verb: tl(`verbs.${verb}`) });
+  if (tl.has(`things.${thing}`)) return `${tl(`things.${thing}`)} · ${tl("other")}`;
+  return tl("other");
 }
 
 type AuditRow = { action: string; entity: string; entity_id: string | null; ip: string | null; created_at: string; user_email: string | null };
@@ -434,7 +441,7 @@ export function PlatformTab() {
             <li key={o.id} className="flex items-center gap-3 px-4 py-3 sm:px-6">
               <span className="flex-1 font-medium">{o.name}</span>
               <span className="text-xs text-subtle">{t("users", { n: o.users })}</span>
-              <Badge tone={o.is_active ? "success" : "danger"}>{o.is_active ? t("active") : t("suspended")}</Badge>
+              <Badge tone={o.is_active ? "success" : "danger"} icon={o.is_active ? CircleCheck : Ban}>{o.is_active ? t("active") : t("suspended")}</Badge>
             </li>
           ))}
         </ul>

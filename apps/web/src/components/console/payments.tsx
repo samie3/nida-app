@@ -2,6 +2,7 @@
 import { CreditCard } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useFormat } from "@/lib/format";
@@ -36,7 +37,7 @@ export function PaymentsTab() {
             {data.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0">
                 <td className="px-6 py-3">
-                  <Badge tone={TONE[p.outcome] ?? "neutral"}>{t.has(`outcome.${p.outcome}`) ? t(`outcome.${p.outcome}`) : p.outcome}</Badge>
+                  <Badge tone={TONE[p.outcome] ?? "neutral"} icon={statusIcon(p.outcome)}>{t.has(`outcome.${p.outcome}`) ? t(`outcome.${p.outcome}`) : p.outcome}</Badge>
                 </td>
                 <td className="px-3 py-3 font-medium" dir="ltr">{p.provider}</td>
                 <td className="px-3 py-3 text-muted" dir="ltr">{p.type}</td>

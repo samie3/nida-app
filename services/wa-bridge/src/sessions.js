@@ -99,8 +99,11 @@ export class SessionManager {
     sock.ev.on("connection.update", async (u) => {
       if (this.sessions.get(company) !== entry) return; // replaced by a newer socket
       if (u.qr) {
+        // Draw the picture first: "qr" without a picture made the first answer show no code.
+        const picture = await QRCode.toDataURL(u.qr, { margin: 1, width: 320 });
+        if (this.sessions.get(company) !== entry || entry.status === "connected") return;
+        entry.qr = picture;
         entry.status = "qr";
-        entry.qr = await QRCode.toDataURL(u.qr, { margin: 1, width: 320 });
       }
       if (u.connection === "open") {
         entry.status = "connected";

@@ -45,7 +45,7 @@ export default function LoginPage() {
           </Link>
         </div>
       )}
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <Field label={t("email")} htmlFor="email">
           <Input id="email" name="email" type="email" autoComplete="email" required dir="ltr" inputMode="email" />
         </Field>

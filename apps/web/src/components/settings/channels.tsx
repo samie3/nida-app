@@ -370,7 +370,7 @@ export function ChannelsTab() {
                 </Field>
               </div>
             )}
-            <Link href="/integrations" className="flex items-center gap-2 text-sm text-accent hover:underline">
+            <Link href="/integrations#p-whatsapp_cloud" className="flex items-center gap-2 text-sm text-accent hover:underline">
               <KeyRound className="size-4" /> {t("whatsapp.tokenLink")}
             </Link>
           </CardContent>
@@ -390,7 +390,7 @@ export function ChannelsTab() {
             <p className="flex items-start gap-2 rounded-xl bg-surface-muted px-3 py-2 text-xs text-muted">
               <Mail className="mt-0.5 size-3.5 shrink-0" /> {t("email.unsubscribe")}
             </p>
-            <Link href="/integrations" className="flex items-center gap-2 text-sm text-accent hover:underline">
+            <Link href="/integrations#p-smtp" className="flex items-center gap-2 text-sm text-accent hover:underline">
               <KeyRound className="size-4" /> {t("email.smtpLink")}
             </Link>
           </CardContent>
@@ -484,8 +484,8 @@ export function ChannelsTab() {
           </CardContent>
         </Card>
 
-        {canAdmin && (
-          <div className={cn("sticky bottom-4 z-10 flex justify-end lg:col-span-2", !dirty && "pointer-events-none opacity-0")} aria-hidden={!dirty}>
+        {canAdmin && dirty && (
+          <div className="sticky bottom-4 z-10 flex justify-end animate-fade-in lg:col-span-2">
             <div className="material flex items-center gap-3 rounded-2xl p-2 ps-4 shadow-lg">
               <span className="text-sm text-muted">{t("unsaved")}</span>
               <Button type="button" variant="ghost" onClick={() => setEdits({})}>

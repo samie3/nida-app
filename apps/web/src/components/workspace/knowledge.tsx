@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -147,7 +148,7 @@ export function KnowledgeTab() {
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <Badge tone={STATUS_TONE[d.status] ?? "neutral"}>{t(`status.${d.status}`)}</Badge>
+                    <Badge tone={STATUS_TONE[d.status] ?? "neutral"} icon={statusIcon(d.status)}>{t(`status.${d.status}`)}</Badge>
                     {d.chunks > 0 && <span className="text-[11px] text-subtle">{t("chunks", { n: d.chunks })}</span>}
                   </div>
                 </button>

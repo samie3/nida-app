@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, AudioLines, BookOpenText, History, MessageSquareText, MessagesSquare, RefreshCw, Save, SlidersHorizontal, Trash2, UserRound } from "lucide-react";
+import { ArrowRight, AudioLines, BookOpenText, History, MessageSquareText, MessagesSquare, PowerOff, RefreshCw, Save, SlidersHorizontal, Trash2, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams, useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -139,7 +139,7 @@ function EditorInner() {
 
   return (
     <div className="flex flex-col gap-5 pb-24">
-      <div className="flex flex-col gap-4 animate-slide-up sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex items-center justify-between gap-3 animate-slide-up">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/agent-studio" aria-label={t("backToAgents")} className="rounded-full p-2 text-muted transition hover:bg-surface-muted hover:text-fg">
             <ArrowRight className="size-5 ltr:rotate-180" />
@@ -150,7 +150,7 @@ function EditorInner() {
             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-sm text-muted">
               <span>{t(`roles.${draft.role}`)}</span>
               <Badge tone="accent">{t("versionN", { n: f.number(data.version) })}</Badge>
-              {!draft.is_active && <Badge tone="warning">{t("inactive")}</Badge>}
+              {!draft.is_active && <Badge tone="warning" icon={PowerOff}>{t("inactive")}</Badge>}
             </div>
           </div>
         </div>

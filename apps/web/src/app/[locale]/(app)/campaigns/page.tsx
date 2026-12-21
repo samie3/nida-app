@@ -1,11 +1,12 @@
 "use client";
-import { CalendarDays, Megaphone, Pause, Play, Plus } from "lucide-react";
+import { CalendarDays, Megaphone, Pause, Play, Plus, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DaysLabel, STATUS_TONE, useCampaignActions } from "@/components/calls/campaign-shared";
 import { CallingBanner, usePoll } from "@/components/calls/shared";
 import type { Campaign, OrgCallStatus } from "@/components/calls/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -72,8 +73,7 @@ export default function CampaignsPage() {
                     <p className="truncate text-base font-semibold group-hover:underline">{c.name}</p>
                     <p className="mt-0.5 text-xs text-muted">{t(`purpose.${c.purpose}`)}</p>
                   </Link>
-                  <Badge tone={STATUS_TONE[c.status] ?? "neutral"}>
-                    {c.status === "running" && <span className="size-1.5 animate-pulse rounded-full bg-current" />}
+                  <Badge tone={STATUS_TONE[c.status] ?? "neutral"} icon={statusIcon(c.status)} className="shrink-0">
                     {c.status === "paused" && c.paused_reason && t.has(`pausedReason.${c.paused_reason}`) ? t(`pausedReason.${c.paused_reason}`) : t(`status.${c.status}`)}
                   </Badge>
                 </div>
@@ -109,8 +109,13 @@ export default function CampaignsPage() {
                         </Button>
                       )
                     )}
-                    <Link href={`/campaigns/${c.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                      {t("leads")}
+                    <Link
+                      href={`/campaigns/${c.id}`}
+                      className={buttonVariants({ variant: "ghost", size: "icon", className: "ms-auto" })}
+                      aria-label={t("leads")}
+                      data-tip={t("leads")}
+                    >
+                      <Users />
                     </Link>
                   </div>
                 )}

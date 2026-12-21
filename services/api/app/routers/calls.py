@@ -267,7 +267,7 @@ def test_call(body: TestCallIn, ctx: TenantContext = CanAdmin):
     ctx.db.add(call)
     ctx.db.flush()
     call.flags = agent_flags(
-        ctx.db, ctx.org, company=(profile.name if profile else "") or ctx.org.name, reason="test"
+        ctx.db, ctx.org, company=(profile.name if profile else "") or ctx.org.name, reason=""
     )
     audit(ctx.db, ctx, "call.test", "call", call.id, line=line.device)
     ctx.db.commit()

@@ -15,6 +15,7 @@ export function ConfirmButton({ onConfirm, children, ...props }: ButtonProps & {
   }, [armed]);
   return (
     <Button
+      type="button"
       {...props}
       variant={armed ? "danger" : (props.variant ?? "ghost")}
       size={armed && props.size === "icon" ? "sm" : props.size}

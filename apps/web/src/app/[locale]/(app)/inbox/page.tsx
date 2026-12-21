@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, Ban, Clock, Inbox, Search, Send, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Ban, Clock, FlaskConical, Inbox, MailOpen, Search, Send, UserCheck, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -36,6 +36,7 @@ function ConversationList({
   const f = useFormat();
   const [filter, setFilter] = React.useState<Filter>("all");
   const [unread, setUnread] = React.useState(false);
+  const [assignee, setAssignee] = React.useState("");
   const [q, setQ] = React.useState("");
   const [query, setQuery] = React.useState("");
   React.useEffect(() => {
@@ -45,7 +46,9 @@ function ConversationList({
   const params = new URLSearchParams({ limit: "50" });
   if (filter !== "all") params.set("channel", filter);
   if (unread) params.set("unread", "true");
+  if (assignee) params.set("assignee", assignee);
   if (query) params.set("q", query);
+  const filtered = Boolean(query || filter !== "all" || unread || assignee);
   const { data, loading, error, reload } = useApi<ConversationPage>(`/inbox/conversations?${params}`);
   usePoll(reload, 5000);
 
@@ -56,33 +59,45 @@ function ConversationList({
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="ps-9" />
         </div>
-        <div className="flex items-center gap-1 overflow-x-auto">
-          {(["all", ...CHANNELS] as Filter[]).map((v) => (
-            <button
-              key={v}
-              onClick={() => setFilter(v)}
-              aria-pressed={filter === v}
-              className={cn(
-                "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition",
-                filter === v ? "bg-accent text-accent-fg" : "bg-surface-muted text-muted hover:text-fg",
-              )}
-            >
-              {v !== "all" && <ChannelIcon channel={v} className={cn("size-3.5", filter === v && "text-accent-fg")} />}
-              {v === "all" ? t("all") : t(`channel.${v}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("filters")}>
+          {(["all", ...CHANNELS] as Filter[]).map((v) => {
+            const label = v === "all" ? t("all") : t(`channel.${v}`);
+            return (
+              <button
+                key={v}
+                onClick={() => setFilter(v)}
+                aria-pressed={filter === v}
+                aria-label={label}
+                data-tip={v === "all" ? undefined : label}
+                className={cn(
+                  "flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full text-xs transition",
+                  v === "all" ? "px-3" : "w-8",
+                  filter === v ? "bg-accent text-accent-fg" : "bg-surface-muted text-muted hover:text-fg",
+                )}
+              >
+                {v === "all" ? label : <ChannelIcon channel={v} className={cn("size-4", filter === v && "text-accent-fg")} />}
+              </button>
+            );
+          })}
           <button
             onClick={() => setUnread((u) => !u)}
             aria-pressed={unread}
+            aria-label={t("unreadOnly")}
+            data-tip={t("unreadOnly")}
             className={cn(
-              "ms-auto shrink-0 rounded-full px-3 py-1.5 text-xs transition",
-              unread ? "bg-accent-soft text-accent" : "text-muted hover:text-fg",
+              "ms-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs transition",
+              unread ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted hover:text-fg",
             )}
           >
-            {t("unreadOnly")}
-            {data && data.unread_total > 0 && <span className="ms-1 tabular">({f.number(data.unread_total)})</span>}
+            <MailOpen className="size-4" aria-hidden />
+            {data && data.unread_total > 0 && <span className="tabular">{f.number(data.unread_total)}</span>}
           </button>
         </div>
+        <Select aria-label={t("assignee")} value={assignee} onChange={(e) => setAssignee(e.target.value)} className="h-8 text-xs">
+          <option value="">{t("everyone")}</option>
+          <option value="me">{t("mine")}</option>
+          <option value="none">{t("unassigned")}</option>
+        </Select>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && !data ? (
@@ -93,11 +108,11 @@ function ConversationList({
           </div>
         ) : !data?.items.length ? (
           <EmptyState
-            icon={query || filter !== "all" || unread ? Search : Inbox}
-            title={query || filter !== "all" || unread ? t("noMatch") : t("emptyTitle")}
-            description={query || filter !== "all" || unread ? undefined : t("emptyBody")}
+            icon={filtered ? Search : Inbox}
+            title={filtered ? t("noMatch") : t("emptyTitle")}
+            description={filtered ? undefined : t("emptyBody")}
             action={
-              !(query || filter !== "all" || unread) && (
+              !filtered && (
                 <Link href="/leads" className={buttonVariants({ variant: "secondary", size: "sm" })}>
                   {tfix("openLeads")}
                 </Link>
@@ -138,13 +153,60 @@ function ConversationList({
                       {f.number(c.unread)}
                     </span>
                   )}
-                  {c.opted_out && <Ban className="mt-1 size-4 text-danger" aria-label={t("optedOut")} />}
+                  {c.opted_out && (
+                    <span role="img" aria-label={t("optedOut")} data-tip={t("optedOut")} className="mt-1 text-danger">
+                      <Ban className="size-4" />
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
+    </div>
+  );
+}
+
+type Member = { id: string; full_name: string; email: string; is_active: boolean };
+
+/** Who looks after this conversation (the contact's owner). Shown as an icon + name, changed in place. */
+function AssignSelect({ contactId, value, disabled, onChanged }: { contactId: string; value: string | null; disabled: boolean; onChanged: () => void }) {
+  const t = useTranslations("inbox");
+  const toast = useToast();
+  const errorText = useErrorText();
+  const { data: team } = useApi<Member[]>("/users");
+  const [busy, setBusy] = React.useState(false);
+  const members = (team ?? []).filter((m) => m.is_active || m.id === value);
+  const change = async (id: string) => {
+    setBusy(true);
+    try {
+      await api(`/inbox/conversations/${contactId}/assign`, { method: "POST", body: { user_id: id || null } });
+      toast(id ? t("assignedTo", { name: members.find((m) => m.id === id)?.full_name || "" }) : t("unassignedDone"));
+      onChanged();
+    } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="relative flex shrink-0 items-center" title={t("assignee")}>
+      <UserCheck className="pointer-events-none absolute start-2.5 size-4 text-subtle" />
+      <Select
+        aria-label={t("assignee")}
+        value={value ?? ""}
+        disabled={disabled || busy || !team}
+        onChange={(e) => void change(e.target.value)}
+        className="h-9 w-auto max-w-[9.5rem] ps-8 text-xs sm:max-w-[12rem]"
+      >
+        <option value="">{t("unassigned")}</option>
+        {members.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.full_name || m.email}
+          </option>
+        ))}
+      </Select>
     </div>
   );
 }
@@ -288,6 +350,7 @@ function ThreadView({ contactId, onBack }: { contactId: string; onBack: () => vo
           </p>
         </div>
         {c.opted_out && <Badge tone="danger">{t("optedOut")}</Badge>}
+        <AssignSelect contactId={c.id} value={c.owner_user_id ?? null} disabled={!canEdit} onChanged={reload} />
         <Link href={`/leads/${c.id}`} className="hidden sm:block">
           <Button variant="secondary" size="sm">
             <UserRound /> {t("openContact")}
@@ -340,14 +403,26 @@ function ChannelLights() {
   if (!data) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {data.fake && <Badge tone="warning">{t("fakeMode")}</Badge>}
-      {CHANNELS.map((ch) => (
-        <span key={ch} className="material flex items-center gap-2 rounded-full px-3 py-1.5 text-xs">
-          <ChannelIcon channel={ch} className="size-3.5" />
-          {t(`channel.${ch}`)}
-          <StatusDot status={!data[ch].enabled ? "red" : data[ch].ready ? data[ch].health : "unknown"} label={data[ch].ready ? t("ready") : t("notReady")} />
-        </span>
-      ))}
+      {data.fake && (
+        <Badge tone="warning" icon={FlaskConical}>
+          {t("fakeMode")}
+        </Badge>
+      )}
+      {CHANNELS.map((ch) => {
+        const label = `${t(`channel.${ch}`)} · ${data[ch].ready ? t("ready") : t("notReady")}`;
+        return (
+          <Link
+            key={ch}
+            href="/settings?tab=channels"
+            aria-label={label}
+            data-tip={label}
+            className="material flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition hover:shadow-sm"
+          >
+            <ChannelIcon channel={ch} className="size-4" />
+            <StatusDot status={!data[ch].enabled ? "red" : data[ch].ready ? data[ch].health : "unknown"} />
+          </Link>
+        );
+      })}
     </div>
   );
 }

@@ -36,6 +36,7 @@ import { minutesToParts, UNIT_MINUTES } from "@/components/phase3/shared";
 import { CHANNELS, type Automation, type AutomationAction, type AutomationCondition, type AutomationRun, type Template } from "@/components/phase3/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -562,7 +563,7 @@ function RunLog({ auto }: { auto: Automation }) {
             {data.map((r) => (
               <li key={r.id} className="py-2.5">
                 <button className="flex w-full items-center gap-3 text-start" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
-                  <Badge tone={RUN_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
+                  <Badge tone={RUN_TONE[r.status]} icon={statusIcon(r.status)}>{t(`status.${r.status}`)}</Badge>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.contact_name || "—"}</span>
                   <span className="text-xs text-subtle tabular">
                     {f.number(Math.min(r.step, auto.actions.length))}/{f.number(auto.actions.length)}

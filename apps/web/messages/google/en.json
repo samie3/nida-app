@@ -220,7 +220,9 @@
       "title": "Google isn't set up yet",
       "owner": "Add the platform's Google key once, then every company connects with one click.",
       "askAdmin": "Ask your admin to set up Google for this platform.",
-      "setUp": "Set up Google"
+      "setUp": "Set up Google",
+      "useOwn": "Use your own Google project",
+      "askAdminOrOwn": "Ask the platform admin to set it up, or connect your company's own Google Cloud project."
     }
   },
   "errors": {

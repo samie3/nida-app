@@ -1,5 +1,5 @@
 "use client";
-import { Bot, ChevronLeft, Languages, Plus, RefreshCw, Sparkles } from "lucide-react";
+import { Bot, ChevronLeft, Languages, Plus, PowerOff, RefreshCw, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { ROLES, type Agent } from "@/components/agents/types";
@@ -105,7 +105,7 @@ function AgentStudioInner() {
                 <div className="flex items-start gap-3">
                   <div className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-accent to-accent-hover text-lg font-semibold text-accent-fg shadow-sm">
                     {a.name.slice(0, 1)}
-                    {a.is_active && <span className="absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-[var(--surface-solid)] bg-success" />}
+                    {a.is_active && <span role="img" aria-label={t("active")} data-tip={t("active")} className="absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-[var(--surface-solid)] bg-success" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold">{a.name}</p>
@@ -121,7 +121,7 @@ function AgentStudioInner() {
                   <Badge>
                     <Languages className="size-3" /> {a.languages.map((l) => t(`lang.${l}`)).join(" · ")}
                   </Badge>
-                  {!a.is_active && <Badge tone="warning">{t("inactive")}</Badge>}
+                  {!a.is_active && <Badge tone="warning" icon={PowerOff}>{t("inactive")}</Badge>}
                   <span className="ms-auto text-xs text-subtle">{f.ago(a.updated_at)}</span>
                 </div>
               </Card>

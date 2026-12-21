@@ -112,6 +112,7 @@ def catalog(ctx: TenantContext = CanView) -> list[dict]:
                 "can_clone": p.key in provider_calls.CLONE_PROVIDERS,
                 "can_preview": p.note != "stub",
                 "preview": p.note == "stub",
+                "offline_preview": offline_voices(),
             }
         )
     return out
@@ -142,6 +143,37 @@ class PreviewIn(BaseModel):
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
+def offline_voices() -> bool:
+    """VOICE_PROVIDERS=local: no AI keys needed to try the product (previews are a stand-in tone)."""
+    return get_settings().voice_providers.strip().lower() == "local"
+
+
+def speechlike_wav(text: str, rate: int = 16000) -> bytes:
+    """A short speech-shaped tone (voiced syllables, pitch glide) as WAV; its length follows the text."""
+    import io
+    import math
+    import struct
+    import wave
+
+    syllables = max(1, min(60, math.ceil(len("".join(text.split())) / 2.4)))
+    frames = bytearray()
+    for i in range(syllables):
+        n = int(rate * (0.14 + 0.03 * (i % 3)))
+        f0 = 150 + 45 * math.sin(i / 2.0)
+        for j in range(n):
+            t = j / rate
+            env = math.sin(math.pi * j / n) ** 0.7
+            v = sum((0.6 / k) * math.sin(2 * math.pi * f0 * k * t) for k in (1, 2, 3)) * env * 9000
+            frames += struct.pack("<h", max(-32768, min(32767, int(v))))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(bytes(frames))
+    return buf.getvalue()
+
+
 @router.post("/preview")
 def preview(body: PreviewIn, ctx: TenantContext = CanEdit) -> Response:
     """Speak a short sentence with one voice. Uses that provider's keys (with key rotation)."""
@@ -149,6 +181,10 @@ def preview(body: PreviewIn, ctx: TenantContext = CanEdit) -> Response:
     if info is None or not ({"tts", "realtime"} & set(info.capabilities)):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_provider")
     text = clean(body.text) or PREVIEW_TEXT.get(ctx.org.locale, PREVIEW_TEXT["ar"])
+    if offline_voices():
+        return Response(
+            content=speechlike_wav(text), media_type="audio/wav", headers={"Cache-Control": "no-store"}
+        )
 
     def call(p: str, key: str, config: dict) -> CallResult:
         audio, mime = TTS_CALL(p, key, config, text, body.voice_id, body.speed)

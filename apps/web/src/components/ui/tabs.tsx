@@ -2,7 +2,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** Segmented tabs (Fluent pivot style). Scrolls horizontally on small screens. */
+/** Segmented tabs (Fluent pivot style). Scrolls sideways on phones; on wider screens it wraps, so no tab is ever cut off. */
 export function Tabs<T extends string>({
   value,
   onChange,
@@ -15,8 +15,8 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <div role="tablist" aria-label={label} className="material inline-flex min-w-max gap-1 rounded-2xl p-1">
+    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
+      <div role="tablist" aria-label={label} className="material inline-flex min-w-max gap-1 rounded-2xl p-1 sm:min-w-0 sm:max-w-full sm:flex-wrap">
         {items.map(({ value: v, label: l, icon: Icon, count }) => (
           <button
             key={v}
@@ -24,7 +24,7 @@ export function Tabs<T extends string>({
             aria-selected={value === v}
             onClick={() => onChange(v)}
             className={cn(
-              "flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm transition-all",
+              "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm transition-all",
               value === v ? "bg-surface-solid font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
             )}
           >

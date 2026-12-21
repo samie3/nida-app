@@ -9,6 +9,7 @@ import { OutcomeBadge, usePoll } from "@/components/calls/shared";
 import type { Campaign, LeadRow } from "@/components/calls/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -61,6 +62,7 @@ export default function CampaignDetailPage() {
   usePoll(() => (reload(), leads.reload()), 8000, c?.status === "running");
   const { act, busy } = useCampaignActions(() => (reload(), leads.reload()));
   const Back = locale === "ar" ? ArrowRight : ArrowLeft;
+  const tpg = useTranslations("pager");
   const Prev = locale === "ar" ? ChevronRight : ChevronLeft;
   const Next = locale === "ar" ? ChevronLeft : ChevronRight;
 
@@ -93,7 +95,9 @@ export default function CampaignDetailPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{c.name}</h1>
-              <Badge tone={STATUS_TONE[c.status] ?? "neutral"}>{t(`status.${c.status}`)}</Badge>
+              <Badge tone={STATUS_TONE[c.status] ?? "neutral"} icon={statusIcon(c.status)}>
+                {t(`status.${c.status}`)}
+              </Badge>
             </div>
             <p className="mt-1 text-sm text-muted">
               {t(`purpose.${c.purpose}`)} · <DaysLabel days={c.days} /> · <span dir="ltr">{t("window", { start: c.window_start, end: c.window_end })}</span>
@@ -116,6 +120,7 @@ export default function CampaignDetailPage() {
               )}
               {canAdmin && c.status !== "running" && (
                 <ConfirmButton
+                  size="icon"
                   aria-label={tc("delete")}
                   onConfirm={async () => {
                     try {
@@ -204,7 +209,7 @@ export default function CampaignDetailPage() {
                           </span>
                         )}
                         <OutcomeBadge outcome={l.last_outcome} />
-                        <Badge tone={LEAD_TONE[l.status] ?? "neutral"}>
+                        <Badge tone={LEAD_TONE[l.status] ?? "neutral"} icon={statusIcon(l.status)}>
                           {l.status === "blocked" && l.block_reason && t.has(`blockedReasons.${l.block_reason}`)
                             ? t(`blockedReasons.${l.block_reason}`)
                             : t.has(l.status)
@@ -218,10 +223,10 @@ export default function CampaignDetailPage() {
               </ul>
               {pages > 1 && (
                 <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-                  <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="prev">
+                  <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={tpg("prev")} data-tip={tpg("prev")}>
                     <Prev />
                   </Button>
-                  <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="next">
+                  <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={tpg("next")} data-tip={tpg("next")}>
                     <Next />
                   </Button>
                 </div>

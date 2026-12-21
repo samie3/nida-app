@@ -3,6 +3,7 @@ import { CircleCheck, Clock, Moon, OctagonX, PhoneIncoming, PhoneOutgoing } from
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { cn } from "@/lib/utils";
 import type { CallStatus, OrgCallStatus } from "./types";
 
@@ -21,13 +22,13 @@ const STATUS_TONE: Record<CallStatus, Tone> = {
   canceled: "neutral",
 };
 
-export function CallStatusBadge({ status }: { status: CallStatus }) {
+export function CallStatusBadge({ status, compact }: { status: CallStatus; compact?: boolean }) {
   const t = useTranslations("calls.status");
   const live = status === "in_progress" || status === "ringing" || status === "dialing";
+  const label = t.has(status) ? t(status) : status;
   return (
-    <Badge tone={STATUS_TONE[status] ?? "neutral"}>
-      {live && <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden />}
-      {t.has(status) ? t(status) : status}
+    <Badge tone={STATUS_TONE[status] ?? "neutral"} icon={statusIcon(status)} compact={compact} className={live ? "animate-pulse" : undefined}>
+      {label}
     </Badge>
   );
 }
@@ -42,7 +43,7 @@ const OUTCOME_TONE: Record<string, Tone> = {
 };
 
 /** AI outcome ("interested"...) or, for leads, the last call result ("no_answer", "answered"...). */
-export function OutcomeBadge({ outcome }: { outcome: string | null }) {
+export function OutcomeBadge({ outcome, compact }: { outcome: string | null; compact?: boolean }) {
   const t = useTranslations("calls");
   if (!outcome) return null;
   const label = t.has(`outcome.${outcome}`)
@@ -52,7 +53,11 @@ export function OutcomeBadge({ outcome }: { outcome: string | null }) {
       : outcome === "answered"
         ? t("todayAnswered")
         : outcome;
-  return <Badge tone={OUTCOME_TONE[outcome] ?? (outcome === "failed" ? "danger" : "neutral")}>{label}</Badge>;
+  return (
+    <Badge tone={OUTCOME_TONE[outcome] ?? (outcome === "failed" ? "danger" : "neutral")} icon={statusIcon(outcome)} compact={compact}>
+      {label}
+    </Badge>
+  );
 }
 
 export function DirectionIcon({ direction, className }: { direction: "in" | "out"; className?: string }) {

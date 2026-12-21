@@ -77,3 +77,13 @@ export function smtpConfig(f: SmtpForm): Record<string, string> {
     from_name: f.fromName.trim(),
   };
 }
+
+/**
+ * The TLS handshake failed: the other security mode to try. Standard ports follow the mode
+ * (465 SSL, 587 STARTTLS); a custom port such as 2525 stays as typed.
+ */
+export function switchedSecurity(config: { port?: string; security?: string }): { security: "ssl" | "starttls"; port: string } {
+  const security = config.security === "ssl" ? "starttls" : "ssl";
+  const std = !config.port || config.port === "465" || config.port === "587";
+  return { security, port: std ? (security === "ssl" ? "465" : "587") : (config.port ?? "") };
+}

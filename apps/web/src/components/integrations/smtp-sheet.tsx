@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, ExternalLink, KeyRound, Send, Server } from "lucide-react";
+import { AlertTriangle, ExternalLink, KeyRound, Send, Server, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { GoogleMark } from "@/components/google/google-tab";
@@ -18,6 +18,7 @@ import {
   guessPreset,
   presetById,
   smtpConfig,
+  switchedSecurity,
   type SmtpForm,
   type SmtpPresetId,
   type SmtpSecurity,
@@ -65,7 +66,7 @@ const MARK: Record<SmtpPresetId, (p: { className?: string }) => React.ReactNode>
 export type SmtpTestResult = { ok: boolean; code?: string; to: string };
 
 /** The fix for an SMTP error, as a link the person can press (falls back to a plain message). */
-export function SmtpErrorNote({ code, onFixServer }: { code: string; onFixServer?: () => void }) {
+export function SmtpErrorNote({ code, onFixServer, switchTo }: { code: string; onFixServer?: () => void; switchTo?: { mode: string; apply: () => void } }) {
   const t = useTranslations("integrations.smtp");
   const key = t.has(`err.${code}`) ? code : "smtp_error";
   const link = key === "smtp_app_password" ? APP_PASSWORD_URL : key === "smtp_microsoft_auth" ? MICROSOFT_SMTP_AUTH_URL : null;
@@ -80,10 +81,19 @@ export function SmtpErrorNote({ code, onFixServer }: { code: string; onFixServer
           {key === "smtp_app_password" ? t("createAppPassword") : t("howToFix")} <ExternalLink />
         </a>
       )}
-      {serverFix && (
-        <Button type="button" variant="secondary" size="sm" className="self-start" onClick={onFixServer}>
-          <Server /> {t("checkServer")}
-        </Button>
+      {(serverFix || (key === "smtp_tls" && switchTo)) && (
+        <div className="flex flex-wrap gap-2">
+          {key === "smtp_tls" && switchTo && (
+            <Button type="button" variant="secondary" size="sm" onClick={switchTo.apply}>
+              <ShieldCheck /> {t("switchTo", { mode: switchTo.mode })}
+            </Button>
+          )}
+          {serverFix && (
+            <Button type="button" variant="secondary" size="sm" onClick={onFixServer}>
+              <Server /> {t("checkServer")}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -121,6 +131,18 @@ export function SmtpSheet({ open, onClose, onSaved }: { open: boolean; onClose: 
     setResult(null);
   };
 
+  /** The TLS handshake failed: offer the other security mode, with its usual port. */
+  const switchSecurity = (form: SmtpForm) => {
+    const next = switchedSecurity(smtpConfig(form));
+    return {
+      mode: next.security === "ssl" ? "SSL" : "STARTTLS",
+      apply: () => {
+        setF((x) => ({ ...x, ...next }));
+        setResult(null);
+        if (advanced.current) advanced.current.open = true;
+      },
+    };
+  };
   const config = smtpConfig(f);
   const ready = config.host && config.username.includes("@") && password.trim().length > 0;
 
@@ -237,6 +259,7 @@ export function SmtpSheet({ open, onClose, onSaved }: { open: boolean; onClose: 
         {result && !result.ok && (
           <SmtpErrorNote
             code={result.code ?? "smtp_error"}
+            switchTo={switchSecurity(f)}
             onFixServer={() => {
               if (advanced.current) advanced.current.open = true;
               document.getElementById("smtp-host")?.focus();

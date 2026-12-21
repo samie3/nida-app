@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, ChevronRight, KanbanSquare, Plus, Search, ShieldCheck, Upload, Users, X } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, KanbanSquare, Plus, Search, ShieldCheck, Upload, Users, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -227,8 +227,16 @@ function LeadsInner() {
                         <div className="min-w-0">
                           <Link href={`/leads/${c.id}`} className="flex items-center gap-1.5 font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                             <span className="truncate">{c.full_name || t("noName")}</span>
-                            {c.has_consent && <ShieldCheck className="size-3.5 shrink-0 text-success" aria-label={t("withConsent")} />}
-                            {c.on_dnc && <Badge tone="danger">DNC</Badge>}
+                            {c.has_consent && (
+                              <span role="img" aria-label={t("withConsent")} data-tip={t("withConsent")} className="shrink-0 text-success">
+                                <ShieldCheck className="size-3.5" />
+                              </span>
+                            )}
+                            {c.on_dnc && (
+                              <Badge tone="danger" icon={Ban} compact>
+                                {t("onDnc")}
+                              </Badge>
+                            )}
                           </Link>
                           <p className="truncate text-xs text-subtle" dir="ltr">
                             {c.email || c.company_name || ""}
@@ -267,7 +275,12 @@ function LeadsInner() {
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate font-medium">
                         {c.full_name || t("noName")}
-                        {c.has_consent && <ShieldCheck className="size-3.5 text-success" />}
+                        {c.has_consent && <ShieldCheck className="size-3.5 shrink-0 text-success" aria-label={t("withConsent")} />}
+                        {c.on_dnc && (
+                          <Badge tone="danger" icon={Ban} compact>
+                            {t("onDnc")}
+                          </Badge>
+                        )}
                       </p>
                       <p className="truncate text-sm text-muted">
                         <Phone value={c.phone ?? c.email} />

@@ -1,5 +1,5 @@
 "use client";
-import { MessageSquareQuote, Package, Plus, Trash2, UsersRound } from "lucide-react";
+import { MessageSquareQuote, Package, PhoneForwarded, PhoneOff, Plus, Trash2, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Badge } from "@/components/ui/badge";
@@ -166,7 +166,7 @@ export function TeamTab() {
               {m.title || "—"} · <Phone value={m.phone} />
             </p>
           </div>
-          <Badge tone={m.accepts_transfers ? "success" : "neutral"}>{m.accepts_transfers ? t("takesTransfers") : t("noTransfers")}</Badge>
+          <Badge tone={m.accepts_transfers ? "success" : "neutral"} icon={m.accepts_transfers ? PhoneForwarded : PhoneOff}>{m.accepts_transfers ? t("takesTransfers") : t("noTransfers")}</Badge>
         </div>
       )}
       renderForm={(m, set) => (

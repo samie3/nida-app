@@ -1,5 +1,5 @@
 "use client";
-import { CalendarClock, ChevronLeft, ChevronRight, Headphones, History, Megaphone, PhoneCall, PhoneOff, Radio, Search, Smartphone } from "lucide-react";
+import { CalendarClock, CalendarX2, ChevronLeft, ChevronRight, Headphones, History, Megaphone, PhoneCall, PhoneOff, Radio, Search, Smartphone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -115,13 +115,13 @@ function LiveTab() {
                     <CallStatusBadge status={c.status} />
                     <span className="w-14 text-end text-sm tabular text-muted">{dur((now - new Date(since).getTime()) / 1000)}</span>
                     {canEdit && c.status === "in_progress" && (
-                      <Button size="sm" variant="secondary" onClick={() => setWatching(c)} aria-label={t("listenLive")}>
-                        <Headphones /> <span className="hidden sm:inline">{t("listenLive")}</span>
+                      <Button size="icon" variant="secondary" onClick={() => setWatching(c)} aria-label={t("listenLive")}>
+                        <Headphones />
                       </Button>
                     )}
                     {canEdit && (
                       <ConfirmButton
-                        size="sm"
+                        size="icon"
                         variant="danger-soft"
                         aria-label={t("hangup")}
                         onConfirm={async () => {
@@ -134,7 +134,7 @@ function LiveTab() {
                           }
                         }}
                       >
-                        <PhoneOff /> <span className="hidden sm:inline">{t("hangup")}</span>
+                        <PhoneOff />
                       </ConfirmButton>
                     )}
                   </div>
@@ -165,6 +165,7 @@ function HistoryTab() {
   const { data, loading } = useApi<CallPage>(`/calls?${params}`);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const filtered = Boolean(direction || outcome);
+  const tpg = useTranslations("pager");
   const Prev = locale === "ar" ? ChevronRight : ChevronLeft;
   const Next = locale === "ar" ? ChevronLeft : ChevronRight;
 
@@ -252,7 +253,10 @@ function HistoryTab() {
                     <Who c={c} />
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <CallStatusBadge status={c.status} />
+                    <div className="flex items-center gap-1">
+                      <OutcomeBadge outcome={c.outcome} compact />
+                      <CallStatusBadge status={c.status} />
+                    </div>
                     <span className="text-xs text-subtle">{f.ago(c.created_at)}</span>
                   </div>
                 </Link>
@@ -263,10 +267,10 @@ function HistoryTab() {
             <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm">
               <span className="text-muted">{t("pageOf", { page: f.number(page), pages: f.number(pages) })}</span>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="prev">
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={tpg("prev")} data-tip={tpg("prev")}>
                   <Prev />
                 </Button>
-                <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="next">
+                <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={tpg("next")} data-tip={tpg("next")}>
                   <Next />
                 </Button>
               </div>
@@ -320,7 +324,7 @@ function CallbacksTab() {
                 </div>
                 {canEdit && (
                   <ConfirmButton
-                    size="sm"
+                    size="icon"
                     aria-label={t("removeCallback")}
                     onConfirm={async () => {
                       try {
@@ -332,7 +336,7 @@ function CallbacksTab() {
                       }
                     }}
                   >
-                    {t("removeCallback")}
+                    <CalendarX2 />
                   </ConfirmButton>
                 )}
               </div>

@@ -1,5 +1,5 @@
 "use client";
-import { CalendarDays, ExternalLink, RefreshCw } from "lucide-react";
+import { CalendarDays, ExternalLink, Link2, Link2Off, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
@@ -69,7 +69,7 @@ export function CalendarCard({ status, onSaved }: { status: GoogleStatus; onSave
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={linked ? "success" : "warning"}>{linked ? t("linked") : t("notLinked")}</Badge>
+          <Badge tone={linked ? "success" : "warning"} icon={linked ? Link2 : Link2Off}>{linked ? t("linked") : t("notLinked")}</Badge>
           <span className={cn("text-xs", status.calendar.last_sync_error ? "text-danger" : "text-subtle")}>
             {status.calendar.last_sync_at ? t("lastSync", { when: f.ago(status.calendar.last_sync_at) }) : t("never")}
           </span>

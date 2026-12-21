@@ -43,6 +43,7 @@ import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { useHashFocus } from "@/components/ui/fix-hint";
 
 type Provider = { provider: string; name: string; capabilities: string[]; docs_url: string; test_supported: boolean; config_fields: string[]; optional_fields?: string[]; stub: boolean; keys: number; health: Health };
 type Key = { id: string; provider: string; label: string; key_hint: string; priority: number; enabled: boolean; config: Record<string, string>; cooldown_until: string | null; success_count: number; failure_count: number; last_error: string | null; last_used_at: string | null; health: Health };
@@ -50,6 +51,15 @@ type Order = Record<string, { provider: string; enabled: boolean }[]>;
 type Usage = { days: number; items: { provider: string; calls: number; failures: number; cost_usd: number; avg_latency_ms: number }[]; total_calls: number; total_cost_usd: number };
 
 const CAPS = ["realtime", "llm", "stt", "tts", "embedding"] as const;
+
+/** Optional fields that pick a model ("tts_model") get the model wording; others (WhatsApp, email) do not. */
+const onlyModels = (fields: string[] = []) => fields.every((f) => f.endsWith("model"));
+
+/** Provider names are brand names; the few that are plain words read in the user's language. */
+function useProviderName() {
+  const t = useTranslations("integrations.providerName");
+  return (p: { provider: string; name: string } | undefined, fallback = "") => (p ? (t.has(p.provider) ? t(p.provider) : p.name) : fallback);
+}
 
 function ProvidersTab() {
   const t = useTranslations("integrations");
@@ -65,6 +75,8 @@ function ProvidersTab() {
   const [busy, setBusy] = React.useState<string | null>(null);
   const [smtpOpen, setSmtpOpen] = React.useState(false);
   const [smtpErr, setSmtpErr] = React.useState<Record<string, string>>({});
+  const nameOf = useProviderName();
+  useHashFocus(!!providers.data && !!keys.data);
   const reload = () => {
     providers.reload();
     keys.reload();
@@ -135,14 +147,14 @@ function ProvidersTab() {
         {sorted.map((p) => {
           const pKeys = (keys.data ?? []).filter((k) => k.provider === p.provider);
           return (
-            <Card key={p.provider} className="flex flex-col animate-fade-in">
+            <Card key={p.provider} id={`p-${p.provider}`} className="flex scroll-mt-24 flex-col animate-fade-in">
               <div className="flex items-start gap-3 p-5 pb-3">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-base font-semibold text-accent">
                   {p.name.slice(0, 1)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <p className="truncate font-semibold">{p.name}</p>
+                    <p className="truncate font-semibold">{nameOf(p)}</p>
                     {p.stub && <Badge tone="warning">{t("stub")}</Badge>}
                   </div>
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -174,27 +186,27 @@ function ProvidersTab() {
                         {canAdmin && (
                           <div className="flex items-center gap-1">
                             {p.provider === "smtp" && (
-                              <Button size="sm" variant="ghost" onClick={() => sendTestEmail(k)} loading={busy === k.id} aria-label={t("smtp.sendTest")} title={t("smtp.sendTest")}>
+                              <Button size="icon" variant="ghost" className="size-8" onClick={() => sendTestEmail(k)} loading={busy === k.id} aria-label={t("smtp.sendTest")} title={t("smtp.sendTest")}>
                                 {busy !== k.id && <Send />}
                               </Button>
                             )}
                             {p.test_supported && p.provider !== "smtp" && (
-                              <Button size="sm" variant="ghost" onClick={() => test(k)} loading={busy === k.id} aria-label={t("test")} title={t("test")}>
+                              <Button size="icon" variant="ghost" className="size-8" onClick={() => test(k)} loading={busy === k.id} aria-label={t("test")} title={t("test")}>
                                 {busy !== k.id && <Zap />}
                               </Button>
                             )}
                             {k.health === "yellow" && (
-                              <Button size="sm" variant="ghost" aria-label={t("reset")} title={t("reset")} onClick={() => act(k.id, () => api(`/integrations/keys/${k.id}/reset`, { method: "POST" }))}>
+                              <Button size="icon" variant="ghost" className="size-8" aria-label={t("reset")} title={t("reset")} onClick={() => act(k.id, () => api(`/integrations/keys/${k.id}/reset`, { method: "POST" }))}>
                                 <RotateCcw />
                               </Button>
                             )}
                             {(p.optional_fields?.length || p.config_fields.length) > 0 && (
-                              <Button size="sm" variant="ghost" aria-label={t("keySettings")} title={t("keySettings")} onClick={() => setEditing({ key: k, provider: p })}>
+                              <Button size="icon" variant="ghost" className="size-8" aria-label={t("keySettings")} title={t("keySettings")} onClick={() => setEditing({ key: k, provider: p })}>
                                 <SlidersHorizontal />
                               </Button>
                             )}
                             <Switch checked={k.enabled} label={t("enabled")} onChange={(v) => act(k.id, () => api(`/integrations/keys/${k.id}`, { method: "PATCH", body: { enabled: v } }), v ? t("keyOn") : t("keyOff"))} />
-                            <ConfirmButton size="sm" aria-label={tc("delete")} onConfirm={() => act(k.id, () => api(`/integrations/keys/${k.id}`, { method: "DELETE" }), tc("deleted"))}>
+                            <ConfirmButton size="icon" className="size-8" aria-label={tc("delete")} onConfirm={() => act(k.id, () => api(`/integrations/keys/${k.id}`, { method: "DELETE" }), tc("deleted"))}>
                               <Trash2 />
                             </ConfirmButton>
                           </div>
@@ -228,7 +240,7 @@ function ProvidersTab() {
       <Sheet
         open={!!adding}
         onClose={() => setAdding(null)}
-        title={adding ? t("addKeyFor", { name: adding.name }) : ""}
+        title={adding ? t("addKeyFor", { name: nameOf(adding) }) : ""}
         description={t("addKeyHint")}
         closeLabel={tc("close")}
       >
@@ -247,7 +259,11 @@ function ProvidersTab() {
             <Field label={t("keyLabel")} htmlFor="k-label" hint={t("keyLabelHint")}>
               <Input id="k-label" name="label" maxLength={120} placeholder={t("keyLabelPlaceholder")} />
             </Field>
-            <Field label={t("apiKey")} htmlFor="k-key" hint={t("apiKeyHint")}>
+            <Field
+              label={t.has(`keyName.${adding.provider}`) ? t(`keyName.${adding.provider}`) : t("apiKey")}
+              htmlFor="k-key"
+              hint={t.has(`keyHint.${adding.provider}`) ? t(`keyHint.${adding.provider}`) : t("apiKeyHint")}
+            >
               <Input id="k-key" name="key" type="password" required minLength={8} autoComplete="off" dir="ltr" spellCheck={false} />
             </Field>
             {adding.config_fields.map((cf) => (
@@ -257,12 +273,12 @@ function ProvidersTab() {
             ))}
             {!!adding.optional_fields?.length && (
               <details className="group rounded-2xl bg-surface-muted/70 p-4">
-                <summary className="cursor-pointer select-none text-sm font-medium">{t("advanced")}</summary>
-                <p className="mt-1 text-xs text-subtle">{t("advancedHint")}</p>
+                <summary className="cursor-pointer select-none text-sm font-medium">{onlyModels(adding.optional_fields) ? t("advanced") : t("advancedOptional")}</summary>
+                <p className="mt-1 text-xs text-subtle">{onlyModels(adding.optional_fields) ? t("advancedHint") : t("advancedOptionalHint")}</p>
                 <div className="mt-3 flex flex-col gap-3">
                   {adding.optional_fields.map((cf) => (
                     <Field key={cf} label={t(`config.${cf}`)} htmlFor={`k-${cf}`} hint={t(`configHint.${cf}`)}>
-                      <Input id={`k-${cf}`} name={cf} dir="ltr" maxLength={120} placeholder={t("providerDefault")} />
+                      <Input id={`k-${cf}`} name={cf} dir="ltr" maxLength={120} placeholder={cf.endsWith("model") ? t("providerDefault") : undefined} />
                     </Field>
                   ))}
                 </div>
@@ -276,7 +292,8 @@ function ProvidersTab() {
         )}
       </Sheet>
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? t("keySettingsFor", { name: editing.key.label }) : ""} description={t("advancedHint")} closeLabel={tc("close")}>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? t("keySettingsFor", { name: editing.key.label }) : ""}
+        description={editing && onlyModels(editing.provider.optional_fields) ? t("advancedHint") : t("advancedOptionalHint")} closeLabel={tc("close")}>
         {editing && (
           <form
             className="flex flex-col gap-4"
@@ -291,7 +308,15 @@ function ProvidersTab() {
           >
             {[...editing.provider.config_fields, ...(editing.provider.optional_fields ?? [])].map((cf) => (
               <Field key={cf} label={t(`config.${cf}`)} htmlFor={`e-${cf}`} hint={t(`configHint.${cf}`)}>
-                <Input id={`e-${cf}`} name={cf} dir="ltr" maxLength={120} defaultValue={editing.key.config?.[cf] ?? ""} required={editing.provider.config_fields.includes(cf)} placeholder={t("providerDefault")} />
+                {editing.provider.provider === "smtp" && cf === "security" ? (
+                  <Select id={`e-${cf}`} name={cf} defaultValue={editing.key.config?.[cf] ?? ""}>
+                    <option value="">{t("smtp.securityAuto")}</option>
+                    <option value="ssl">SSL</option>
+                    <option value="starttls">STARTTLS</option>
+                  </Select>
+                ) : (
+                  <Input id={`e-${cf}`} name={cf} dir="ltr" maxLength={120} defaultValue={editing.key.config?.[cf] ?? ""} required={editing.provider.config_fields.includes(cf)} placeholder={cf.endsWith("model") ? t("providerDefault") : undefined} />
+                )}
               </Field>
             ))}
             <Button type="submit" loading={busy === editing.key.id}>
@@ -314,6 +339,7 @@ function OrderTab() {
   const { data, setData } = useApi<Order>("/integrations/order");
   const providers = useApi<Provider[]>("/integrations/providers").data ?? [];
   const names = Object.fromEntries(providers.map((p) => [p.provider, p]));
+  const nameOf = useProviderName();
   const [saving, setSaving] = React.useState<string | null>(null);
   if (!data) return <Skeleton className="h-96 rounded-[var(--radius-card)]" />;
 
@@ -352,7 +378,7 @@ function OrderTab() {
               {data[cap].map((item, i) => (
                 <li key={item.provider} className="flex items-center gap-3 rounded-xl bg-surface-muted px-3 py-2 transition-all">
                   <span className="w-5 text-center text-xs text-subtle tabular">{item.enabled ? f.number(i + 1) : "–"}</span>
-                  <span className={item.enabled ? "flex-1 text-sm font-medium" : "flex-1 text-sm text-subtle line-through"}>{names[item.provider]?.name ?? item.provider}</span>
+                  <span className={item.enabled ? "flex-1 text-sm font-medium" : "flex-1 text-sm text-subtle line-through"}>{nameOf(names[item.provider], item.provider)}</span>
                   {names[item.provider] && names[item.provider].keys === 0 && item.enabled && <Badge tone="warning">{t("noKeyShort")}</Badge>}
                   {canAdmin && (
                     <>
@@ -385,6 +411,8 @@ function UsageTab() {
   const f = useFormat();
   const [days, setDays] = React.useState("30");
   const { data, loading } = useApi<Usage>(`/integrations/usage?days=${days}`);
+  const providers = useApi<Provider[]>("/integrations/providers").data ?? [];
+  const nameOf = useProviderName();
   const usd = (n: number) => new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 4 }).format(n);
   return (
     <div className="flex flex-col gap-4">
@@ -433,7 +461,7 @@ function UsageTab() {
             <tbody className="divide-y divide-[var(--border)]">
               {data.items.map((u) => (
                 <tr key={u.provider}>
-                  <td className="px-5 py-3 font-medium">{u.provider}</td>
+                  <td className="px-5 py-3 font-medium">{nameOf(providers.find((x) => x.provider === u.provider), u.provider)}</td>
                   <td className="px-3 py-3 text-end tabular">{f.number(u.calls)}</td>
                   <td className="px-3 py-3 text-end tabular">
                     {u.failures > 0 ? (

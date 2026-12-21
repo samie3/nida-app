@@ -28,6 +28,8 @@ export function useFormat() {
     const rel = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
     return {
       number: (n: number) => num.format(n),
+      /** "a, b, c" in English, "a، b، c" in Arabic. */
+      list: (items: string[]) => items.join(locale === "ar" ? "، " : ", "),
       percent: (ratio: number) => pct.format(ratio),
       sar: (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "—" : sar.format(Number(v))),
       date: (iso: string) => date.format(new Date(iso)),

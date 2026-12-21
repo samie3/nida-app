@@ -77,6 +77,38 @@ def test_send_sms_reply_and_inbox(at):
     assert any(e["kind"] == "message" for e in detail.get("events", detail.get("timeline", [])))
 
 
+def test_assign_a_conversation_and_filter_by_assignee(at):
+    org_id, _ = make_org("Clinic", "o@assign.sa")
+    agent_id = add_user(org_id, "agent@assign.sa", Role.agent)
+    make_org("Other", "o@other-assign.sa")
+    cid = _contact(org_id)
+    _inbound_whatsapp(org_id)
+    owner, agent = login("o@assign.sa"), login("agent@assign.sa")
+    assert owner.get("/inbox/conversations?assignee=none").json()["total"] == 1
+    r = owner.post(f"/inbox/conversations/{cid}/assign", json={"user_id": str(agent_id)})
+    assert r.status_code == 200 and r.json()["owner_user_id"] == str(agent_id)
+    assert owner.get("/inbox/conversations?assignee=none").json()["total"] == 0
+    assert owner.get("/inbox/conversations?assignee=me").json()["total"] == 0
+    mine = agent.get("/inbox/conversations?assignee=me").json()
+    assert mine["total"] == 1 and mine["items"][0]["owner_user_id"] == str(agent_id)
+    assert agent.get(f"/inbox/conversations/{cid}").json()["contact"]["owner_user_id"] == str(agent_id)
+    assert owner.get(f"/inbox/conversations?assignee={agent_id}").json()["total"] == 1
+    # Someone from another company can't be assigned; nobody can be (unassign).
+    with scoped(org_id) as db:
+        from app.models import User
+
+        other = db.execute(select(User.id).where(User.email == "o@other-assign.sa")).scalar_one_or_none()
+    stranger = other or uuid.uuid4()
+    assert (
+        owner.post(f"/inbox/conversations/{cid}/assign", json={"user_id": str(stranger)}).status_code == 422
+    )
+    assert (
+        owner.post(f"/inbox/conversations/{cid}/assign", json={"user_id": None}).json()["owner_user_id"]
+        is None
+    )
+    assert owner.get("/inbox/conversations?assignee=bogus").status_code == 422
+
+
 def test_promo_needs_consent_per_channel(at):
     org_id, _ = make_org("Shop", "o@shop.sa")
     cid = _contact(org_id)

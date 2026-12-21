@@ -8,6 +8,7 @@ import type { Deal, DealList } from "@/components/crm/types";
 import { type Stage, stageTone, stageLabel } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -203,7 +204,7 @@ export default function DealsPage() {
               {(d.contact_name || d.company_name) && <span className="truncate text-xs text-muted">{[d.contact_name, d.company_name].filter(Boolean).join(" · ")}</span>}
               <span className="flex items-center justify-between">
                 <span className="text-sm font-semibold tabular">{f.sar(d.value_sar)}</span>
-                <Badge tone={STATUS_TONE[d.status]}>{t(`statuses.${d.status}`)}</Badge>
+                <Badge tone={STATUS_TONE[d.status]} icon={statusIcon(d.status)}>{t(`statuses.${d.status}`)}</Badge>
               </span>
             </button>
           )}
@@ -237,7 +238,7 @@ export default function DealsPage() {
                   </td>
                   <td className="px-3 py-3 text-muted">{d.stage_id ? (stageLabel(stageById[d.stage_id], locale) || "—") : "—"}</td>
                   <td className="px-3 py-3">
-                    <Badge tone={STATUS_TONE[d.status]}>{t(`statuses.${d.status}`)}</Badge>
+                    <Badge tone={STATUS_TONE[d.status]} icon={statusIcon(d.status)}>{t(`statuses.${d.status}`)}</Badge>
                   </td>
                   <td className="px-3 py-3 text-end font-medium tabular">{f.sar(d.value_sar)}</td>
                   <td className="px-5 py-3 text-end text-muted">{f.ago(d.updated_at)}</td>
@@ -255,7 +256,7 @@ export default function DealsPage() {
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-sm font-semibold tabular">{f.sar(d.value_sar)}</span>
-                    <Badge tone={STATUS_TONE[d.status]}>{t(`statuses.${d.status}`)}</Badge>
+                    <Badge tone={STATUS_TONE[d.status]} icon={statusIcon(d.status)}>{t(`statuses.${d.status}`)}</Badge>
                   </div>
                 </button>
               </li>

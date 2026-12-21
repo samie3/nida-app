@@ -161,7 +161,7 @@ export default function NewCampaignPage() {
     }
   }
 
-  const daysText = form.days.length === 7 ? tp("everyDay") : form.days.map((d) => td(String(d))).join("، ");
+  const daysText = form.days.length === 7 ? tp("everyDay") : f.list(form.days.map((d) => td(String(d))));
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col">

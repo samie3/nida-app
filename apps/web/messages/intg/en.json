@@ -44,7 +44,8 @@
         "smtp_error": "The email test failed. Check the details and try again.",
         "smtp_host_missing": "Enter the mail server name.",
         "smtp_password_missing": "Enter the password."
-      }
+      },
+      "switchTo": "Try {mode}"
     },
     "config": {
       "phone_number_id": "Phone number ID",
@@ -65,6 +66,18 @@
       "username": "Leave empty to use the send-from address",
       "from_name": "What recipients see",
       "security": "ssl, starttls or leave empty for automatic"
+    },
+    "providerName": {
+      "smtp": "Email (SMTP)",
+      "whatsapp_cloud": "WhatsApp Cloud API"
+    },
+    "advancedOptional": "Advanced (optional)",
+    "advancedOptionalHint": "Fill these only if your provider asks for them.",
+    "keyName": {
+      "whatsapp_cloud": "Access token"
+    },
+    "keyHint": {
+      "whatsapp_cloud": "The permanent token from Meta Business Settings → System users."
     }
   },
   "importReport": {

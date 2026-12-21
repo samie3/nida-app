@@ -9,6 +9,7 @@ import type { CompanyDetail, Deal } from "@/components/crm/types";
 import type { Stage } from "@/components/leads/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
@@ -159,7 +160,7 @@ export default function CompanyPage() {
                           <p className="truncate text-xs text-muted">{d.contact_name ?? "—"}</p>
                         </div>
                         <span className="text-sm font-semibold tabular">{f.sar(d.value_sar)}</span>
-                        <Badge tone={STATUS_TONE[d.status]}>{td(`statuses.${d.status}`)}</Badge>
+                        <Badge tone={STATUS_TONE[d.status]} icon={statusIcon(d.status)}>{td(`statuses.${d.status}`)}</Badge>
                       </button>
                     </li>
                   ))}

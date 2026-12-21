@@ -1,29 +1,5 @@
 "use client";
-import {
-  Antenna,
-  Check,
-  CheckCircle2,
-  CircleDot,
-  Copy,
-  Cpu,
-  Download,
-  Loader2,
-  Monitor,
-  Plug,
-  PhoneCall,
-  Plus,
-  RefreshCw,
-  RotateCcw,
-  Router,
-  ScanSearch,
-  Server,
-  Signal,
-  Terminal,
-  Unlink,
-  Volume2,
-  Wifi,
-  XCircle,
-} from "lucide-react";
+import { Antenna, Check, CheckCircle2, CircleCheck, CircleDot, Copy, Cpu, Download, Loader2, Monitor, PhoneCall, Plug, Plus, RefreshCw, RotateCcw, Router, ScanSearch, Server, Signal, Terminal, TriangleAlert, Unlink, Volume2, Wifi, WifiOff, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { usePoll } from "@/components/calls/shared";
@@ -112,8 +88,8 @@ function CopyField({ value, label }: { value: string; label: string }) {
   const t = useTranslations("simbox");
   const [copied, setCopied] = React.useState(false);
   return (
-    <div className="flex items-stretch gap-2">
-      <code dir="ltr" aria-label={label} className="flex-1 select-all overflow-x-auto whitespace-nowrap rounded-xl bg-surface-muted px-3 py-2.5 text-start font-mono text-xs">
+    <div className="flex items-start gap-2">
+      <code dir="ltr" aria-label={label} className="min-w-0 flex-1 select-all break-all rounded-xl bg-surface-muted px-3 py-2.5 text-start font-mono text-xs">
         {value}
       </code>
       <Button
@@ -303,7 +279,7 @@ export function BoxCard({
             )}
           </p>
         </div>
-        {box.ready ? <Badge tone="success">{t("ready")}</Badge> : box.last_report_at ? <Badge tone={box.online ? "warning" : "danger"}>{box.online ? t("notReady") : t("offline")}</Badge> : null}
+        {box.ready ? <Badge tone="success" icon={CircleCheck}>{t("ready")}</Badge> : box.last_report_at ? <Badge tone={box.online ? "warning" : "danger"} icon={box.online ? TriangleAlert : WifiOff}>{box.online ? t("notReady") : t("offline")}</Badge> : null}
       </div>
 
       <ul className="-mx-2 flex flex-col">

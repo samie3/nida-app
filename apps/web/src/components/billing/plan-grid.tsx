@@ -84,8 +84,8 @@ export function PlanGrid({
             {action(p)}
             <ul className="flex flex-col gap-2.5 text-sm">
               <Li>{p.minutes === null ? t("unlimitedMinutes") : t("minutes", { n: n(p.minutes) })}</Li>
-              <Li>{p.lines === null ? t("unlimitedLines") : p.lines === 1 ? t("oneLine") : t("lines", { n: n(p.lines) })}</Li>
-              <Li>{p.seats === null ? t("unlimitedSeats") : t("seats", { n: n(p.seats) })}</Li>
+              <Li>{p.lines === null ? t("unlimitedLines") : p.lines === 1 ? t("oneLine") : t("lines", { count: p.lines, n: n(p.lines) })}</Li>
+              <Li>{p.seats === null ? t("unlimitedSeats") : t("seats", { count: p.seats, n: n(p.seats) })}</Li>
               {p.features.map((f) => (t.has(`feature.${f}`) ? <Li key={f}>{t(`feature.${f}`)}</Li> : null))}
             </ul>
           </div>

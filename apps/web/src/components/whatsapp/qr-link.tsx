@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone } from "@/lib/format";
-import { nextQrState, QR_POLL_MS, QR_GIVE_UP_MS, type QrState } from "@/lib/whatsapp-qr";
+import { nextQrState, QR_GIVE_UP_MS, QR_OFFLINE_RETRY_MS, QR_POLL_MS, type QrState } from "@/lib/whatsapp-qr";
 
 /** WhatsApp linked by QR, like WhatsApp Web: show a code, scan it from the phone, done. */
 export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLinked?: () => void }) {
@@ -20,6 +20,7 @@ export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLi
   const [failed, setFailed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [expired, setExpired] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
   const since = React.useRef<number>(0);
   const linkedCb = React.useRef(onLinked);
   React.useEffect(() => {
@@ -57,6 +58,20 @@ export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLi
     return () => window.clearInterval(id);
   }, [polling, load]);
 
+  // Bridge not answering: look again every few seconds, so the panel recovers by itself.
+  const offline = failed || st?.status === "unreachable";
+  React.useEffect(() => {
+    if (!offline) return;
+    const id = window.setInterval(() => void load(), QR_OFFLINE_RETRY_MS);
+    return () => window.clearInterval(id);
+  }, [offline, load]);
+
+  const retry = async () => {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  };
+
   const start = async () => {
     setBusy(true);
     setExpired(false);
@@ -88,7 +103,6 @@ export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLi
     );
   if (st?.status === "unavailable") return null;
 
-  const offline = failed || st?.status === "unreachable";
   return (
     <section aria-labelledby="wa-qr-title" className="flex flex-col gap-3 rounded-2xl border border-border p-4">
       <div className="flex items-center justify-between gap-3">
@@ -110,8 +124,8 @@ export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLi
               </span>
             ) : null}
           </span>
-          <Button size="sm" variant="secondary" onClick={() => void load()}>
-            <RefreshCw /> {t("retry")}
+          <Button type="button" size="sm" variant="secondary" onClick={() => void retry()} loading={retrying}>
+            {!retrying && <RefreshCw />} {t("retry")}
           </Button>
         </div>
       ) : st?.status === "connected" ? (
@@ -147,7 +161,7 @@ export function WhatsAppQrLink({ canAdmin, onLinked }: { canAdmin: boolean; onLi
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 flex-1 basis-48 text-sm text-muted">{expired ? t("expired") : t("body")}</p>
           {canAdmin ? (
-            <Button size="sm" onClick={start} loading={busy}>
+            <Button type="button" size="sm" onClick={start} loading={busy}>
               <QrCode /> {expired ? t("newCode") : t("start")}
             </Button>
           ) : (

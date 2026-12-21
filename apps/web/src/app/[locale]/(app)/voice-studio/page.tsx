@@ -1,5 +1,5 @@
 "use client";
-import { AudioLines, BookmarkPlus, Library, Mic2, Music, RefreshCw, Search, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
+import { AudioLines, BookmarkPlus, FileAudio, Library, Mic2, Music, RefreshCw, Search, ShieldCheck, Square, Trash2, UploadCloud } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -137,7 +137,7 @@ function BrowseTab() {
               const key = `${current.provider}:${v.id}`;
               return (
                 <li key={v.id} className="flex items-center gap-3 px-4 py-3 transition hover:bg-surface-muted/50 sm:px-5">
-                  {canEdit && current.can_preview && current.keys > 0 && (
+                  {canEdit && current.can_preview && (current.keys > 0 || current.offline_preview) && (
                     <PlayButton label={t("preview")} active={playing === key} loading={loading === key} onClick={() => preview(current.provider, v.id, sample)} />
                   )}
                   <div className="min-w-0 flex-1">
@@ -149,8 +149,8 @@ function BrowseTab() {
                     </p>
                   </div>
                   {canAdmin && (
-                    <Button size="sm" variant="ghost" onClick={() => save(v)}>
-                      <BookmarkPlus /> <span className="hidden sm:inline">{t("save")}</span>
+                    <Button size="icon" variant="ghost" onClick={() => save(v)} aria-label={t("save")}>
+                      <BookmarkPlus />
                     </Button>
                   )}
                 </li>
@@ -250,12 +250,17 @@ function LibraryTab() {
                     </p>
                   </div>
                   {v.has_sample && (
-                    <Button size="sm" variant="ghost" onClick={() => (playing === sampleKey ? stop() : playUrl(sampleKey, `/api/voice/voices/${v.id}/sample`))}>
-                      {t("originalSample")}
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label={t("originalSample")}
+                      onClick={() => (playing === sampleKey ? stop() : playUrl(sampleKey, `/api/voice/voices/${v.id}/sample`))}
+                    >
+                      {playing === sampleKey ? <Square /> : <FileAudio />}
                     </Button>
                   )}
                   {canAdmin && (
-                    <ConfirmButton size="sm" aria-label={tc("delete")} onConfirm={() => remove(v)}>
+                    <ConfirmButton size="icon" aria-label={tc("delete")} onConfirm={() => remove(v)}>
                       <Trash2 />
                     </ConfirmButton>
                   )}
@@ -419,7 +424,7 @@ function SoundsTab() {
                         <p className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</p>
                         <span className="text-xs text-subtle tabular">{f.number(Math.round(s.size_bytes / 1024))} KB</span>
                         {canAdmin && (
-                          <ConfirmButton size="sm" aria-label={tc("delete")} onConfirm={() => remove(s)}>
+                          <ConfirmButton size="icon" className="size-8" aria-label={tc("delete")} onConfirm={() => remove(s)}>
                             <Trash2 />
                           </ConfirmButton>
                         )}

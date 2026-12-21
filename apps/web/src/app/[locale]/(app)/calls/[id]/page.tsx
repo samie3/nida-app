@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FixHint } from "@/components/ui/fix-hint";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { Link } from "@/i18n/navigation";
@@ -209,9 +210,7 @@ export default function CallDetailPage() {
                   {c.summary}
                 </p>
               ) : (
-                <p className="text-sm text-muted">
-                  {c.ai_status === "pending" ? t("summaryPending") : c.ai_status === "failed" ? t("summaryFailed") : t("summaryNone")}
-                </p>
+                <SummaryState c={c} />
               )}
               {c.next_step && (
                 <div className="rounded-xl bg-surface-muted p-3">
@@ -258,4 +257,19 @@ export default function CallDetailPage() {
       </div>
     </div>
   );
+}
+
+/** Why there is no summary, with the fix when there is one (no AI key = add one). */
+function SummaryState({ c }: { c: CallDetail }) {
+  const t = useTranslations("calls");
+  if (c.ai_status === "pending") return <p className="text-sm text-muted">{t("summaryPending")}</p>;
+  if (!c.answered_at) return <p className="text-sm text-muted">{t("summaryNone")}</p>;
+  if (c.ai_error?.startsWith("llm:") && c.ai_error.includes("AllProvidersFailed"))
+    return (
+      <FixHint href="/integrations" action={t("summaryAddKey")} compact>
+        {t("summaryNoKeys")}
+      </FixHint>
+    );
+  if (c.ai_status === "failed") return <p className="text-sm text-muted">{t("summaryFailed")}</p>;
+  return <p className="text-sm text-muted">{t("summaryEmpty")}</p>;
 }

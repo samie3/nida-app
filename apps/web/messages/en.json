@@ -480,7 +480,7 @@
     "tagAll": "Tag every imported lead (optional)",
     "tagAllHint": "e.g. Riyadh expo 2026. Handy for filtering later.",
     "startOver": "Start over",
-    "importRows": "Import {n} rows",
+    "importRows": "{c, plural, =0 {Nothing new to import} one {Import {n} lead} other {Import {n} leads}}",
     "doneTitle": "Import done",
     "doneBody": "{created} new leads added and {updated} existing leads updated.",
     "stats": {
@@ -525,11 +525,11 @@
     "subtitle": "Your company, team logins, feature switches and compliance.",
     "tabs": {
       "company": "Company",
-      "users": "Team logins",
+      "users": "Team",
       "features": "Features",
       "compliance": "Compliance",
       "security": "Security",
-      "audit": "Activity log",
+      "audit": "Activity",
       "platform": "Platform",
       "calls": "Call rules"
     },
@@ -1066,10 +1066,10 @@
         "no_voice_provider": "No voice provider answered. Check your keys.",
         "mic_denied": "Microphone access was blocked. Allow it in the browser's address bar and try again.",
         "bad_ticket": "The test link expired. Start again.",
-        "origin_not_allowed": "Test calls aren't allowed from this address. Open Nida from its usual address and try again.",
-        "api_unreachable": "The calling service can't reach Nida right now. Restart Nida and try again.",
+        "origin_not_allowed": "Test calls aren't allowed from this address. Open the app from its usual address and try again.",
+        "api_unreachable": "The calling service can't reach the server right now. Restart the app and try again.",
         "voice_worker_not_configured": "Voice isn't enabled on this server yet.",
-        "voice_worker_unreachable": "The calling service isn't answering. Restart Nida and try again."
+        "voice_worker_unreachable": "The calling service isn't answering. Restart the app and try again."
       }
     }
   },
@@ -1248,8 +1248,11 @@
     "noRecording": "No recording for this call.",
     "summary": "Summary",
     "summaryPending": "The AI is writing the summary…",
+    "summaryNoKeys": "No summary: add an AI key, or check the ones you have.",
+    "summaryAddKey": "AI keys",
+    "summaryEmpty": "No summary for this call.",
     "summaryNone": "No summary (the call wasn't answered).",
-    "summaryFailed": "The summary couldn't be written. It will be retried.",
+    "summaryFailed": "The summary couldn't be written for this call.",
     "nextStep": "Next step",
     "transcript": "Transcript",
     "noTranscript": "No transcript yet.",
@@ -1279,6 +1282,8 @@
     "removeCallback": "Remove",
     "refreshing": "Updates every few seconds",
     "pageOf": "Page {page} of {pages}",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
     "stereoLegend": "Stereo recording",
     "earLeft": "Left: customer",
     "earRight": "Right: AI"

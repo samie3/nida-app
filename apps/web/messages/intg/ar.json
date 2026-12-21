@@ -44,7 +44,8 @@
         "smtp_error": "فشل اختبار البريد. راجع البيانات وحاول مرة أخرى.",
         "smtp_host_missing": "أدخل اسم خادم البريد.",
         "smtp_password_missing": "أدخل كلمة المرور."
-      }
+      },
+      "switchTo": "جرّب {mode}"
     },
     "config": {
       "phone_number_id": "معرّف رقم الهاتف",
@@ -65,6 +66,18 @@
       "username": "اتركه فارغًا لاستخدام عنوان الإرسال",
       "from_name": "ما يراه المستلم",
       "security": "ssl أو starttls أو اتركه فارغًا للتلقائي"
+    },
+    "providerName": {
+      "smtp": "البريد (SMTP)",
+      "whatsapp_cloud": "واتساب Cloud API"
+    },
+    "advancedOptional": "متقدم (اختياري)",
+    "advancedOptionalHint": "املأها فقط إذا طلبها المزوّد.",
+    "keyName": {
+      "whatsapp_cloud": "رمز الوصول (Access token)"
+    },
+    "keyHint": {
+      "whatsapp_cloud": "الرمز الدائم من إعدادات أعمال Meta ← مستخدمو النظام."
     }
   },
   "importReport": {

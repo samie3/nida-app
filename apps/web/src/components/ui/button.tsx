@@ -32,9 +32,15 @@ export interface ButtonProps
   loading?: boolean;
 }
 
-export function Button({ className, variant, size, loading, children, disabled, ...props }: ButtonProps) {
+export function Button({ className, variant, size, loading, children, disabled, title, ...props }: ButtonProps) {
+  // Icon-only buttons show their label as our own tooltip (see TooltipLayer) instead of the browser's title.
+  const own = (props as { "data-tip"?: string })["data-tip"];
+  const tip = own ?? (size === "icon" ? (title ?? props["aria-label"]) : undefined);
   return (
     <button
+      title={tip ? undefined : title}
+      aria-label={tip && !props["aria-label"] ? tip : undefined}
+      data-tip={tip}
       className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}

@@ -65,6 +65,8 @@ export type CatalogProvider = {
   can_clone: boolean;
   can_preview: boolean;
   preview: boolean;
+  /** VOICE_PROVIDERS=local: previews play an offline stand-in voice, no key needed. */
+  offline_preview?: boolean;
 };
 
 export type ProviderVoice = { id: string; name: string; language?: string; gender?: string };

@@ -21,12 +21,13 @@ from app.messaging.service import (
     sms_lines,
     whatsapp_window_open,
 )
-from app.models import ApiKey, Contact, Message, MessageTemplate
+from app.models import ApiKey, Contact, Message, MessageTemplate, User
 from app.services.phone import normalize_phone
 
 router = APIRouter(tags=["inbox"])
 
 CHANNEL_RE = "^(sms|whatsapp|email)$"
+ASSIGNEE_RE = "^(me|none|[0-9a-fA-F-]{36})$"
 
 
 class MessageOut(BaseModel):
@@ -52,7 +53,13 @@ class MessageOut(BaseModel):
 
 
 def _conversation_rows(
-    ctx: TenantContext, channel: str | None, q: str | None, unread: bool, limit: int, offset: int
+    ctx: TenantContext,
+    channel: str | None,
+    q: str | None,
+    unread: bool,
+    limit: int,
+    offset: int,
+    assignee: str | None = None,
 ):
     db = ctx.db
     last = (
@@ -69,6 +76,12 @@ def _conversation_rows(
         stmt = stmt.where(
             or_(Contact.full_name.ilike(like), Contact.phone.ilike(like), Contact.email.ilike(like))
         )
+    if assignee == "me":
+        stmt = stmt.where(Contact.owner_user_id == ctx.user.id)
+    elif assignee == "none":
+        stmt = stmt.where(Contact.owner_user_id.is_(None))
+    elif assignee:
+        stmt = stmt.where(Contact.owner_user_id == uuid.UUID(assignee))
     unread_q = (
         select(Message.contact_id, func.count().label("n"))
         .where(Message.direction == "in", Message.seen_at.is_(None))
@@ -89,10 +102,12 @@ def conversations(
     channel: str | None = Query(None, pattern=CHANNEL_RE),
     q: str | None = Query(None, max_length=100),
     unread: bool = False,
+    assignee: str | None = Query(None, pattern=ASSIGNEE_RE),
     limit: int = Query(30, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ) -> dict:
-    rows, total = _conversation_rows(ctx, channel, q, unread, limit, offset)
+    """`assignee`: me | none | a team member's id (who looks after the conversation = the contact's owner)."""
+    rows, total = _conversation_rows(ctx, channel, q, unread, limit, offset, assignee)
     ids = [c.id for c, _, _ in rows]
     lasts: dict[uuid.UUID, Message] = {}
     if ids:
@@ -117,6 +132,7 @@ def conversations(
                 "phone": c.phone,
                 "email": c.email,
                 "opted_out": c.opted_out_at is not None,
+                "owner_user_id": str(c.owner_user_id) if c.owner_user_id else None,
                 "last_at": last_at.isoformat() if last_at else None,
                 "unread": int(unread_n or 0),
                 "last": MessageOut.model_validate(m).model_dump(mode="json") if m else None,
@@ -154,6 +170,7 @@ def conversation(
             "phone": c.phone,
             "email": c.email,
             "opted_out": c.opted_out_at is not None,
+            "owner_user_id": str(c.owner_user_id) if c.owner_user_id else None,
         },
         "whatsapp_window_open": qr_linked(get_channel_settings(ctx.db))
         or whatsapp_window_open(ctx.db, c.id, now),
@@ -173,6 +190,24 @@ def mark_read(contact_id: uuid.UUID, ctx: TenantContext = CanEdit):
         m.seen_at = now
     ctx.db.commit()
     return Response(status_code=204)
+
+
+class AssignIn(BaseModel):
+    user_id: uuid.UUID | None = None
+
+
+@router.post("/inbox/conversations/{contact_id}/assign")
+def assign(contact_id: uuid.UUID, body: AssignIn, ctx: TenantContext = CanEdit) -> dict:
+    """Hand the conversation to a team member (or nobody). Stored as the contact's owner, like the CRM."""
+    c = _contact(ctx, contact_id)
+    if body.user_id is not None:
+        user = ctx.db.get(User, body.user_id)
+        if user is None or user.org_id != ctx.org_id or not user.is_active:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_user")
+    c.owner_user_id = body.user_id
+    audit(ctx.db, ctx, "conversation.assigned", "contact", c.id, user_id=str(body.user_id or ""))
+    ctx.db.commit()
+    return {"contact_id": str(c.id), "owner_user_id": str(body.user_id) if body.user_id else None}
 
 
 class SendIn(BaseModel):

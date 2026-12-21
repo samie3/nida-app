@@ -6,6 +6,7 @@ import { ChannelIcon } from "@/components/phase3/shared";
 import { CHANNELS, type CalendarSettings, type Channel, type Meeting, type Slot } from "@/components/phase3/types";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { statusIcon } from "@/components/ui/status-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -77,7 +78,7 @@ function MeetingCard({ m, onOpen }: { m: Meeting; onOpen: () => void }) {
         <p className="truncate font-medium">{m.contact_name || m.title}</p>
         <p className="truncate text-xs text-muted">{m.contact_name ? m.title : <Phone value={m.contact_phone} />}</p>
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <Badge tone={STATUS_TONE[m.status]}>{t(`status.${m.status}`)}</Badge>
+          <Badge tone={STATUS_TONE[m.status]} icon={statusIcon(m.status)}>{t(`status.${m.status}`)}</Badge>
           {m.booked_by === "ai" && (
             <Badge tone="accent" className="gap-1">
               <Bot className="size-3" /> {t("byAi")}
@@ -204,6 +205,17 @@ function BookSheet({ open, onClose, onBooked }: { open: boolean; onClose: () => 
   const [notes, setNotes] = React.useState("");
   const [confirm, setConfirm] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
+  // Open on the first day that still has a free time (late evening, Friday off, ...) instead of an empty today.
+  const [picked, setPicked] = React.useState(false);
+  const { data: soon } = useApi<{ slots: Slot[] }>(open && !picked ? `/calendar/slots?start=${ymd(new Date())}&days=14` : null);
+  React.useEffect(() => {
+    const first = soon?.slots[0]?.start;
+    if (first && !picked) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDay(ymd(new Date(first)));
+      setPicked(true);
+    }
+  }, [soon, picked]);
   const book = async () => {
     if (!slot) return;
     setBusy(true);
@@ -238,7 +250,7 @@ function BookSheet({ open, onClose, onBooked }: { open: boolean; onClose: () => 
         <Field label={t("contact")}>
           <ContactPicker value={contact} onChange={setContact} />
         </Field>
-        <SlotPicker idPrefix="bk" day={day} onDay={setDay} slot={slot} onSlot={setSlot} enabled={open} />
+        <SlotPicker idPrefix="bk" day={day} onDay={(d) => (setPicked(true), setDay(d))} slot={slot} onSlot={setSlot} enabled={open} />
         <Field label={t("notes")} htmlFor="bk-notes">
           <Textarea id="bk-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} dir="auto" />
         </Field>
@@ -327,7 +339,7 @@ function MeetingSheet({ m, onClose, onChanged }: { m: Meeting | null; onClose: (
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge tone={STATUS_TONE[m.status]}>{t(`status.${m.status}`)}</Badge>
+          <Badge tone={STATUS_TONE[m.status]} icon={statusIcon(m.status)}>{t(`status.${m.status}`)}</Badge>
           <Badge>{m.booked_by === "ai" ? t("byAi") : m.booked_by === "google" ? t("byGoogle") : t("byTeam")}</Badge>
           {m.confirmation?.channel ? (
             <Badge tone="success" className="gap-1">

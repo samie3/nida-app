@@ -225,3 +225,23 @@ def test_campaign_agent_must_belong_to_the_company_and_is_cleared_on_delete():
     assert a.patch(f"/campaigns/{camp['id']}", json={"agent_id": theirs}).status_code == 422
     assert a.delete(f"/agents/{mine}").status_code == 204
     assert a.get(f"/campaigns/{camp['id']}").json()["agent_id"] is None
+
+
+def test_owner_test_call_does_not_announce_a_made_up_reason(client, at):
+    """The hardware test call has no campaign: the agent must not say 'I'm calling about test'."""
+    from app.calls.dispatch import set_dispatcher
+
+    at(OPEN)
+    org_id, _ = make_org("Org", "owner@tc.com")
+    line = add_line(org_id)
+    owner = login("owner@tc.com")
+    d = FakeDispatcher()
+    set_dispatcher(d)
+    try:
+        r = owner.post("/calls/test", json={"line_id": str(line), "to": "0551234567"})
+    finally:
+        set_dispatcher(None)
+    assert r.status_code == 201, r.text
+    with scoped(org_id) as db:
+        call = db.execute(select(Call)).scalar_one()
+        assert call.flags["call_reason"] == ""

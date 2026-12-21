@@ -351,9 +351,9 @@ export default function ImportPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-success">
                 <CheckCircle2 className="size-3.5" /> {t("willImport", { n: f.number(check.created + check.updated) })}
               </span>
-              {!!check.fixed && <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{t("willFix", { n: f.number(check.fixed) })}</span>}
-              {!!check.duplicates && <span className="rounded-full bg-surface-muted px-3 py-1 text-muted">{t("willSkip", { n: f.number(check.duplicates) })}</span>}
-              {!!check.invalid && <span className="rounded-full bg-danger-soft px-3 py-1 text-danger">{t("willReject", { n: f.number(check.invalid) })}</span>}
+              {!!check.fixed && <span className="rounded-full bg-accent-soft px-3 py-1 text-accent">{t("willFix", { c: check.fixed, n: f.number(check.fixed) })}</span>}
+              {!!check.duplicates && <span className="rounded-full bg-surface-muted px-3 py-1 text-muted">{t("willSkip", { c: check.duplicates, n: f.number(check.duplicates) })}</span>}
+              {!!check.invalid && <span className="rounded-full bg-danger-soft px-3 py-1 text-danger">{t("willReject", { c: check.invalid, n: f.number(check.invalid) })}</span>}
             </div>
           )}
 
@@ -370,12 +370,12 @@ export default function ImportPage() {
             </label>
           </Card>
 
-          <div className="sticky bottom-4 z-10 flex justify-between gap-2">
+          <div className="material sticky bottom-4 z-10 flex items-center justify-between gap-2 rounded-2xl p-2 shadow-card">
             <Button variant="secondary" onClick={reset}>
               {t("startOver")}
             </Button>
-            <Button size="lg" onClick={commit} disabled={!hasKey} loading={busy} className="shadow-card">
-              {t("importRows", { n: f.number(preview.row_count) })}
+            <Button size="lg" onClick={commit} disabled={!hasKey || (!!check && check.created + check.updated === 0)} loading={busy}>
+              {t("importRows", { c: check ? check.created + check.updated : preview.row_count, n: f.number(check ? check.created + check.updated : preview.row_count) })}
             </Button>
           </div>
         </div>

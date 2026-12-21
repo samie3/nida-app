@@ -1,9 +1,10 @@
 "use client";
-import { Building2, Search } from "lucide-react";
+import { BadgeCheck, Ban, Building2, MailQuestionMark, Search } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { useMe } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { INVOICE_ICONS, statusIcon } from "@/components/ui/status-icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -69,7 +70,7 @@ export function OrgsTab() {
                       <button className="text-start" onClick={() => setOpen(o.id)}>
                         <span className="flex items-center gap-2 font-medium">
                           {o.name}
-                          {!o.is_active && <Badge tone="danger">{t("suspended")}</Badge>}
+                          {!o.is_active && <Badge tone="danger" icon={Ban}>{t("suspended")}</Badge>}
                           {o.signup_source === "self_serve" && <Badge>{t("selfServe")}</Badge>}
                         </span>
                         <span className="block text-xs text-subtle" dir="ltr">{o.owner_email ?? "—"}</span>
@@ -77,7 +78,7 @@ export function OrgsTab() {
                     </td>
                     <td className="px-4 py-3 text-muted">{o.plan_code ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <Badge tone={STATUS_TONE[o.status]}>{tb(`status.${o.status}`)}</Badge>
+                      <Badge tone={STATUS_TONE[o.status]} icon={statusIcon(o.status)}>{tb(`status.${o.status}`)}</Badge>
                     </td>
                     <td className="px-4 py-3 tabular">{fmt.number(o.users)}</td>
                     <td className="px-4 py-3 tabular">{fmt.number(o.minutes_used)}</td>
@@ -96,6 +97,7 @@ export function OrgsTab() {
 
 function OrgSheet({ id, onClose, onChanged }: { id: string | null; onClose: () => void; onChanged: () => void }) {
   const t = useTranslations("owner");
+  const tr = useTranslations("roles");
   const tb = useTranslations("billing");
   const tc = useTranslations("common");
   const tp = useTranslations("site.pricing");
@@ -174,7 +176,7 @@ function OrgSheet({ id, onClose, onChanged }: { id: string | null; onClose: () =
             ))}
           </section>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge tone={STATUS_TONE[d.billing.status]}>{tb(`status.${d.billing.status}`)}</Badge>
+            <Badge tone={STATUS_TONE[d.billing.status]} icon={statusIcon(d.billing.status)}>{tb(`status.${d.billing.status}`)}</Badge>
             {d.billing.plan && <span className="font-medium">{planName(d.billing.plan, locale)}</span>}
             {d.billing.current_period_end && <span className="text-muted">· {tb("renews", { date: fmt.date(d.billing.current_period_end) })}</span>}
             {d.billing.status === "trialing" && d.billing.trial_ends_at && (
@@ -267,8 +269,10 @@ function OrgSheet({ id, onClose, onChanged }: { id: string | null; onClose: () =
                     <span className="block truncate text-xs text-subtle" dir="ltr">{u.email}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
-                    <Badge>{u.role}</Badge>
-                    <Badge tone={u.email_verified ? "success" : "warning"}>{u.email_verified ? t("verified") : t("unverified")}</Badge>
+                    <Badge>{tr.has(u.role) ? tr(u.role) : u.role}</Badge>
+                    <Badge tone={u.email_verified ? "success" : "warning"} icon={u.email_verified ? BadgeCheck : MailQuestionMark} compact>
+                      {u.email_verified ? t("verified") : t("unverified")}
+                    </Badge>
                   </span>
                 </li>
               ))}
@@ -283,7 +287,7 @@ function OrgSheet({ id, onClose, onChanged }: { id: string | null; onClose: () =
                   <li key={i.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                     <span dir="ltr" className="font-medium">{i.number}</span>
                     <span className="tabular">{formatSar(i.total, locale)}</span>
-                    <Badge tone={i.status === "paid" ? "success" : i.status === "open" ? "warning" : i.status === "failed" ? "danger" : "neutral"}>
+                    <Badge tone={i.status === "paid" ? "success" : i.status === "open" ? "warning" : i.status === "failed" ? "danger" : "neutral"} icon={statusIcon(i.status, INVOICE_ICONS)}>
                       {tb(`inv.${i.status}`)}
                     </Badge>
                   </li>

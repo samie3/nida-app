@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # Where the *browser* reaches the voice worker for "Talk to it" (WebSocket).
     voice_worker_public_url: str = "ws://localhost:8100"
     voice_ticket_seconds: int = 120
+    # "local" = try everything with no AI keys (same switch as the voice worker): voice previews are an
+    # offline speech-shaped tone instead of a provider call. "api" (default) = real providers only.
+    voice_providers: str = "api"
     # WhatsApp linked by QR (services/wa-bridge sidecar). Empty = off; Docker sets http://wa-bridge:8090.
     wa_bridge_url: str = ""
     wa_bridge_timeout_seconds: float = 15.0

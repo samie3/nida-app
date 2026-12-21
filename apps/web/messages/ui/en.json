@@ -1,0 +1,34 @@
+{
+  "validation": {
+    "required": "Fill in this field",
+    "check": "Tick this box to continue",
+    "choose": "Choose an option",
+    "file": "Choose a file",
+    "email": "Enter a valid email, like name@company.com",
+    "url": "Enter a full link, starting with https://",
+    "tooShort": "Use at least {n} characters",
+    "tooLong": "Use {n} characters or fewer",
+    "min": "Use {n} or more",
+    "max": "Use {n} or less",
+    "number": "Enter a number",
+    "format": "Check this value",
+    "pattern": "Check the format of this value",
+    "slug": "Use English letters, numbers, dot, dash or underscore"
+  },
+  "callRules": {
+    "customCity": "Custom location"
+  },
+  "pager": {
+    "prev": "Previous page",
+    "next": "Next page"
+  },
+  "agents": {
+    "active": "Active"
+  },
+  "leads": {
+    "onDnc": "Do not call"
+  },
+  "inbox": {
+    "filters": "Filter conversations"
+  }
+}

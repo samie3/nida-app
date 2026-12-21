@@ -84,6 +84,21 @@ def test_preview_unsupported_provider_is_honest(org, monkeypatch):
     assert c.post("/voice/preview", json={"provider": "groq", "voice_id": "x"}).status_code == 422
 
 
+def test_offline_mode_previews_without_any_key(org, monkeypatch):
+    """VOICE_PROVIDERS=local (try Nida with no keys): previews play a stand-in voice; the catalogue says so."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "voice_providers", "local")
+    c = login("owner@a.com")
+    assert all(p["offline_preview"] for p in c.get("/voice/catalog").json())
+    r = c.post("/voice/preview", json={"provider": "elevenlabs", "voice_id": "v1", "text": "أهلًا وسهلًا"})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    with wave.open(io.BytesIO(r.content)) as w:
+        assert w.getnchannels() == 1 and w.getnframes() / w.getframerate() > 0.5
+    monkeypatch.setattr(get_settings(), "voice_providers", "api")
+    assert c.post("/voice/preview", json={"provider": "elevenlabs", "voice_id": "v1"}).status_code == 503
+
+
 def test_live_voice_list_and_saved_voices(org, monkeypatch):
     monkeypatch.setattr(
         voice_router, "LIST_CALL", lambda p, k, cfg: [{"id": "abc", "name": "Noura", "language": "ar"}]

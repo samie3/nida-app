@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Cable, ChevronRight, Moon, Pencil, PhoneCall, Plus, Smartphone, Sun, Trash2 } from "lucide-react";
+import { BookOpen, Cable, ChevronRight, Moon, Pencil, PhoneCall, Plus, PowerOff, Signal, SignalLow, Smartphone, Sun, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { SignalBars, usePoll } from "@/components/calls/shared";
@@ -24,6 +24,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
+import { newLineSpot } from "@/lib/lines";
 import { useApi } from "@/lib/use-api";
 
 type Draft = Partial<Line> & { id?: string };
@@ -51,7 +52,7 @@ function LineCard({ line, onEdit, onTest, onWake, canEdit }: { line: Line; onEdi
         {line.enabled ? (
           <StatusDot status={line.in_call ? "yellow" : line.health} label={t(`status.${status}`)} />
         ) : (
-          <Badge>{t("disabled")}</Badge>
+          <Badge icon={PowerOff}>{t("disabled")}</Badge>
         )}
       </div>
 
@@ -61,11 +62,11 @@ function LineCard({ line, onEdit, onTest, onWake, canEdit }: { line: Line; onEdi
         <span className="flex items-center gap-1.5">
           <SignalBars signal={line.signal} label={t("signal")} />
         </span>
-        {line.volte !== null && <Badge tone={line.volte ? "success" : "warning"}>{line.volte ? t("volteOn") : t("volteOff")}</Badge>}
-        {line.in_call && <Badge tone="accent">{t("inCall")}</Badge>}
+        {line.volte !== null && <Badge tone={line.volte ? "success" : "warning"} icon={line.volte ? Signal : SignalLow}>{line.volte ? t("volteOn") : t("volteOff")}</Badge>}
+        {line.in_call && <Badge tone="accent" icon={PhoneCall} className="animate-pulse">{t("inCall")}</Badge>}
         {line.resting && (
-          <Badge tone="warning">
-            <Moon className="size-3" /> {t("resting")}
+          <Badge tone="warning" icon={Moon}>
+            {t("resting")}
           </Badge>
         )}
       </div>
@@ -147,6 +148,7 @@ export default function PhonesPage() {
 function PhonesInner() {
   const t = useTranslations("phones");
   const tc = useTranslations("common");
+  const tv = useTranslations("validation");
   const canAdmin = useCan("admin");
   const toast = useToast();
   const errorText = useErrorText();
@@ -172,7 +174,8 @@ function PhonesInner() {
   const [busy, setBusy] = React.useState(false);
   const set = (k: keyof Line, v: unknown) => setDraft((d) => ({ ...(d ?? {}), [k]: v }));
   // Deep links from hints elsewhere: /phones?open=add opens the "Add line" sheet.
-  useOpenParam((what) => what === "add" && canAdmin && setDraft({ ...EMPTY }));
+  const fresh = (): Draft => ({ ...EMPTY, ...newLineSpot(data ?? []) });
+  useOpenParam((what) => what === "add" && canAdmin && setDraft(fresh()));
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -248,7 +251,7 @@ function PhonesInner() {
         actions={
           canAdmin && (
             <div className="flex gap-2">
-              <Button variant="secondary" onClick={() => setDraft({ ...EMPTY })} title={t("add")} aria-label={t("add")}>
+              <Button variant="secondary" onClick={() => setDraft(fresh())} aria-label={t("add")} data-tip={t("add")}>
                 <Plus /> <span className="hidden sm:inline">{t("add")}</span>
               </Button>
               <Button onClick={() => setConnectOpen(true)}>
@@ -326,10 +329,10 @@ function PhonesInner() {
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("box")} htmlFor="ln-box" hint={t("boxHint")}>
-                <Input id="ln-box" dir="ltr" required disabled={Boolean(draft.id)} value={draft.box ?? ""} onChange={(e) => set("box", e.target.value)} pattern="[A-Za-z0-9_.\-]{1,64}" />
+                <Input id="ln-box" dir="ltr" required disabled={Boolean(draft.id)} value={draft.box ?? ""} onChange={(e) => set("box", e.target.value)} pattern="[A-Za-z0-9_.\-]{1,64}" data-msg={tv("slug")} />
               </Field>
               <Field label={t("device")} htmlFor="ln-dev" hint={t("deviceHint")}>
-                <Input id="ln-dev" dir="ltr" required disabled={Boolean(draft.id)} value={draft.device ?? ""} onChange={(e) => set("device", e.target.value)} pattern="[A-Za-z0-9_.\-]{1,64}" />
+                <Input id="ln-dev" dir="ltr" required disabled={Boolean(draft.id)} value={draft.device ?? ""} onChange={(e) => set("device", e.target.value)} pattern="[A-Za-z0-9_.\-]{1,64}" data-msg={tv("slug")} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">

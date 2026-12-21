@@ -11,7 +11,7 @@ function keys(obj: Record<string, unknown>, prefix = ""): string[] {
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../messages/${f}.json`, import.meta.url), "utf8"));
 /** Message files per area (merged at runtime in src/i18n/request.ts). */
-const FILES = ["", "site/", "account/", "platform/", "phase3/", "google/", "smart/", "telephony/", "ux/", "simbox/", "sync/", "intg/"];
+const FILES = ["", "site/", "account/", "platform/", "phase3/", "google/", "smart/", "telephony/", "ux/", "simbox/", "sync/", "intg/", "ui/"];
 const deepMerge = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => {
   const out: Record<string, unknown> = { ...a };
   for (const [k, v] of Object.entries(b)) {

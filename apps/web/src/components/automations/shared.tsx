@@ -16,7 +16,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Automation, AutomationAction, AutomationCondition } from "@/components/phase3/types";
 import { minutesToParts } from "@/components/phase3/shared";
 
@@ -137,13 +137,14 @@ export function useTriggerText() {
   const t = useTranslations("automations");
   const tcs = useTranslations("calls");
   const ti = useTranslations("inbox");
+  const sep = useLocale() === "ar" ? "، " : ", ";
   return (a: Pick<Automation, "trigger" | "trigger_config">) => {
     const cfg = (a.trigger_config ?? {}) as Record<string, unknown>;
     const base = t(`trigger.${a.trigger}`);
     if (a.trigger === "call_outcome" && Array.isArray(cfg.outcomes) && cfg.outcomes.length)
-      return `${base}: ${(cfg.outcomes as string[]).map((o) => (tcs.has(`outcome.${o}`) ? tcs(`outcome.${o}`) : o)).join("، ")}`;
+      return `${base}: ${(cfg.outcomes as string[]).map((o) => (tcs.has(`outcome.${o}`) ? tcs(`outcome.${o}`) : o)).join(sep)}`;
     if (a.trigger === "message_received" && Array.isArray(cfg.channels) && cfg.channels.length)
-      return `${base}: ${(cfg.channels as string[]).map((c) => ti(`channel.${c}`)).join("، ")}`;
+      return `${base}: ${(cfg.channels as string[]).map((c) => ti(`channel.${c}`)).join(sep)}`;
     if (a.trigger === "callback_due" && cfg.minutes_before) return `${base} (${t("minutesBefore", { n: Number(cfg.minutes_before) })})`;
     return base;
   };

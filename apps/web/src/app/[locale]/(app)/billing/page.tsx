@@ -1,11 +1,12 @@
 "use client";
-import { CheckCircle2, CreditCard, FlaskConical, Loader2, Receipt, XCircle } from "lucide-react";
+import { Check, CheckCircle2, CreditCard, FlaskConical, Loader2, Receipt, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { IntervalToggle, PlanGrid } from "@/components/billing/plan-grid";
 import { useCan, useMe } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
+import { INVOICE_ICONS, statusIcon } from "@/components/ui/status-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -175,7 +176,7 @@ function BillingInner() {
             {s ? (
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-2xl">{s.plan ? planName(s.plan, locale) : t("status.none")}</CardTitle>
-                <Badge tone={STATUS_TONE[s.status]}>{t(`status.${s.status}`)}</Badge>
+                <Badge tone={STATUS_TONE[s.status]} icon={statusIcon(s.status)}>{t(`status.${s.status}`)}</Badge>
               </div>
             ) : (
               <Skeleton className="h-8 w-40" />
@@ -254,6 +255,12 @@ function BillingInner() {
                     {t("contactSales")}
                   </Link>
                 );
+              if (isCurrent && s && !s.cancel_at_period_end)
+                return (
+                  <Button className="w-full" variant="secondary" disabled>
+                    <Check /> {t("currentPlan")}
+                  </Button>
+                );
               return (
                 <Button
                   className="w-full"
@@ -316,7 +323,7 @@ function BillingInner() {
                         </td>
                         <td className="px-6 py-3 text-end">
                           <div className="flex items-center justify-end gap-2">
-                            <Badge tone={INV_TONE[inv.status]}>{t(`inv.${inv.status}`)}</Badge>
+                            <Badge tone={INV_TONE[inv.status]} icon={statusIcon(inv.status, INVOICE_ICONS)}>{t(`inv.${inv.status}`)}</Badge>
                             {inv.status === "open" && isOwner && (
                               <Button size="sm" onClick={() => payOpen(inv)}>
                                 <CreditCard className="size-4" />

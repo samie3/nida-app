@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
+import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,7 @@ export function CallRulesTab() {
   const clock = useClock();
   const rules = useApi<Rules>("/compliance/rules");
   const today = useApi<Today>("/compliance/today");
+  const f = useFormat();
   const cities = useApi<City[]>("/compliance/cities");
   // Edits live in `edits` on top of the saved rules (no copying server data into state in an effect).
   const [edits, setEdits] = React.useState<Partial<Rules>>({});
@@ -143,7 +145,7 @@ export function CallRulesTab() {
                     {locale === "ar" ? c.ar : c.en}
                   </option>
                 ))}
-                {draft.prayer_city === "custom" && <option value="custom">custom</option>}
+                {draft.prayer_city === "custom" && <option value="custom">{t("customCity")}</option>}
               </Select>
             </Field>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -211,7 +213,7 @@ export function CallRulesTab() {
         <Card className="lg:sticky lg:top-6">
           <CardHeader>
             <CardTitle>{t("todayTitle")}</CardTitle>
-            {today.data && <CardDescription>{today.data.date}</CardDescription>}
+            {today.data && <CardDescription>{f.date(`${today.data.date}T12:00:00Z`)}</CardDescription>}
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {!today.data ? (

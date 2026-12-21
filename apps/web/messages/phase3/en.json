@@ -124,7 +124,13 @@
     "notReady": "Not set up",
     "pickTitle": "Pick a conversation",
     "pickBody": "Choose someone on the left to read and reply.",
-    "footer": "Customers who write STOP, إيقاف or \"don't message me\" are opted out of every channel at once."
+    "footer": "Customers who write STOP, إيقاف or \"don't message me\" are opted out of every channel at once.",
+    "assignee": "Assigned to",
+    "everyone": "All conversations",
+    "mine": "Mine",
+    "unassigned": "Unassigned",
+    "assignedTo": "Assigned to {name}",
+    "unassignedDone": "Unassigned"
   },
   "calendar": {
     "title": "Calendar",
@@ -606,7 +612,7 @@
     "hangUp": "Hang up",
     "error": {
       "bad_ticket": "The link expired. Press Listen in again.",
-      "origin_not_allowed": "Live listening isn't allowed from this address. Open Nida from its usual address.",
+      "origin_not_allowed": "Live listening isn't allowed from this address. Open the app from its usual address.",
       "call_not_live": "This call has already ended.",
       "voice_worker_not_configured": "Voice isn't enabled on this server yet.",
       "voice_worker_unreachable": "Can't reach the voice service.",

@@ -28,6 +28,7 @@ export type Conversation = {
   phone: string | null;
   email: string | null;
   opted_out: boolean;
+  owner_user_id?: string | null;
   last_at: string | null;
   unread: number;
   last: Message | null;
@@ -36,7 +37,7 @@ export type Conversation = {
 export type ConversationPage = { items: Conversation[]; total: number; unread_total: number };
 
 export type Thread = {
-  contact: { id: string; name: string; phone: string | null; email: string | null; opted_out: boolean };
+  contact: { id: string; name: string; phone: string | null; email: string | null; opted_out: boolean; owner_user_id?: string | null };
   whatsapp_window_open: boolean;
   messages: Message[];
 };

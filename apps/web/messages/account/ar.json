@@ -281,7 +281,7 @@
       "origin": "مصدر JavaScript المعتمد",
       "copy": "نسخ",
       "clientId": "معرّف العميل (Client ID)",
-      "clientIdHint": "يشبه 1234-abc….apps.googleusercontent.com",
+      "clientIdHint": "يشبه ⁦1234-abc….apps.googleusercontent.com⁩",
       "envHint": "الحفظ هنا يحل محل قيمة الخادم.",
       "clientSecret": "سرّ العميل (Client secret)",
       "secretHint": "يُحفظ مشفّرًا ولا يظهر مرة أخرى.",

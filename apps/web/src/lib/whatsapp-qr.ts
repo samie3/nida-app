@@ -6,6 +6,8 @@ export type QrState = { available: boolean; status: QrStatus; qr: string | null;
 export const QR_POLL_MS = 2000;
 /** Stop asking after 3 minutes on the code screen; "Show a new code" starts again. */
 export const QR_GIVE_UP_MS = 3 * 60 * 1000;
+/** While the linking service is not answering, look again this often so the panel recovers by itself. */
+export const QR_OFFLINE_RETRY_MS = 10000;
 
 /**
  * Merge a fresh answer into what is on screen. While linking, a poll can come back between two codes
