@@ -37,7 +37,7 @@
       var stored = localStorage.getItem("hc_lang") || localStorage.getItem("lang") || localStorage.getItem("ci_lang") || "";
       if (stored.toLowerCase().indexOf("ar") === 0) return "ar";
       if (stored.toLowerCase().indexOf("en") === 0) return "en";
-    } catch (_) {}
+    } catch {}
     return "en";
   }
 

@@ -20,6 +20,7 @@ import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { isSocialChannel } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | Channel;
@@ -217,7 +218,8 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
   const errorText = useErrorText();
   const c = thread.contact;
   const lastIn = [...thread.messages].reverse().find((m) => m.direction === "in");
-  const initial: Channel = lastIn?.channel ?? (c.phone ? "whatsapp" : "email");
+  const socialLast = lastIn && isSocialChannel(lastIn.channel) ? lastIn.channel : null;
+  const initial: Channel = lastIn && !isSocialChannel(lastIn.channel) ? lastIn.channel : c.phone ? "whatsapp" : "email";
   const [channel, setChannel] = React.useState<Channel>(initial);
   const [body, setBody] = React.useState("");
   const [subject, setSubject] = React.useState("");
@@ -260,6 +262,15 @@ function Composer({ thread, onSent }: { thread: Thread; onSent: () => void }) {
   };
   return (
     <div className="flex flex-col gap-2 border-t border-border p-3">
+      {socialLast && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-accent-soft/60 px-3 py-2 text-xs">
+          <ChannelIcon channel={socialLast} className="size-3.5" />
+          <span className="flex-1">{t("socialReplyHint")}</span>
+          <Link href="/social" className={buttonVariants({ size: "sm", variant: "secondary" })}>
+            {t("openSocial")}
+          </Link>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Select aria-label={t("sendVia")} value={channel} onChange={(e) => (setChannel(e.target.value as Channel), setTemplateId(""))} className="h-9 w-auto">
           {CHANNELS.map((ch) => (

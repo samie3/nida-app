@@ -4,6 +4,7 @@ import os
 
 from fastapi import APIRouter
 
+from app.addon_scope import OrgEngines
 from app.unified_inbox import UnifiedInboxStore
 
 router = APIRouter(prefix="/api/v1/inbox", tags=["unified-inbox"])
@@ -18,7 +19,10 @@ def _pick_dir() -> str:
     return "/tmp/nida_unified_inbox"
 
 
-_INBOX = UnifiedInboxStore(_pick_dir())
+# One inbox per company; settings (mail password) saved encrypted in Postgres, see app/addon_scope.py.
+_INBOX = OrgEngines(
+    "unified_inbox", _pick_dir, UnifiedInboxStore, files=("unified_inbox_settings.json",), secret=True
+)
 
 
 @router.get("/settings")

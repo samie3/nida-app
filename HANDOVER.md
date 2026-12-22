@@ -2,6 +2,99 @@
 
 _Last updated: 2026-12-22 (Riyadh time). Written in plain words for the owner and for the next AI._
 
+## 2026-12-22 (later): add-on follow-ups finished (branch `fA22`, not pushed, not merged)
+Everything listed as "still open" in the verification below, except where noted:
+- **Add-on settings are per company now.** Call rules (Instant-Skip, One-Ring, smart hang-up), call controls,
+  customer care, inbox, A/B tests, social outreach, EC25 add-ons (MCP, keypad menu, alerts/webhooks, modems),
+  lead-scoring rules and pasted keys: each company has its own. They are kept in the database
+  (`org_addon_settings`, migration `addon_0001`); the ones holding passwords/keys are stored encrypted. How:
+  `services/api/app/addon_scope.py` (the add-on guard binds the company; each add-on engine is built per company
+  in `<old folder>/org_<id>`, its settings files restored from / saved to the database). Defaults unchanged.
+- **Phone line gets the call's own company rules** (`/internal/calls/{id}/context` reads that company's row).
+- **No hard-coded business:** "Yaajes / yaajes.com" removed. The add-ons use the company's own name and website
+  from Business Workspace (then the company name, then `BRAND_NAME`); a value typed in an add-on still wins
+  (`app/addon_brand.py`).
+- **Quick Launch bar is real:** a step is ready only when the company has a phone line / an AI caller / customers;
+  each step links to the page that fixes it (Phones, Agent Studio, Customers). Before, it always showed 3/3.
+- **Pasted-keys detector** (`/api/v1/keys/auto-detect`) is mounted, behind sign-in (reads any role, adds: admin).
+- **Webhook / alert / booking-webhook URLs** may only call public `http(s)` addresses: every DNS answer is checked
+  (no server-local, private network or cloud-metadata targets), again right before sending; no redirects
+  (`app/net_guard.py`).
+- **Phone line:** "ما ابغى" / "ما أبي" / "مو مهتم" count as not interested (they were read as a question because
+  of "أبغى / أبي"); "ما ابغى بس كم السعر؟" still keeps the call going. Same in API and voice worker.
+- **Saudi wording:** the new Arabic strings with formal tanween (تلقائياً، مجدداً، افتراضياً، حالياً، أولاً…) rewritten
+  in everyday Saudi words (call rules screen, spoken goodbye lines, call-control messages, add-on texts).
+- **Removed:** `apps/web/public/call_intelligence_ui.js` (the React call-rules panel + Quick Launch bar do its job);
+  `services/voice-worker/voice_worker/{customer_care,saudi_norm}.py` (nothing used them). Lint warnings: 0.
+- **Still open:** (1) settings saved before this change in the old shared folders are not copied to companies:
+  every company starts from the defaults once (re-enter them once). (2) The add-ons still carry sample sales text
+  (UGC-video offer, "194 ريال" offer, agent name "أبصر", store keywords) as defaults; they should come from the
+  company's products/agent. (3) `apps/web/public/{ab_hormozi_ui,customer_care_ui,live_call_controls_ui,smart_dock_ui}.js`
+  are kept: no React screen does their job yet, and no page loads them. (4) Instant-Skip ON by default (12 s) is
+  unchanged. (5) The per-company engines are cached per API process (the API runs one process; with more
+  processes, a change shows in the others after a restart).
+- Tests: `services/api/tests/test_addon_settings_per_company.py`, `tests/test_net_guard.py`, new cases in
+  `test_call_intelligence.py` and voice-worker `test_call_intelligence_worker.py`.
+## 2026-12-22: Magic fill for the business profile (branch `fB22`, not pushed, not merged)
+- **What the owner sees:** on **Workspace → Profile** and in **onboarding step 2** there is one box + one
+  "عبّي / Fill" button. Paste a Google Maps link (also `maps.app.goo.gl` short links), a website, an
+  Instagram/TikTok/X link, or type a few words. Nida reads it and fills: what you offer, business name, phone
+  (normalised like everywhere else), website, branches, working hours, a tone suggestion, and a ticked list of
+  products/services with prices. Filled fields are tinted teal with "Filled for you"; **Undo** puts the form back.
+  **Nothing is saved until Save / Next**; ticked products are then added to Services (`source = magic_fill`,
+  same name is skipped) so the agent uses them in calls.
+- **How it reads:** `services/api/app/services/magic_fill.py`. JSON-LD / Open Graph / meta / headings first
+  (works with no AI key), home page + up to 3 likely pages (about / services / menu / prices), then the
+  company's own AI key pool (`app.ai.providers.complete_json`, rotation + cool-down, keys never deleted)
+  turns the text into the fields: Arabic (everyday Saudi) on the Arabic screen, the page's language otherwise.
+  An AI phone or price is kept only if its digits are really on the page.
+- **Safety:** `services/api/app/services/safe_fetch.py`: http(s) only, ports 80/443/8080/8443, no
+  user:pass@, every DNS answer must be public (blocks loopback, private, link-local/metadata, CGNAT, IPv4-mapped,
+  `127.1`-style shorthands), the connection is pinned to the checked address (Host + TLS SNI keep the name),
+  checked again on every redirect, ≤ 1.5 MB per page, 22 s in total. Admin only, 12 tries/min per company.
+- **No AI key?** It still fills the basics and shows "Add an AI key …" with a button to Integrations & Keys.
+- **Known limits:** a Google Maps link only gives name + address (Google shows phone/hours only to its
+  JavaScript app or the paid Places API) → the box asks for the website. Instagram usually hides profiles from
+  servers behind a login → clear message asking for the website / Maps link instead.
+- **Endpoints:** `POST /workspace/magic-fill` `{input, locale}` → `{kind, mode, notice, tip, fields, filled,
+  products, sources}` (errors `magic_fill_*`), `POST /workspace/products/bulk`. `PUT /onboarding/business` now
+  also takes optional `tone`, `hours`, `locations`. No database migration (reuses `products_services`).
+- Tests: API full suite passed (incl. 68 new in `tests/test_magic_fill.py`), ruff clean; web lint (0 errors),
+  typecheck, 48 tests (6 new in `tests/magic-fill.test.ts`), production build. Screenshots checked: ar + en,
+  desktop 1440×900 + mobile 390×844, profile and onboarding (empty, loading, filled, error).
+## 2026-12-22 — Social DMs & auto-commenting (branch `fC22`, not pushed, not merged)
+New **Social** screen in the sidebar (`/social`) and **Settings → Social**. In plain words:
+- **One place for DMs** from Instagram, X, TikTok and WhatsApp. They are saved in the same message list as the
+  Inbox, so the Inbox shows them too (with the platform icon) and offers "Open in Social" to reply. Reply box,
+  **Suggest a reply** (AI writes it from your business info and agent tone; you check it before sending).
+- **Auto-commenting rules** per platform: keywords (Arabic-aware: "سعر" matches "السعر"), fixed text with
+  `{name}` / `{اسم}` or an AI reply, max per day, quiet hours. "Try a comment" shows which rule would answer.
+- **Settings → Social:** on/off per platform for DM auto-reply and for auto-commenting. **Everything starts OFF.**
+  Saved per company in Postgres (migration `soc_c22_0001`, after `rec_0001`). Daily safety limit (max 1000),
+  hourly limit per platform, **Pause all** button (agents can pause, admins resume). Every automatic action —
+  sent, held back (with the reason) or failed — is in the **Activity** tab.
+- **Connect = official APIs only, nothing opens a browser on the server.** Instagram: Meta app keys → one click
+  → Meta's own consent page → back connected; new DMs/comments arrive on the signed webhook
+  `/api/webhooks/social/meta/<company id>` (URL + verify token shown in Settings → Social). X: OAuth 2.0 (PKCE);
+  new DMs/mentions are read with the "Check for new messages" button (never more than once per 90 s).
+  TikTok: account connects, but TikTok's API has no DMs or comment replies, so the screen says "not available".
+  WhatsApp reuses the existing QR / Cloud API channel; its auto-reply switch also lives in Settings → Social.
+  Keys: each company can paste its own in Settings → Social (encrypted), or the server owner sets
+  `META_APP_ID/SECRET`, `X_CLIENT_ID/SECRET`, `TIKTOK_CLIENT_KEY/SECRET` in `.env` for everyone.
+- The old add-on `social_outreach` ("open a sign-in browser on the server") now only does that with
+  `SOCIAL_BROWSER_CONNECT=true` (default false) and only for admins.
+- **Works without keys:** the whole screen, switches, rules, rule tester, activity log, WhatsApp auto-reply (if
+  WhatsApp is set up), pause-all. **Needs keys:** Instagram (Meta app with Instagram messaging + comments
+  permissions, app review for other people's accounts), X (developer plan that includes DMs + mentions),
+  AI suggestions (an AI key in Integrations, like calls).
+- Code: `services/api/app/social/{engine,platforms}.py`, `app/routers/social.py`, `app/models/social.py`;
+  web `apps/web/src/app/[locale]/(app)/social/`, `src/components/social/*`, `src/components/settings/social.tsx`,
+  `src/lib/social.ts`, `messages/social/*`. Tests: `services/api/tests/test_social.py` (28),
+  `apps/web/tests/social.test.ts`. Checked 2026-12-22: API 538 passed + ruff clean; web lint (0 errors) +
+  typecheck + 47 tests + build; Alembic head `soc_c22_0001`; ar/en desktop (1440) + mobile (390) screenshots of
+  Social, Settings → Social and Inbox with no console errors and no raw keys.
+- Next: run X polling from the jobs worker on a timer; first real test with the owner's Meta + X keys.
+
 ## 2026-12-22 verification of GitHub `b6452bc` (owner-side redesign + Call Intelligence)
 Checked on branch `m22` (not pushed, not merged). Nothing from that push was removed.
 - **Fixed — security:** the 9 new API add-on routers (call intelligence, social outreach, customer care,

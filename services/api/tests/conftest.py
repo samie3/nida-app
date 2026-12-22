@@ -18,6 +18,7 @@ os.environ.setdefault("MAILER", "fake")  # emails are captured in memory, never 
 os.environ.setdefault("BILLING_PROVIDER", "fake")
 os.environ.setdefault("MESSAGING_TRANSPORT", "fake")  # Phase 3: messages go to an in-memory outbox
 os.environ.setdefault("GOOGLE_CLIENT", "fake")  # in-memory Google (app/google/client.py: FakeGoogle)
+os.environ.setdefault("SOCIAL_CLIENT", "fake")  # in-memory Instagram / X / TikTok (app/social/platforms.py)
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
@@ -83,3 +84,6 @@ def _reset_phase5_state():
     from app.messaging.channels import FAKE_OUTBOX
 
     FAKE_OUTBOX.clear()
+    from app.social.platforms import FAKE_SOCIAL
+
+    FAKE_SOCIAL.clear()

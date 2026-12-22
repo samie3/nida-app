@@ -1,5 +1,6 @@
 """All ORM models, imported here so Alembic and the app see one metadata."""
 
+from app.models.addons import OrgAddonSettings
 from app.models.base import Base, OrgScoped
 from app.models.billing import (
     DemoRequest,
@@ -64,6 +65,15 @@ from app.models.smart import (
     SmartSettings,
     SparringSession,
 )
+from app.models.social import (
+    ALL_PLATFORMS,
+    SOCIAL_PLATFORMS,
+    SocialAccount,
+    SocialActionLog,
+    SocialCommentRule,
+    SocialIdentity,
+    SocialSettings,
+)
 from app.models.studio import Agent, AgentVersion, SoundAsset, Voice
 from app.models.sync import SyncState, SyncTombstone
 from app.models.telephony import PhoneSettings, WatchdogIncident
@@ -77,6 +87,14 @@ from app.models.workspace import (
 )
 
 __all__ = [
+    "OrgAddonSettings",
+    "ALL_PLATFORMS",
+    "SOCIAL_PLATFORMS",
+    "SocialAccount",
+    "SocialActionLog",
+    "SocialCommentRule",
+    "SocialIdentity",
+    "SocialSettings",
     "SimBox",
     "SimBoxPairing",
     "SyncState",

@@ -143,12 +143,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "imap_port": 993,
         "username": "",
         "password": "",
-        "from_name": "Yaajes",
+        "from_name": "",  # empty = the company's own name
         "oauth_connected": False,
     },
     "kb": {
-        "business_name": "Yaajes / ياجس",
-        "domain": "yaajes.com",
+        "business_name": "",  # empty = the company's own name from its workspace profile
+        "domain": "",  # empty = the company's own website
         "offer_ar": "ننتج فيديوهات UGC قصيرة باللهجة السعودية الطبيعية لمتاجر التجارة الإلكترونية (تيك توك، سناب، ريلز) مع أول فيديو تجريبي مجاني.",
         "offer_en": "We create natural Saudi Arabic UGC vertical videos for TikTok, Snapchat, and Reels, starting with a free first trial video.",
         "tone": "friendly_saudi_human",
@@ -421,6 +421,23 @@ def _collect_llm_keys(data_dir: Path) -> list[tuple[str, str]]:
         except Exception:
             pass
     return keys
+
+
+def _brand() -> dict[str, str]:
+    """The company's own name/website (workspace profile, then brand config); empty outside the API."""
+    try:
+        from app.addon_brand import current_brand
+
+        return current_brand()
+    except Exception:
+        return {"name": "", "name_en": "", "website": "", "domain": ""}
+
+
+def _brand_ref(kb: dict[str, Any]) -> str:
+    b = _brand()
+    biz = str(kb.get("business_name") or "").strip() or b["name"]
+    dom = str(kb.get("domain") or "").strip() or b["domain"]
+    return f"{biz} ({dom})" if biz and dom else (biz or dom)
 
 
 class UnifiedInboxStore:
@@ -789,7 +806,7 @@ class UnifiedInboxStore:
         if allow_llm:
             sys_p = (
                 "You are a warm, sharp Saudi human sales consultant representing "
-                f"{kb.get('business_name', 'Yaajes')} ({kb.get('domain', 'yaajes.com')}). "
+                f"{_brand_ref(kb)}. "
                 f"Offer: {kb.get('offer_ar') if is_ar else kb.get('offer_en')}. "
                 "Write a short, natural, non-pushy reply (1-2 sentences max) directly answering the person's message. "
                 "Sound like a real helpful person on WhatsApp/DM/SMS, never like a stiff script or automated voicemail. "
@@ -809,7 +826,7 @@ class UnifiedInboxStore:
         # Warm, context-aware human fallback (never stiff voicemail)
         greet_ar = f"هلا والله {name}، " if name else "هلا والله، "
         greet_en = f"Hi {name}, " if name else "Hi there, "
-        domain = kb.get("domain", "yaajes.com")
+        domain = str(kb.get("domain") or "").strip() or _brand()["domain"] or _brand()["name"]
 
         if is_ar:
             if intent == "ready_to_pay":
@@ -819,7 +836,7 @@ class UnifiedInboxStore:
             elif intent == "callback":
                 reply = f"{greet_ar}أكيد، أي وقت يناسبك اليوم أو بكرة نكلمك فيه بهدوء؟"
             elif intent == "not_interested":
-                reply = f"{greet_ar}ولا يهمك أبدًا، تشرفت بتواصلك وإذا احتجتنا بأي وقت نحن موجودين."
+                reply = f"{greet_ar}ولا يهمك أبد، تشرفت بتواصلك وإذا احتجتنا بأي وقت حنا موجودين."
             else:
                 reply = f"{greet_ar}تسعدني خدمتك! نسوي فيديوهات UGC بلهجة سعودية طبيعية ترفع مبيعات المتاجر ({domain})، وتقدر تبدأ بفيديو تجريبي مجاني. أرسلك مثال سريع؟"
         else:

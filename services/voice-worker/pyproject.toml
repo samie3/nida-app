@@ -6,13 +6,6 @@ requires-python = ">=3.11"
 [tool.ruff]
 line-length = 110
 target-version = "py311"
-# 2026-12-22: add-on modules pushed from the owner's PC (GitHub b6452bc), kept as written so later
-# pushes merge cleanly. Not linted/formatted yet: clean them up (and drop them here) when they are
-# next changed. See HANDOVER.md "2026-12-22 verification".
-extend-exclude = [
-    "voice_worker/customer_care.py",
-    "voice_worker/saudi_norm.py",
-]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

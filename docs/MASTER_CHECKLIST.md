@@ -163,11 +163,15 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 | 11.11 | Help docs for customers | 🟡 | Help center in the app (`apps/web/src/app/[locale]/(app)/help`). Missing: review by the owner, screenshots |
 | 11.12 | Payment provider account + keys (Moyasar or Tap) | ⛔ | Owner (needs CR) |
 | 11.13 | Final product name (Nida AI is a placeholder) | ⛔ | Owner |
+| 11.14 | Magic fill: paste one Google Maps / website / Instagram link (or a few words) and the profile + products fill themselves for review | ✅ | `POST /workspace/magic-fill` (`services/api/app/services/magic_fill.py`, SSRF guard `app/services/safe_fetch.py`), `POST /workspace/products/bulk`, box on Workspace → Profile and onboarding step 2 (`apps/web/src/components/workspace/magic-fill.tsx`). Tests: `services/api/tests/test_magic_fill.py` (68), `apps/web/tests/magic-fill.test.ts`. Limits: a Maps link gives only name + address (phone/hours need the website or Google's paid Places API); Instagram often hides profiles behind a login (clear error, asks for the website instead) |
 
 ## 12. Social DMs (Phase 6)
 | # | What was asked | Status | Proof / what is missing |
 |---|---|---|---|
-| 12.1 | Instagram, TikTok, X, LinkedIn DMs (official APIs) | ❌ | Not built (planned last, owner said "later") |
+| 12.1 | Instagram, TikTok, X, LinkedIn DMs (official APIs) | 🟡 | 2026-12-22 (branch `fC22`): **Social** screen (`/social`, sidebar) with one DM list for Instagram, X, TikTok and WhatsApp stored in the same `messages` table as the Inbox (channel badge), reply box, AI-suggested reply from the business info, accounts, activity log, pause-all. Official APIs only: Instagram via Meta Graph one-click connect + signed webhook (`/webhooks/social/meta/<org>`), X via OAuth 2.0 PKCE + polling (≥90 s apart), TikTok Login Kit (its API has no DMs/comment replies, shown as "not available"). Tests: `services/api/tests/test_social.py`, `apps/web/tests/social.test.ts`. Missing: real-account test (owner keys), LinkedIn (no public DM API), automatic X polling from the jobs worker (manual "check" button for now) |
+| 12.2 | Auto-commenting rules (per platform: keywords, fixed text or AI reply, daily cap, quiet hours) | ✅ | Tested with fakes: `test_auto_comment_flow_caps_and_pause`, `test_specific_rule_wins_over_catch_all`, `test_rule_matching_units` (Arabic normalising, ال prefix, whole words), `test_hourly_platform_limit` |
+| 12.3 | Settings → Social: on/off per platform for DM auto-reply and auto-commenting, default OFF, per company | ✅ | `social_settings` table (migration `soc_c22_0001`); `test_switches_default_off_and_roles`, `test_tenant_isolation`; every auto action (sent / held back / failed + reason) in `social_action_logs`; company daily cap (max 1000) + per-platform hourly limit + one-click pause |
+| 12.4 | No browser launched on the server for social sign-in | ✅ | Legacy add-on `POST /api/v1/social-outreach/connect` opens a browser only with `SOCIAL_BROWSER_CONNECT=true` (default off) and only for admins: `test_legacy_browser_connect_is_off_by_default` |
 
 ## 13. App quality, running it, GitHub
 | # | What was asked | Status | Proof / what is missing |
@@ -185,7 +189,7 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 | 13.11 | Phase 5 merged into `main` | ✅ | Merged 2026-12-11, line limit tested (`test_phone_lines_count_toward_plan_limit`), CI green |
 | 13.12 | Clean repo: remove old branches and leftovers | 🟡 | One-off `gen-p5-messages.py` removed. Old branches (`phase-1`, `phase-1-5`, `phase-1-5-wip`, `phase-2`, `phase-5`, `phase-5-wip`, `integ-wip`) are already on `main` and can be deleted; work branches listed in HANDOVER.md must be merged first |
 | 13.13 | Scale-ready: login limit + voice tickets shared across servers | ✅ | Login limit and used voice tickets shared in Redis, memory fallback if Redis is down. Tests: `test_two_api_copies_share_the_login_limit_through_redis`, `test_two_worker_copies_share_used_tickets_in_redis` |
-| 13.14 | Verify GitHub `b6452bc` (owner-side push) breaks nothing | 🟡 | 2026-12-22, branch `m22`: add-on routes now need login + role (`services/api/tests/test_addon_routes_auth.py`), Quick Launch counts per company, 3 failing tests fixed, lint/ruff green. Missing: add-on settings/stores are global, not per company (`org_id`); `smart_keys` not mounted; `apps/web/public/*_ui.js` unused; Quick Launch always "ready" |
+| 13.14 | Verify GitHub `b6452bc` (owner-side push) breaks nothing | ✅ | 2026-12-22, branch `m22`: add-on routes need login + role, 3 failing tests fixed, lint/ruff green. Branch `fA22`: add-on settings per company in Postgres (`org_addon_settings`, migration `addon_0001`; passwords/keys encrypted), phone line reads the call's own company settings, no hard-coded business name/site (company profile, then brand), real Quick Launch readiness with fix links, `smart_keys` mounted behind login, webhook/alert URLs limited to public http(s), "ما ابغى / ما أبي" = not interested, unused copies removed. Tests: `test_addon_settings_per_company.py`, `test_net_guard.py` |
 
 ---
 
@@ -206,19 +210,19 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 
 ---
 
-## Counts (2026-12-19, counted from the tables above)
-- ✅ Done: **90**
-- 🟡 Partly done: **19**
-- ❌ Missing: **3**
+## Counts (2026-12-22, counted from the tables above; +11.14 magic fill, +3 social lines)
+- ✅ Done: **94**
+- 🟡 Partly done: **20**
+- ❌ Missing: **2**
 - ⛔ Needs the owner: **7**
-- Total: **119** items
+- Total: **122** items
 
 ## Next items to build, in order
 All side branches (platform, phase-3, google-workspace, phase-4) and the 2026-12-18 telephony, UI-audit and packaging work are merged into `main` (2026-12-19). What is left:
 1. ~~Prove the whole Docker stack~~ (done 2026-12-19, 13.5).
 2. **Transfer to a human + warm handoff** (3.6, 3.7): needs a second modem line.
 3. **Polish**: English + mobile click-through (13.4), Tailscale steps (13.6), split SIM Box file (3.13), measured memory (13.7), branch cleanup (13.12), staging + security review (11.10), help-doc review (11.11).
-4. **Phase 6**: social DMs (12.1).
+4. **Phase 6**: social DMs (12.1) built on `fC22` (merge it); left: real-account test with the owner's Meta / X keys, X polling on a timer in the jobs worker, LinkedIn.
 5. **Real-world tuning once the owner items arrive**: voicemail thresholds, modem restart, latency (1.8, 3.14, 1.15).
 
 **Owner-only items (⛔), whenever ready:** real API keys for a voice test (1.16), EC25-EUX + STC SIM test (3.12), CR (5.14), legal check (5.13), payment account (11.12), Google Cloud project (8.6), product name (11.13).

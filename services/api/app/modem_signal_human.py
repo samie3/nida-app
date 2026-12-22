@@ -478,7 +478,7 @@ class HumanCallEngine:
                 return None
 
     def polish_reply(self, text: str, *, caller_text: str = "", kb: Optional[Dict[str, Any]] = None) -> str:
-        """Apply human_kb_tone + strict 100% backend confidentiality & polite yaajes.com attribution."""
+        """Apply human_kb_tone + strict 100% backend confidentiality & polite attribution to the company's own domain."""
         s = str(text or "").strip()
         _hkt = self._load_hkt()
         if _hkt is not None:

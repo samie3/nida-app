@@ -143,6 +143,18 @@ class Settings(BaseSettings):
     # Google Cloud is "<base>/api/google/oauth/callback".
     google_redirect_base: str = ""
     google_client: str = "http"  # http | fake (tests / demo without Google)
+    # Social DMs & auto-commenting (Instagram / X / TikTok official APIs). Each company can set its own
+    # app keys in Settings -> Social; these platform-wide keys are the fallback (blank = not set).
+    social_client: str = "http"  # http | fake (tests / demo without accounts)
+    meta_app_id: str = ""
+    meta_app_secret: str = ""
+    x_client_id: str = ""
+    x_client_secret: str = ""
+    tiktok_client_key: str = ""
+    tiktok_client_secret: str = ""
+    # Legacy "open a browser on the server to sign in" connect flow of the social outreach add-on.
+    # Off by default; even when on, only admins reach it. Official API connect needs none of it.
+    social_browser_connect: bool = False
     google_timeout_seconds: float = 30.0
     # Nightly Drive backup: local hour (company timezone) and how many days of backups to keep.
     google_backup_hour: int = 2

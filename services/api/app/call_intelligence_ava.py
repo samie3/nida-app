@@ -67,6 +67,15 @@ CONTINUATION_GUARD_RE = re.compile(
     re.IGNORECASE,
 )
 
+# "ما ابغى" / "ما أبي" (I don't want) is a refusal, not the "أبغى ..." (I want ...) of a question.
+NEGATED_WANT_RE = re.compile(r"(?:ما|لا|مو|مب)\s*(?:أبغى|ابغى|أبغي|ابغي|أبي|ابي|ودي)(?=\s|$|[،,.!])")
+
+
+def is_continuation(text: str) -> bool:
+    """True when the caller asks or adds something ("بس كم السعر؟"), so the call must go on."""
+    return bool(CONTINUATION_GUARD_RE.search(NEGATED_WANT_RE.sub(" ", text or "")))
+
+
 STRONG_GOODBYE_AR_RE = re.compile(
     r"(?:مع\s*السلام[ةه]|في\s*أمان\s*الله|فى\s*أمان\s*الله|فمان\s*الله|فامان\s*الله|"
     r"الله\s*يحفظك|الله\s*يستر\s*عليك|باي\s*باي|\bباي\b|يلا\s*باي|أشوفك\s*على\s*خير|اشوفك\s*على\s*خير|"
@@ -155,7 +164,7 @@ BUSINESS_RELEVANT_RE = re.compile(
 
 FAREWELL_LINES: Dict[str, str] = {
     "ar-SA": "يعطيك العافية، تشرفت بتواصلك وفي أمان الله.",
-    "ar": "شكراً لتواصلك معنا، يومك سعيد ومع السلامة.",
+    "ar": "شكرا لتواصلك معنا، يومك سعيد ومع السلامة.",
     "en": "Thank you for your time. Have a wonderful day, goodbye!",
     "ur": "Aap ke waqt ka shukriya, Khuda Hafiz.",
     "hi": "Aapke samay ke liye dhanyavaad, namaste.",
@@ -163,8 +172,8 @@ FAREWELL_LINES: Dict[str, str] = {
 }
 
 NOT_INTERESTED_EXIT_LINES: Dict[str, str] = {
-    "ar-SA": "ولا يهمك، شكراً لوقتك وبالتوفيق إن شاء الله، في أمان الله.",
-    "ar": "ولا يهمك، شكراً لوقتك وبالتوفيق، مع السلامة.",
+    "ar-SA": "ولا يهمك، شكرا على وقتك وبالتوفيق إن شاء الله، في أمان الله.",
+    "ar": "ولا يهمك، شكرا على وقتك وبالتوفيق، مع السلامة.",
     "en": "No problem at all, thank you for your time and have a great day. Goodbye.",
     "ur": "Koi masla nahi, aap ke waqt ka shukriya. Khuda Hafiz.",
     "hi": "Koi baat nahi, aapke samay ke liye dhanyavaad. Namaste.",
@@ -172,8 +181,8 @@ NOT_INTERESTED_EXIT_LINES: Dict[str, str] = {
 }
 
 OFFTOPIC_EXIT_LINES: Dict[str, str] = {
-    "ar-SA": "أعتذر منك، يبدو أن الوقت غير مناسب حالياً، شكراً لك وفي أمان الله.",
-    "ar": "أعتذر منك، يبدو أن الوقت غير مناسب حالياً، شكراً لك ومع السلامة.",
+    "ar-SA": "اعذرني، شكله الوقت مو مناسب الحين، شكرا لك وفي أمان الله.",
+    "ar": "اعذرني، شكله الوقت مو مناسب الحين، شكرا لك ومع السلامة.",
     "en": "Thank you for your time, it seems now isn't a good fit. Have a good day, goodbye.",
     "ur": "Maaf kijiye, lagta hai abhi munasib waqt nahi hai. Khuda Hafiz.",
     "hi": "Maaf kijiye, lagta hai abhi sahi samay nahi hai. Namaste.",
@@ -416,7 +425,7 @@ def evaluate_smart_disqualification(
     # 1. Not-Interested / Refusal
     if cfg.get("hangup_on_not_interested", True):
         # Same guard as the live phone line: "غير مهتم بس كم السعر؟" is a question, not a goodbye.
-        if HARD_REFUSAL_RE.search(u) and not CONTINUATION_GUARD_RE.search(u):
+        if HARD_REFUSAL_RE.search(u) and not is_continuation(u):
             return {
                 "should_hangup": True,
                 "reason": "not_interested_hard",
@@ -425,7 +434,7 @@ def evaluate_smart_disqualification(
                 "farewell_text": NOT_INTERESTED_EXIT_LINES[lang_key],
                 "drain_delay_s": drain_s,
             }
-        if SOFT_REFUSAL_RE.search(u) and not CONTINUATION_GUARD_RE.search(u):
+        if SOFT_REFUSAL_RE.search(u) and not is_continuation(u):
             return {
                 "should_hangup": True,
                 "reason": "not_interested_soft",
@@ -543,7 +552,7 @@ def evaluate_turn_hangup(
         }
 
     # 3. Continuation / question guard
-    has_continuation = bool(CONTINUATION_GUARD_RE.search(u))
+    has_continuation = bool(is_continuation(u))
 
     # 4. Strong caller goodbye phrases
     if u and not has_continuation:
@@ -714,6 +723,19 @@ def clean_ec25_hangup(
     }
 
 
+def settings_from_saved(raw: Any) -> Dict[str, Any]:
+    """Live settings from a saved state file (defaults + saved values), as `CallIntelligenceStore` loads them."""
+    merged = dict(DEFAULT_SETTINGS)
+    s = raw.get("settings") if isinstance(raw, dict) else None
+    if isinstance(s, dict):
+        merged = {**DEFAULT_SETTINGS, **s}
+        # Migrate legacy 18.0 default to 30.0 if user hasn't explicitly set dead_air_timeout_s
+        if "dead_air_timeout_s" not in s and float(s.get("max_dead_air_disconnect_s", 18.0)) == 18.0:
+            merged["dead_air_timeout_s"] = 30.0
+            merged["max_dead_air_disconnect_s"] = 30.0
+    return merged
+
+
 class CallIntelligenceStore:
     """Thread-safe persistent settings, onboarding state, and lightweight telemetry store."""
 
@@ -745,14 +767,8 @@ class CallIntelligenceStore:
                 with open(self.path, "r", encoding="utf-8") as fh:
                     raw = json.load(fh)
                 if isinstance(raw, dict):
-                    s = raw.get("settings")
-                    if isinstance(s, dict):
-                        merged = {**DEFAULT_SETTINGS, **s}
-                        # Migrate legacy 18.0 default to 30.0 if user hasn't explicitly set dead_air_timeout_s
-                        if "dead_air_timeout_s" not in s and float(s.get("max_dead_air_disconnect_s", 18.0)) == 18.0:
-                            merged["dead_air_timeout_s"] = 30.0
-                            merged["max_dead_air_disconnect_s"] = 30.0
-                        self._state["settings"] = merged
+                    if isinstance(raw.get("settings"), dict):
+                        self._state["settings"] = settings_from_saved(raw)
                     if "onboarding_dismissed" in raw:
                         self._state["onboarding_dismissed"] = bool(raw["onboarding_dismissed"])
                     m = raw.get("metrics")
@@ -848,6 +864,12 @@ class CallIntelligenceStore:
             {"id": "ai_voice", "step": 2, "title": "مفاتيح AI والصوت (نورة)", "done": ai_ok, "detail": ai_detail},
             {"id": "kb_leads", "step": 3, "title": "بيانات النشاط والأرقام", "done": kb_ok, "detail": kb_detail},
         ]
+        # `ready` (what the web reads) mirrors `done`; `href` is the page that fixes a step that is not ready.
+        links = c.get("links") or {}
+        for s in steps:
+            s["ready"] = s["done"]
+            if links.get(s["id"]):
+                s["href"] = links[s["id"]]
         done_n = sum(1 for s in steps if s["done"])
         with self._lock:
             dismissed = bool(self._state.get("onboarding_dismissed", False))

@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Literal
 
 import phonenumbers
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 
@@ -14,7 +14,9 @@ from app.audit import audit
 from app.crud import crud_router
 from app.deps import CanAdmin, CanView, TenantContext
 from app.models import BusinessProfile, Instruction, ProductService, TeamMember
+from app.ratelimit import RateLimiter
 from app.schemas import ORM, clean
+from app.services import magic_fill
 from app.services.phone import normalize_phone
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
@@ -215,3 +217,67 @@ router.include_router(
         tag="workspace",
     )
 )
+
+
+# ---------- magic fill (one pasted link or a few words -> pre-filled profile; nothing saved) ----------
+magic_limiter = RateLimiter(12, 60, name="magic_fill")
+
+
+class MagicFillIn(BaseModel):
+    input: str = Field(min_length=1, max_length=2000)
+    locale: Literal["ar", "en"] | None = None
+
+
+@router.post("/magic-fill")
+def magic_fill_run(body: MagicFillIn, ctx: TenantContext = CanAdmin) -> dict:
+    """Read a Google Maps / website / social link (or a few words) and return suggested values.
+
+    The caller shows them for review; saving goes through PUT /workspace/profile and
+    POST /workspace/products/bulk as usual.
+    """
+    key = str(ctx.org_id)
+    if magic_limiter.is_blocked(key):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "magic_fill_busy")
+    magic_limiter.hit(key)
+    profile = ctx.db.execute(select(BusinessProfile)).scalar_one_or_none()
+    locale = body.locale or ("ar" if (ctx.org.locale or "ar") == "ar" else "en")
+    try:
+        result = magic_fill.run(ctx.db, body.input, locale, profile.phone_region if profile else None)
+    except magic_fill.MagicFillError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.code) from exc
+    audit(
+        ctx.db,
+        ctx,
+        "business_profile.magic_fill",
+        "business_profile",
+        kind=result["kind"],
+        mode=result["mode"],
+    )
+    ctx.db.commit()
+    return result
+
+
+class ProductsBulkIn(BaseModel):
+    items: list[ProductIn] = Field(min_length=1, max_length=50)
+    source: Literal["manual", "magic_fill"] = "magic_fill"
+
+
+@router.post("/products/bulk")
+def products_bulk(body: ProductsBulkIn, ctx: TenantContext = CanAdmin) -> dict:
+    """Add many products/services at once (the reviewed magic-fill list). Same name = skipped."""
+    existing = {n.strip().lower() for n in ctx.db.execute(select(ProductService.name)).scalars()}
+    created = 0
+    for item in body.items:
+        name = (clean(item.name) or "").strip()
+        if not name or name.lower() in existing:
+            continue
+        existing.add(name.lower())
+        data = item.model_dump()
+        data["name"] = name
+        data["description"] = clean(item.description) or ""
+        ctx.db.add(ProductService(**data, source=body.source))
+        created += 1
+    if created:
+        audit(ctx.db, ctx, "products.bulk_added", "products_services", count=created, source=body.source)
+    ctx.db.commit()
+    return {"created": created, "skipped": len(body.items) - created}

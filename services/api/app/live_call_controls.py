@@ -281,7 +281,7 @@ class LiveCallController:
     ) -> Dict[str, Any]:
         with self._lock:
             if not self.settings.get("human_handoff_enabled", True):
-                return {"ok": False, "error": "human_handoff_disabled", "message": "التحويل للموظف البشري مطفأ حالياً"}
+                return {"ok": False, "error": "human_handoff_disabled", "message": "التحويل للموظف مطفي الحين"}
             target = normalize_dial_number(
                 target_number
                 or self.settings.get("manager_number")
@@ -289,7 +289,7 @@ class LiveCallController:
                 or ""
             )
             if not target:
-                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الموظف أولاً"}
+                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الموظف أول"}
 
             cmds = build_transfer_commands(target)
             if dry_run:
@@ -333,7 +333,7 @@ class LiveCallController:
     ) -> Dict[str, Any]:
         with self._lock:
             if not self.settings.get("human_handoff_enabled", True):
-                return {"ok": False, "error": "human_handoff_disabled", "message": "دمج المكالمة مع الموظف مطفأ حالياً"}
+                return {"ok": False, "error": "human_handoff_disabled", "message": "دمج المكالمة مع الموظف مطفي الحين"}
             candidates: List[str] = []
             for raw in (
                 target_number,
@@ -344,7 +344,7 @@ class LiveCallController:
                 if n and n not in candidates:
                     candidates.append(n)
             if not candidates:
-                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الرقم البديل أولاً"}
+                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الرقم البديل أول"}
 
             primary = candidates[0]
             cmds = build_merge_commands(primary)

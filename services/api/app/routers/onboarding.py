@@ -26,7 +26,11 @@ class BusinessIn(BaseModel):
     phone: str = Field(default="", max_length=32)
     website: str = Field(default="", max_length=300)
     city: str = Field(default="", max_length=120)
-    description: str = Field(default="", max_length=2000)
+    description: str = Field(default="", max_length=5000)
+    # Optional extras from the magic fill (None = keep what is saved).
+    tone: str | None = Field(default=None, max_length=200)
+    hours: dict | None = None
+    locations: list[str] | None = Field(default=None, max_length=50)
 
 
 def _profile(ctx: TenantContext) -> BusinessProfile:
@@ -142,8 +146,14 @@ def save_business(body: BusinessIn, ctx: TenantContext = CanAdmin) -> dict:
     prof.phone = clean(body.phone) or ""
     prof.website = clean(body.website) or ""
     prof.description = clean(body.description) or prof.description
+    if body.tone is not None:
+        prof.tone = clean(body.tone) or prof.tone
+    if body.hours is not None:
+        prof.hours = body.hours
+    if body.locations is not None:
+        prof.locations = [x for x in (clean(v) or "" for v in body.locations) if x][:50]
     city = clean(body.city) or ""
-    if city:
+    if city and (not prof.locations or prof.locations[0] != city):
         rest = list(prof.locations or [])[1:]
         prof.locations = [city, *rest]
     ob = dict(ctx.org.onboarding or {})

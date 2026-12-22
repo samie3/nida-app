@@ -4,6 +4,7 @@ import os
 
 from fastapi import APIRouter
 
+from app.addon_scope import OrgEngines
 from app.smart_key_detect import SmartKeyStore
 
 router = APIRouter(prefix="/api/v1/keys", tags=["smart-keys"])
@@ -18,7 +19,8 @@ def _pick_dir() -> str:
     return "/tmp/nida_smart_keys"
 
 
-_STORE = SmartKeyStore(_pick_dir())
+# One key list per company, saved encrypted in Postgres `org_addon_settings`, see app/addon_scope.py.
+_STORE = OrgEngines("smart_keys", _pick_dir, SmartKeyStore, files=("smart_keys.json",), secret=True)
 
 
 @router.get("/auto-detect")

@@ -67,18 +67,20 @@ def create_app() -> FastAPI:
     # 2026-12-22 add-on routers. Their handlers take no auth context, so the guard is applied here:
     # every route needs a signed-in user; reads need viewer, changes need admin (call rules: agent,
     # matching who may edit them on the Calls screen).
-    from app.deps import require_role_by_method
+    from app.addon_scope import org_guard
     from app.models import Role
     from app.routers import ab_hormozi as _ab_router
     from app.routers import addons as _addons_router
     from app.routers import call_controls as _lcc_router
     from app.routers import call_intelligence as _ci_router
     from app.routers import customer_care as _cc_router
+    from app.routers import smart_keys as _smart_keys_router
     from app.routers import smart_ops as _smart_ops_router
     from app.routers import social_outreach as _so_router
     from app.routers import unified_inbox as _ui_router
 
-    admin_guard = [Depends(require_role_by_method(Role.admin))]
+    # org_guard = require_role_by_method + binds the company, so each add-on uses that company's settings.
+    admin_guard = [Depends(org_guard(Role.admin))]
     for addon in (
         _so_router,
         _cc_router,
@@ -87,9 +89,10 @@ def create_app() -> FastAPI:
         _ab_router,
         _lcc_router,
         _addons_router,
+        _smart_keys_router,
     ):
         app.include_router(addon.router, dependencies=admin_guard)
-    app.include_router(_ci_router.router, dependencies=[Depends(require_role_by_method(Role.agent))])
+    app.include_router(_ci_router.router, dependencies=[Depends(org_guard(Role.agent))])
     for router in _feature_routers():  # every feature router enforces auth + tenant scope itself
         app.include_router(router)
     return app
@@ -171,6 +174,10 @@ def _feature_routers():
     from app.routers import sync, whatsapp_qr
 
     modules += [sync]
+    # Social DMs & auto-commenting (Instagram, X, TikTok; WhatsApp through the messaging channel).
+    from app.routers import social
+
+    modules += [social]
     return [m.router for m in modules] + [sync.owner, whatsapp_qr.router, whatsapp_qr.internal]
 
 

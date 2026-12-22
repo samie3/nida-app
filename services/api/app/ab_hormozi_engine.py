@@ -18,11 +18,21 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 DEFAULT_KB = {
-    "company": "ياجس",
-    "product": "yaajes.com",
+    "company": "",  # empty = the company's own name from its workspace profile
+    "product": "",  # empty = the company's own website
     "agent": "أبصر",
     "offer": "الباقات تبدأ من 194 ريال مع ضمان ذهبي",
 }
+
+def _brand() -> Dict[str, str]:
+    """The company's own name/website (workspace profile, then brand config); empty outside the API."""
+    try:
+        from app.addon_brand import current_brand
+
+        return current_brand()
+    except Exception:
+        return {"name": "", "name_en": "", "website": "", "domain": ""}
+
 
 DEFAULT_SETTINGS = {
     "enabled": True,
@@ -63,7 +73,7 @@ BUILTIN_VARIANTS: List[Dict[str, Any]] = [
         "angle": "zero_risk_trial",
         "label_en": "Zero-Risk Trial / Risk-Reversal",
         "call_script": "هلا وغلا {name}، معك {agent} من {company}.. ما أبي منك تشتري شي اليوم، بس أعطيك تجربة مجانية كاملة تشوف فيها النتيجة بعينك، وإذا ما ناسبتك ما عليك أي التزام.",
-        "msg_script": "هلا {name}، وش رأيك تجرب نظام {company} مجاناً بدون أي التزام أو بطاقة؟ تشوف النتيجة بنفسك وبعدها تقرر.",
+        "msg_script": "هلا {name}، وش رأيك تجرب نظام {company} ببلاش بدون أي التزام أو بطاقة؟ تشوف النتيجة بنفسك وبعدها تقرر.",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
@@ -73,7 +83,7 @@ BUILTIN_VARIANTS: List[Dict[str, Any]] = [
         "name": "نتائج متاجر سعودية",
         "angle": "local_social_proof",
         "label_en": "Local Saudi Social Proof",
-        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. شغالين حالياً مع متاجر وشركات سعودية مثلكم وقدروا يرفعون الردود والمبيعات من أول أسبوع، وحبيت أشاركك نفس الفكرة لمتجرك.",
+        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. شغالين الحين مع متاجر وشركات سعودية مثلكم وقدروا يرفعون الردود والمبيعات من أول أسبوع، وحبيت أشاركك نفس الفكرة لمتجرك.",
         "msg_script": "حياك {name}، عدة متاجر سعودية معنا رفعت استجابة عملائها من أول أسبوع عن طريق {company}. تحب تشوف كيف طبقوها؟",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
@@ -364,8 +374,8 @@ class ABHormoziEngine:
         vals = {
             "name": name_raw if name_raw else "يا غالي",
             "agent": str(ctx.get("agent_name") or kb.get("agent") or "أبصر").strip(),
-            "company": str(ctx.get("company") or kb.get("company") or "ياجس").strip(),
-            "product": str(ctx.get("product") or kb.get("product") or "yaajes.com").strip(),
+            "company": str(ctx.get("company") or kb.get("company") or _brand()["name"]).strip(),
+            "product": str(ctx.get("product") or kb.get("product") or _brand()["domain"] or _brand()["name"]).strip(),
             "offer": str(ctx.get("offer") or kb.get("offer") or DEFAULT_KB["offer"]).strip(),
         }
         tpl = variant["call_script"] if channel == "call" else variant["msg_script"]

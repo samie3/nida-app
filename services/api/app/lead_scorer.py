@@ -1,6 +1,6 @@
 """Business-Fit Lead Scoring Engine (0-100) for Google Maps & Social Media Leads.
 
-Pure Python, zero external dependencies, editable per-client Knowledge Base (defaults to yaajes.com).
+Pure Python, zero external dependencies, editable per-client Knowledge Base (empty name/domain = the company's own).
 """
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_KB: dict[str, Any] = {
-    "business_name": "Yaajes / ياجس",
-    "domain": "yaajes.com",
+    "business_name": "",
+    "domain": "",
     "min_keep_score": 40,
     "keywords": [
         # Arabic e-commerce, UGC, marketing, Saudi business
@@ -49,7 +49,7 @@ _GCC_TOKENS = (
     "+971", "+965", "+974", "+973", "+968",
     "الإمارات", "الامارات", "دبي", "الكويت", "قطر", "الدوحة", "البحرين", "عمان", "مسقط", "الخليج",
 )
-_ECOM_STORE_TOKENS = ("salla.sa", "salla.com", "zid.store", "zid.sa", "shopify", "woocommerce", "yaajes", "متجر", "store", "shop")
+_ECOM_STORE_TOKENS = ("salla.sa", "salla.com", "zid.store", "zid.sa", "shopify", "woocommerce", "متجر", "store", "shop")
 _BUYER_INTENT_TOKENS = (
     "whatsapp", "واتساب", "واتس", "للطلب", "اطلب", "order", "dm for", "للإعلان", "للاعلان",
     "ads", "hiring", "توظيف", "نبحث عن", "فرع", "فروع", "branch", "delivery", "توصيل",

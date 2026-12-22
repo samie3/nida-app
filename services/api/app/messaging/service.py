@@ -541,6 +541,15 @@ def receive(
     from app.automations.engine import emit  # local import: automations import messaging
 
     emit(db, org, "message_received", contact.id, {"channel": channel, "text": body[:500]}, now=now)
+    if channel == "whatsapp":
+        # Social module: AI auto-reply on WhatsApp when the company switched it on (default OFF).
+        from app.social.engine import on_whatsapp_inbound
+
+        try:
+            with db.begin_nested():
+                on_whatsapp_inbound(db, org, msg, now)
+        except Exception:  # noqa: BLE001 - an auto-reply problem must never lose the inbound message
+            logging.getLogger("nida.social").exception("whatsapp auto-reply failed")
     return msg
 
 

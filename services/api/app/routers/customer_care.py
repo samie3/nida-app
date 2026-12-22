@@ -4,10 +4,18 @@ import os
 
 from fastapi import APIRouter
 
+from app.addon_scope import OrgEngines
 from app.customer_care import CareStore
 
 router = APIRouter(prefix="/api/v1/customer-care", tags=["customer-care"])
-_CARE = CareStore(os.environ.get("CUSTOMER_CARE_DIR", "/tmp/nida_customer_care"))
+# One store per company; settings (they hold API keys) saved encrypted in Postgres, see app/addon_scope.py.
+_CARE = OrgEngines(
+    "customer_care",
+    os.environ.get("CUSTOMER_CARE_DIR", "/tmp/nida_customer_care"),
+    CareStore,
+    files=("customer_care_settings.json",),
+    secret=True,
+)
 
 
 @router.get("/settings")

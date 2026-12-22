@@ -243,7 +243,7 @@ def extract_raw_keys(text: str) -> List[Tuple[str, Optional[str]]]:
 def _http_probe(url: str, headers: Dict[str, str], timeout: float = 4.5) -> Tuple[int, int]:
     """Perform a lightweight GET probe. Returns (http_status, latency_ms). 0 = network error."""
     t0 = time.monotonic()
-    req = urllib.request.Request(url, headers={"User-Agent": "YaajesKeyCheck/1.0", **headers}, method="GET")
+    req = urllib.request.Request(url, headers={"User-Agent": "NidaKeyCheck/1.0", **headers}, method="GET")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             status = int(getattr(resp, "status", 200) or 200)

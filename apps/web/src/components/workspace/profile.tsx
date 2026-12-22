@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -12,6 +12,9 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useApi } from "@/lib/use-api";
+import { applyMagic, joinList, productsToSave, type FillTarget, type MagicProduct, type MagicResult } from "@/lib/magic-fill";
+import { cn } from "@/lib/utils";
+import { FILLED, MagicFill, MagicProducts } from "./magic-fill";
 
 type Hours = Record<string, [string, string] | null>;
 type Profile = {
@@ -54,6 +57,40 @@ function ProfileForm({ initial }: { initial: Profile }) {
   const [form, setForm] = React.useState<Profile>(initial);
   const [saving, setSaving] = React.useState(false);
   const [locText, setLocText] = React.useState(initial.locations.join("، "));
+  const locale = useLocale();
+  const tm = useTranslations("magicFill");
+  // Magic fill: what it changed (highlighted until saved), the form before it (undo), found products.
+  const [filled, setFilled] = React.useState<Set<string>>(new Set());
+  const [applied, setApplied] = React.useState<number | null>(null);
+  const [before, setBefore] = React.useState<{ form: Profile; locText: string } | null>(null);
+  const [products, setProducts] = React.useState<MagicProduct[]>([]);
+  const [picked, setPicked] = React.useState<Set<number>>(new Set());
+  const hl = (k: string) => (filled.has(k) ? FILLED : undefined);
+  const hint = (k: string, normal?: string) => (filled.has(k) ? tm("filledHint") : normal);
+
+  function onMagic(r: MagicResult) {
+    const current: FillTarget = { ...form, locations: locText.split(/[,،\n]/).map((s) => s.trim()).filter(Boolean) };
+    const { next, changed } = applyMagic(current, r.fields);
+    setBefore((b) => b ?? { form, locText });
+    setForm({ ...form, ...next, locations: next.locations });
+    if (changed.includes("locations")) setLocText(joinList(next.locations, locale));
+    setFilled(new Set([...filled, ...changed]));
+    setProducts(r.products);
+    setPicked(new Set(r.products.map((_, i) => i)));
+    setApplied(changed.length + r.products.length);
+  }
+
+  function undoMagic() {
+    if (before) {
+      setForm(before.form);
+      setLocText(before.locText);
+    }
+    setBefore(null);
+    setFilled(new Set());
+    setProducts([]);
+    setPicked(new Set());
+    setApplied(null);
+  }
 
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setDay = (day: string, v: [string, string] | null) => set("hours", { ...form.hours, [day]: v });
@@ -63,8 +100,15 @@ function ProfileForm({ initial }: { initial: Profile }) {
     try {
       const locations = locText.split(/[,،\n]/).map((s) => s.trim()).filter(Boolean);
       const saved = await api<Profile>("/workspace/profile", { method: "PUT", body: { ...form, locations } });
+      const items = productsToSave(products, picked);
+      const added = items.length ? await api<{ created: number }>("/workspace/products/bulk", { method: "POST", body: { items } }) : null;
       setForm(saved);
-      toast(tc("saved"));
+      setFilled(new Set());
+      setBefore(null);
+      setProducts([]);
+      setPicked(new Set());
+      setApplied(null);
+      toast(added && added.created > 0 ? tm("savedWithProducts", { n: added.created }) : tc("saved"));
     } catch (e) {
       toast(errorText(e), "error");
     } finally {
@@ -74,6 +118,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {canEdit && <MagicFill onResult={onMagic} onUndo={undoMagic} applied={applied} />}
       <Card>
         <CardHeader>
           <CardTitle>{t("basics")}</CardTitle>
@@ -81,8 +126,8 @@ function ProfileForm({ initial }: { initial: Profile }) {
         </CardHeader>
         <CardContent>
           <fieldset disabled={!canEdit} className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("name")} htmlFor="p-name">
-              <Input id="p-name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={200} />
+            <Field label={t("name")} htmlFor="p-name" hint={hint("name")}>
+              <Input id="p-name" className={hl("name")} value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={200} />
             </Field>
             <Field label={t("sector")} htmlFor="p-sector">
               <Select id="p-sector" value={SECTORS.includes(form.sector) ? form.sector : form.sector ? "other" : ""} onChange={(e) => set("sector", e.target.value)}>
@@ -94,29 +139,34 @@ function ProfileForm({ initial }: { initial: Profile }) {
                 ))}
               </Select>
             </Field>
-            <Field label={t("description")} htmlFor="p-desc" hint={t("descriptionHint")} className="sm:col-span-2">
-              <Textarea id="p-desc" value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />
+            <Field label={t("description")} htmlFor="p-desc" hint={hint("description", t("descriptionHint"))} className="sm:col-span-2">
+              <Textarea id="p-desc" className={hl("description")} value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} />
             </Field>
-            <Field label={t("tone")} htmlFor="p-tone" hint={t("toneHint")}>
-              <Input id="p-tone" value={form.tone} onChange={(e) => set("tone", e.target.value)} maxLength={200} />
+            <Field label={t("tone")} htmlFor="p-tone" hint={hint("tone", t("toneHint"))}>
+              <Input id="p-tone" className={hl("tone")} value={form.tone} onChange={(e) => set("tone", e.target.value)} maxLength={200} />
             </Field>
-            <Field label={t("phone")} htmlFor="p-phone">
-              <PhoneInput id="p-phone" value={form.phone} onChange={(v) => set("phone", v)} />
+            <Field label={t("phone")} htmlFor="p-phone" hint={hint("phone")}>
+              <PhoneInput id="p-phone" className={hl("phone")} value={form.phone} onChange={(v) => set("phone", v)} />
             </Field>
-            <Field label={t("website")} htmlFor="p-web">
-              <Input id="p-web" dir="ltr" inputMode="url" placeholder="https://" value={form.website} onChange={(e) => set("website", e.target.value)} />
+            <Field label={t("website")} htmlFor="p-web" hint={hint("website")}>
+              <Input id="p-web" className={hl("website")} dir="ltr" inputMode="url" placeholder="https://" value={form.website} onChange={(e) => set("website", e.target.value)} />
             </Field>
-            <Field label={t("locations")} htmlFor="p-loc" hint={t("locationsHint")}>
-              <Input id="p-loc" value={locText} onChange={(e) => setLocText(e.target.value)} />
+            <Field label={t("locations")} htmlFor="p-loc" hint={hint("locations", t("locationsHint"))}>
+              <Input id="p-loc" className={hl("locations")} value={locText} onChange={(e) => setLocText(e.target.value)} />
             </Field>
           </fieldset>
+          {products.length > 0 && (
+            <div className="mt-5 border-t border-[var(--border)] pt-5">
+              <MagicProducts products={products} picked={picked} onToggle={(i) => setPicked((p) => { const n = new Set(p); if (n.has(i)) n.delete(i); else n.add(i); return n; })} />
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className={cn(filled.has("hours") && "ring-2 ring-[var(--ring)]/40")}>
         <CardHeader>
           <CardTitle>{t("hours")}</CardTitle>
-          <CardDescription>{t("hoursHint")}</CardDescription>
+          <CardDescription>{filled.has("hours") ? tm("filledHint") : t("hoursHint")}</CardDescription>
         </CardHeader>
         <CardContent>
           <fieldset disabled={!canEdit} className="flex flex-col divide-y divide-[var(--border)]">

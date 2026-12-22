@@ -47,3 +47,16 @@ def test_smart_hangup_not_interested_offtopic_and_guard(tmp_path):
     assert r_ni["hangup"]["should_hangup"] is True
     r_q = store.analyze_turn("غير مهتم بس كم السعر؟")
     assert r_q["hangup"]["should_hangup"] is False
+
+
+def test_negated_want_is_not_interested_not_a_question():
+    """ "ما ابغى" / "ما أبي" / "مو مهتم" end the call; a real question after them keeps it going."""
+    from app.call_intelligence_ava import evaluate_turn_hangup, is_continuation
+
+    for text in ("ما ابغى", "ما أبي", "مو مهتم", "لا ما أبي شكرا", "ما ابي"):
+        assert not is_continuation(text), text
+        res = evaluate_turn_hangup(text, "", turn_index=2)
+        assert res["should_hangup"] is True, (text, res)
+    for text in ("ما ابغى بس كم السعر؟", "مو مهتم، كم السعر", "أبغى التفاصيل", "ابي السعر"):
+        assert is_continuation(text), text
+        assert evaluate_turn_hangup(text, "", turn_index=2)["should_hangup"] is False, text

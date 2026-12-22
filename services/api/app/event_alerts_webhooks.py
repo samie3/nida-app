@@ -22,6 +22,8 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from app.net_guard import UnsafeURL, is_public_url, safe_urlopen
+
 _LOCK = threading.RLock()
 
 SUPPORTED_EVENTS = (
@@ -240,7 +242,8 @@ class EventAlertsWebhooks:
                     urls = wh_in["urls"]
                     if isinstance(urls, str):
                         urls = [u.strip() for u in urls.replace("\n", ",").split(",") if u.strip()]
-                    clean_urls = [str(u).strip() for u in (urls or []) if str(u).strip().startswith(("http://", "https://"))]
+                    # Only http(s) to public addresses (no server-local, private or cloud-metadata targets).
+                    clean_urls = [str(u).strip() for u in (urls or []) if is_public_url(str(u).strip())]
                     wh["urls"] = clean_urls
                 if "signing_secret" in wh_in and str(wh_in["signing_secret"]).strip():
                     sec = str(wh_in["signing_secret"]).strip()
@@ -432,10 +435,13 @@ class EventAlertsWebhooks:
 
             req = urllib.request.Request(url, data=body, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=float(cfg["webhooks"].get("timeout_sec", 6))) as resp:
+                # Checked again right before sending (DNS may have changed since the URL was saved).
+                with safe_urlopen(req, timeout=float(cfg["webhooks"].get("timeout_sec", 6))) as resp:
                     results.append(self.record_attempt(did, 200 <= resp.status < 300, resp.status, ""))
             except urllib.error.HTTPError as e:
                 results.append(self.record_attempt(did, False, e.code, str(e)))
+            except UnsafeURL as e:
+                results.append(self.record_attempt(did, False, 0, f"blocked_url:{e}"))
             except Exception as e:
                 results.append(self.record_attempt(did, False, 0, str(e)))
         return results

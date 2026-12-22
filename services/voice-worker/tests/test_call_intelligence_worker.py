@@ -25,3 +25,12 @@ def test_smart_hangup_offtopic_strikes():
     assert s1 is False and st1 == 1
     s2, r2, st2 = evaluate_turn_smart_hangup("sing a song", ci, st1)
     assert s2 is True and r2 == "offtopic_emotional" and st2 == 2
+
+
+def test_negated_want_counts_as_not_interested():
+    """ "ما ابغى" / "ما أبي" / "مو مهتم" are a no, not a question ("أبغى ..." alone still is)."""
+    ci = {"hangup_on_not_interested": True}
+    for text in ("ما ابغى", "ما أبي", "مو مهتم", "ما ابي شكرا"):
+        assert evaluate_turn_smart_hangup(text, ci, 0)[:2] == (True, "not_interested"), text
+    for text in ("ما ابغى بس كم السعر؟", "أبغى التفاصيل"):
+        assert evaluate_turn_smart_hangup(text, ci, 0)[0] is False, text

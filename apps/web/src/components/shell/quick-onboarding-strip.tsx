@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 
 type OnboardingRes = {
   dismissed?: boolean;
-  steps?: { id: string; ready: boolean }[];
+  steps?: { id: string; ready: boolean; href?: string }[];
   counts?: { agents: number; contacts: number; lines: number; transport: string };
 };
 
@@ -40,25 +40,25 @@ export function QuickOnboardingStrip() {
   const steps = [
     {
       id: "hardware",
-      href: "/phones",
+      href: data.steps?.[0]?.href ?? "/phones",
       icon: Radio,
-      ready: data.steps?.[0]?.ready ?? true,
+      ready: data.steps?.[0]?.ready === true,
       title: t("stepVoice"),
       desc: t("stepVoiceDesc"),
     },
     {
       id: "ai",
-      href: "/agent-studio",
+      href: data.steps?.[1]?.href ?? "/agent-studio",
       icon: Bot,
-      ready: data.steps?.[1]?.ready ?? true,
+      ready: data.steps?.[1]?.ready === true,
       title: t("stepAgent"),
       desc: t("stepAgentDesc"),
     },
     {
       id: "kb",
-      href: "/leads",
+      href: data.steps?.[2]?.href ?? "/leads",
       icon: Users,
-      ready: data.steps?.[2]?.ready ?? true,
+      ready: data.steps?.[2]?.ready === true,
       title: t("stepLeads"),
       desc: t("stepLeadsDesc"),
     },

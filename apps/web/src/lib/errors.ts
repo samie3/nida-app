@@ -27,6 +27,11 @@ export const ERROR_FIXES: Record<string, { href: string; label: string }> = {
   provider_not_available: { href: "/settings?tab=channels", label: "setupChannel" },
   wa_qr_not_linked: { href: "/settings?tab=channels#wa-qr", label: "setupChannel" },
   agent_required: { href: "/agent-studio?open=new", label: "createAgent" },
+  social_keys_missing: { href: "/settings?tab=social#social-keys", label: "socialKeys" },
+  social_x_access_level: { href: "/settings?tab=social#social-keys-x", label: "socialKeys" },
+  social_reconnect_needed: { href: "/social?tab=accounts", label: "socialAccounts" },
+  social_not_connected: { href: "/social?tab=accounts", label: "socialAccounts" },
+  social_ai_unavailable: { href: "/integrations", label: "addKey" },
 };
 
 export type ErrorFix = { href: string; label: string };

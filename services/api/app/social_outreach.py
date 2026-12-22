@@ -360,7 +360,7 @@ def _profile_has_session(profile_path: str) -> bool:
 
 _AR_DM_OPENERS = [
     "السلام عليكم {name}،",
-    "أهلاً {name}،",
+    "أهلا {name}،",
     "حياك الله {name}،",
     "يا هلا {name}،",
     "مساء الخير {name}،",
@@ -370,7 +370,7 @@ _AR_DM_BODIES = [
     "شفت شغلكم الجميل في {topic} وشدني مستواه، وحبيت أشاركك فكرة سريعة ترفع تفاعل ومبيعات الحساب بفيديوهات طبيعية باللهجة السعودية.",
     "لاحظت محتواكم الرائع حول {topic}، عندنا تجربة سريعة ومجانية أول فيديو تعريفي ممكن يضاعف الوصول للعملاء المهتمين.",
     "يعطيكم العافية على محتوى {topic}، لو حابين نختبر فيديو قصير واقعي يجيب عملاء جدد بدون إعلانات معقدة، يسعدنا نرسل نموذج جاهز.",
-    "محتواكم في {topic} مميز فعلاً، نشتغل مع متاجر مشابهة على محتوى قصير يحول المشاهدات لطلبات مباشرة.",
+    "محتواكم في {topic} مميز صدق، نشتغل مع متاجر مشابهة على محتوى قصير يحول المشاهدات لطلبات مباشرة.",
 ]
 
 _AR_DM_CLOSERS = [
@@ -381,11 +381,11 @@ _AR_DM_CLOSERS = [
 ]
 
 _AR_COMMENT_TEMPLATES = [
-    "نقطة ممتازة فعلاً بخصوص {topic}، خصوصاً لما يكون المحتوى قريب من العميل ويجاوب على سؤاله مباشرة. بالتوفيق دايماً! ({cta})",
-    "طرح جميل ومفيد حول {topic}، التجربة الواقعية دايماً تعطي نتائج أقوى من الإعلان المباشر. يعطيكم العافية ({cta})",
+    "نقطة ممتازة صدق بخصوص {topic}، خصوصا لما يكون المحتوى قريب من العميل ويجاوب على سؤاله مباشرة. بالتوفيق دايم! ({cta})",
+    "طرح جميل ومفيد حول {topic}، التجربة الواقعية دايم تعطي نتائج أقوى من الإعلان المباشر. يعطيكم العافية ({cta})",
     "أبدعتوا في {topic}! إضافة لمسة طبيعية وسريعة في أول ٣ ثواني تفرق كثير في التفاعل. بالتوفيق ({cta})",
     "محتوى يفتح النفس في {topic}، استمروا! ولو أي أحد يبحث عن أفكار تطوير محتوى المتاجر يلقى نماذج مفيدة في {cta}",
-    "معلومة قيمة جداً عن {topic}، شكراً على المشاركة الواضحة والمختصرة. ({cta})",
+    "معلومة قيمة مرة عن {topic}، شكرا على المشاركة الواضحة والمختصرة. ({cta})",
 ]
 
 _EN_DM_OPENERS = [
@@ -430,6 +430,16 @@ def _load_human_kb_tone():
             return _hkt
         except Exception:
             return None
+
+
+def _brand() -> Dict[str, str]:
+    """The company's own name/website (workspace profile, then brand config); empty outside the API."""
+    try:
+        from app.addon_brand import current_brand
+
+        return current_brand()
+    except Exception:
+        return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
 class SocialOutreachStore:
@@ -557,8 +567,8 @@ class SocialOutreachStore:
             "mode": "approve_first",  # "approve_first" | "auto_send"
             "auto_comments_enabled": False,
             "google_dorking_enabled": False,
-            "business_name": "ياجس",
-            "business_cta_url": "https://yaajes.com",
+            "business_name": "",  # empty = the company's own name from its workspace profile
+            "business_cta_url": "",  # empty = the company's own website
             "default_language": "ar",
             "niche": "متاجر إلكترونية",
             "keywords": ["متجر إلكتروني", "تسويق", "فيديو UGC"],
@@ -1109,7 +1119,7 @@ class SocialOutreachStore:
         lang: str = "ar",
     ) -> str:
         st = self.get_settings()
-        cta = (cta_url or st.get("business_cta_url") or "https://yaajes.com").strip()
+        cta = (cta_url or st.get("business_cta_url") or _brand()["website"]).strip()
         name_val = (lead_name or ("أخوي" if lang == "ar" else "there")).strip()
         topic_val = (topic or st.get("niche") or ("المتاجر الإلكترونية" if lang == "ar" else "your niche")).strip()
 

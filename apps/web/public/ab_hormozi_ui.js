@@ -105,7 +105,6 @@
   function render() {
     var d = state.data;
     if (!d) { drawer.innerHTML = '<div class="ab-hdr"><h3>' + ICON_AB + ' A/B</h3></div><div class="ab-body">...</div>'; return; }
-    var win = d.winner;
     var html = '';
     html += '<div class="ab-hdr"><h3>' + ICON_AB + '<span>اختبار A/B · هورموزي</span></h3>';
     html += '<div style="display:flex;gap:6px">';

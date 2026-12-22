@@ -72,7 +72,7 @@
     '<span class="lcc-sig" id="lcc-sig" title="قوة تغطية الشبكة">' + signalSvg(0) + '<span id="lcc-sig-txt">--</span></span>',
     '<button class="lcc-btn" id="lcc-listen" title="استماع مباشر للمكالمة ON/OFF">' + SVG.listen + '<span>استماع</span></button>',
     '<button class="lcc-btn" id="lcc-handoff" title="تحويل أو دمج مكالمة مع المدير">' + SVG.merge + '<span>تحويل/دمج</span></button>',
-    '<button class="lcc-btn warn" id="lcc-skip" title="تخطي والاتصال بالرقم التالي فوراً">' + SVG.skip + '<span>التالي</span></button>',
+    '<button class="lcc-btn warn" id="lcc-skip" title="تخطي واتصل بالرقم التالي على طول">' + SVG.skip + '<span>التالي</span></button>',
     '<button class="lcc-btn" id="lcc-voices" title="مكتبة الأصوات والاستنساخ الأوفلاين">' + SVG.mic + '<span>الأصوات</span></button>',
   ].join("");
   document.body.appendChild(bar);
@@ -106,7 +106,7 @@
         const sig = d.signal || {};
         document.getElementById("lcc-sig").innerHTML = signalSvg(sig.bars) + '<span>' + (sig.operator || (sig.dbm ? sig.dbm + "dBm" : "EC25")) + "</span>";
       }
-    } catch (_) {}
+    } catch {}
   }
 
   document.getElementById("lcc-listen").onclick = async () => {
@@ -114,15 +114,15 @@
       const r = await api(CC_BASE + "/listen-toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       toast(r.live_listen_enabled ? "الاستماع المباشر: شغّال" : "الاستماع المباشر: مطفأ");
       refreshStatus();
-    } catch (_) { toast("تعذر تبديل الاستماع"); }
+    } catch { toast("تعذر تبديل الاستماع"); }
   };
 
   document.getElementById("lcc-skip").onclick = async () => {
     try {
       await api(CC_BASE + "/skip-next", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "user_fast_forward" }) });
-      toast("تم تخطي المكالمة والانتقال للتالي فوراً");
+      toast("تخطينا المكالمة ورحنا للتالي على طول");
       refreshStatus();
-    } catch (_) { toast("تعذر التخطي"); }
+    } catch { toast("تعذر التخطي"); }
   };
 
   document.getElementById("lcc-handoff").onclick = async () => {
@@ -168,7 +168,7 @@
     };
     mBody.querySelector("#b-opt").onclick = async () => {
       const r = await api(CC_BASE + "/signal/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ force: true }) });
-      toast(r.ok ? "تم تحسين تغطية الشبكة وجودة الصوت" : "المودم في مكالمة حالياً");
+      toast(r.ok ? "تم تحسين تغطية الشبكة وجودة الصوت" : "المودم في مكالمة الحين");
       refreshStatus();
     };
   };
@@ -197,7 +197,7 @@
         '<div style="display:flex;flex-direction:column;gap:8px">' + listHtml + "</div>",
         '<hr style="border:none;border-top:1px solid #e2e8f0;margin:4px 0">',
         '<div style="font-weight:700;font-size:13.5px">استنساخ صوت جديد (أوفلاين وسريع — 6 إلى 15 ثانية WAV/MP3/M4A)</div>',
-        '<input class="lcc-in" id="vc-name" placeholder="اسم الصوت (مثلاً: صوت محمد السعودي)">',
+        '<input class="lcc-in" id="vc-name" placeholder="اسم الصوت (مثل: صوت محمد السعودي)">',
         '<div class="lcc-row"><input type="file" id="vc-file" accept=".wav,.mp3,.m4a,.ogg,.webm,audio/*"><button class="lcc-act green" id="vc-upload">استنساخ وحفظ أوفلاين</button></div>',
       ].join("");
 
@@ -214,7 +214,7 @@
       mBody.querySelector("#vc-upload").onclick = async () => {
         const fileIn = mBody.querySelector("#vc-file");
         const nameIn = mBody.querySelector("#vc-name").value.trim();
-        if (!fileIn.files || !fileIn.files[0]) { toast("اختر ملف صوتي أولاً"); return; }
+        if (!fileIn.files || !fileIn.files[0]) { toast("اختر ملف صوتي أول"); return; }
         const fd = new FormData();
         fd.append("file", fileIn.files[0]);
         fd.append("name", nameIn || fileIn.files[0].name.replace(/\.[^.]+$/, ""));
@@ -227,7 +227,7 @@
           toast("فشل الاستنساخ: " + ((r && r.error) || "خطأ"));
         }
       };
-    } catch (_) {
+    } catch {
       mBody.innerHTML = '<div style="color:#dc2626">تعذر تحميل مكتبة الأصوات</div>';
     }
   }

@@ -37,6 +37,7 @@ ignore = ["S101", "B008", "S311"]
 "tests/*" = ["S105", "S106", "S108", "E501"]
 "alembic/*" = ["E501"]
 # 2026-12-22 add-on routers fall back to a /tmp data folder when /data/uploads is missing (dev only).
+"app/addon_scope.py" = ["S108"]
 "app/routers/{ab_hormozi,addons,call_controls,call_intelligence,customer_care,smart_keys,smart_ops,social_outreach,unified_inbox}.py" = ["S108"]
 
 [tool.pytest.ini_options]

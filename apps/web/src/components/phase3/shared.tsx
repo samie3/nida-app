@@ -3,7 +3,9 @@ import { Mail, MessageCircle, MessageSquareText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Channel, Message } from "./types";
+import { PlatformIcon } from "@/components/social/platform-icon";
+import { isSocialChannel } from "@/lib/social";
+import type { Channel, Message, MessageChannel } from "./types";
 
 const ICON = { sms: MessageSquareText, whatsapp: MessageCircle, email: Mail } as const;
 const TONE: Record<Channel, string> = {
@@ -12,12 +14,13 @@ const TONE: Record<Channel, string> = {
   email: "text-warning",
 };
 
-export function ChannelIcon({ channel, className }: { channel: Channel; className?: string }) {
+export function ChannelIcon({ channel, className }: { channel: MessageChannel; className?: string }) {
+  if (isSocialChannel(channel)) return <PlatformIcon platform={channel} className={className} />;
   const Icon = ICON[channel] ?? MessageSquareText;
   return <Icon aria-hidden className={cn("size-4", TONE[channel], className)} />;
 }
 
-export function ChannelBadge({ channel }: { channel: Channel }) {
+export function ChannelBadge({ channel }: { channel: MessageChannel }) {
   const t = useTranslations("inbox");
   return (
     <Badge className="gap-1.5">
@@ -44,6 +47,7 @@ export function MessageStatus({ m }: { m: Message }) {
 export function Avatar({ name, className }: { name: string; className?: string }) {
   const letters = (name || "?")
     .trim()
+    .replace(/^@/, "") // social handles: "@sara" -> "S"
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0])

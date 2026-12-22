@@ -33,7 +33,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const sync = (await import(`../../messages/sync/${locale}.json`)).default as Messages;
   const intg = (await import(`../../messages/intg/${locale}.json`)).default as Messages;
   const ui = (await import(`../../messages/ui/${locale}.json`)).default as Messages;
-  const messages = [site, account, platform, phase3, google, smart, telephony, ux, simbox, sync, intg, ui].reduce((acc, m) => merge(acc, m), { ...base } as Messages);
+  const social = (await import(`../../messages/social/${locale}.json`)).default as Messages;
+  const messages = [site, account, platform, phase3, google, smart, telephony, ux, simbox, sync, intg, ui, social].reduce((acc, m) => merge(acc, m), { ...base } as Messages);
   // The product name comes from src/config/brand.ts (single place to rename): every "{brand}" in the
   // message files is filled in here, so no message hard-codes the name.
   const name = brandName(locale);

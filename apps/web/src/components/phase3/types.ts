@@ -1,10 +1,12 @@
 export type Channel = "sms" | "whatsapp" | "email";
 export const CHANNELS: Channel[] = ["whatsapp", "sms", "email"];
+/** Channels a message can arrive on: the sending channels plus social DMs (replied to from Social). */
+export type MessageChannel = Channel | "instagram" | "tiktok" | "x";
 
 export type Message = {
   id: string;
   contact_id: string | null;
-  channel: Channel;
+  channel: MessageChannel;
   direction: "in" | "out";
   status: "queued" | "sending" | "sent" | "delivered" | "read" | "failed" | "received" | "blocked";
   purpose: string;

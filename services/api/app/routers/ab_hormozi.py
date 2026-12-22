@@ -6,6 +6,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
 from app.ab_hormozi_engine import ABHormoziEngine
+from app.addon_scope import OrgEngines
 
 router = APIRouter(tags=["ab-testing"])
 
@@ -19,7 +20,8 @@ def _pick_dir() -> str:
     return "/tmp/nida_ab_hormozi"
 
 
-_ENGINE = ABHormoziEngine(_pick_dir())
+# One engine per company; settings in Postgres `org_addon_settings`, see app/addon_scope.py.
+_ENGINE = OrgEngines("ab_hormozi", _pick_dir, ABHormoziEngine, files=("ab_hormozi_settings.json",))
 _APPROVED_VOICES = [
     {
         "id": "gemini_sulafat",

@@ -7,6 +7,7 @@ import os
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
+from app.addon_scope import OrgEngines
 from app.ec25_mcp_sidecar import MCPSidecarManager
 from app.event_alerts_webhooks import EventAlertsWebhooks
 from app.inbound_dtmf_router import InboundDTMFRouter
@@ -25,10 +26,28 @@ def _pick_dir() -> str:
 
 
 _DATA_DIR = _pick_dir()
-_MCP = MCPSidecarManager(_DATA_DIR, default_api_base="http://127.0.0.1:8000")
-_DTMF = InboundDTMFRouter(_DATA_DIR)
-_ALERTS = EventAlertsWebhooks(_DATA_DIR)
-_MODEMS = MultiModemRegistry(_DATA_DIR, system_name="nida-ai")
+# One engine per company; settings in Postgres `org_addon_settings` (encrypted: they hold tokens/secrets).
+_MCP = OrgEngines(
+    "ec25_mcp",
+    _DATA_DIR,
+    lambda d: MCPSidecarManager(d, default_api_base="http://127.0.0.1:8000"),
+    files=("mcp_sidecar_settings.json",),
+    secret=True,
+)
+_DTMF = OrgEngines("ec25_dtmf", _DATA_DIR, InboundDTMFRouter, files=("inbound_dtmf_settings.json",))
+_ALERTS = OrgEngines(
+    "event_alerts_webhooks",
+    _DATA_DIR,
+    EventAlertsWebhooks,
+    files=("event_alerts_settings.json",),
+    secret=True,
+)
+_MODEMS = OrgEngines(
+    "ec25_modems",
+    _DATA_DIR,
+    lambda d: MultiModemRegistry(d, system_name="nida-ai"),
+    files=("modem_instances.json",),
+)
 
 
 @router.get("/static/inbound_addons_ui.js")

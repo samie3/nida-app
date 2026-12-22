@@ -242,7 +242,7 @@
         "other": "Other"
       },
       "description": "What you do",
-      "descriptionHint": "Two or three sentences, as you'd tell a new employee.",
+      "descriptionHint": "Two or three sentences, as you'd tell a new employee — or paste your link above and we'll fill it.",
       "tone": "Tone of voice",
       "toneHint": "e.g. warm and professional, short sentences",
       "phone": "Main phone",
@@ -1555,5 +1555,50 @@
     "stepAgentDesc": "Configure script, tone, and dialect",
     "stepLeads": "Leads & Call Lists",
     "stepLeadsDesc": "Import contacts and launch campaigns"
+  },
+  "magicFill": {
+    "title": "Fill it in one go",
+    "hint": "Paste your Google Maps link, website or Instagram, or type a few words about your business.",
+    "placeholder": "Google Maps link, website, or what you offer",
+    "go": "Fill",
+    "reading": {
+      "maps": "Reading the place from the map…",
+      "website": "Reading your site and services pages…",
+      "social": "Reading the profile and its link…",
+      "text": "Tidying up your words…"
+    },
+    "filled": "Filled {n, plural, one {# field} other {# fields}}. Check them before saving.",
+    "nothingNew": "Nothing new beyond what you already have.",
+    "filledHint": "Filled for you — give it a look.",
+    "undo": "Undo",
+    "addKey": "Add key",
+    "notice": {
+      "no_ai_key": "We filled the basics. Add an AI key to get the full description, services and hours.",
+      "ai_unavailable": "We filled the basics. Your AI keys are busy right now — check them or try again shortly."
+    },
+    "fix": {
+      "edit": "Edit link",
+      "retry": "Try again",
+      "words": "Use words"
+    },
+    "errors": {
+      "magic_fill_empty": "Paste a link or type a few words about your business.",
+      "magic_fill_bad_link": "That link doesn't work. Make sure it starts with https.",
+      "magic_fill_blocked": "We can't open that link. Use a public web link.",
+      "magic_fill_unreachable": "We couldn't open that link. Check it, or describe what you offer in words.",
+      "magic_fill_nothing": "Nothing useful on that page. Describe what you offer in words and we'll tidy it up.",
+      "magic_fill_busy": "Too many tries in a row. Give it a minute.",
+      "magic_fill_social_wall": "That profile is behind a login. Paste your website or Google Maps link instead."
+    },
+    "productsTitle": "Services & products we found",
+    "productsHint": "Ticked ones are added to your services when you save.",
+    "productsPicked": "{n} of {total}",
+    "noPrice": "No price",
+    "alsoFound": "Also found (saved when you continue)",
+    "savedWithProducts": "Saved, and added {n, plural, one {# service} other {# services}}.",
+    "tip": {
+      "add_website": "The link only shares the name and address. Paste your website to get services and hours."
+    },
+    "pasteWebsite": "Paste website"
   }
 }

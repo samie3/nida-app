@@ -17,6 +17,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from app.net_guard import UnsafeURL, safe_urlopen
+
 AST_TZ = dt.timezone(dt.timedelta(hours=3))
 
 SECRET_FIELDS = (
@@ -53,6 +55,16 @@ DEFAULT_PRODUCT_KB: List[Dict[str, Any]] = [
     },
 ]
 
+
+def _brand() -> Dict[str, str]:
+    """The company's own name/website (workspace profile, then brand config); empty outside the API."""
+    try:
+        from app.addon_brand import current_brand
+
+        return current_brand()
+    except Exception:
+        return {"name": "", "name_en": "", "website": "", "domain": ""}
+
 DEFAULT_CARE_SETTINGS: Dict[str, Any] = {
     "calendar_real_availability_check": True,
     "calendar_provider": "google",  # google | calcom | both
@@ -77,8 +89,8 @@ DEFAULT_CARE_SETTINGS: Dict[str, Any] = {
     "quote_channels": ["whatsapp", "email"],
     "quote_send_mode": "approve_first",  # approve_first | auto_send
     "company_profile_pdf_path": "",
-    "company_name": "Yajes | ياجس",
-    "company_website": "https://yaajes.com",
+    "company_name": "",  # empty = the company's own name from its workspace profile
+    "company_website": "",  # empty = the company's own website
     "product_kb": DEFAULT_PRODUCT_KB,
     "saudi_pronunciation_norm": True,
     "voice_priority": [
@@ -119,14 +131,15 @@ def _default_http(
     timeout: int = 12,
 ) -> Dict[str, Any]:
     data = json.dumps(body).encode("utf-8") if body is not None else None
-    hdrs = {"User-Agent": "Yajes-CustomerCare/1.0"}
+    hdrs = {"User-Agent": "Nida-CustomerCare/1.0"}
     if body is not None:
         hdrs["Content-Type"] = "application/json"
     if headers:
         hdrs.update(headers)
     req = urllib.request.Request(url, data=data, headers=hdrs, method=method.upper())
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        # Typed-in URLs (booking API, Apps Script webhook): public http(s) only, no redirects.
+        with safe_urlopen(req, timeout=timeout) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
             try:
                 parsed = json.loads(raw) if raw else {}
@@ -136,6 +149,8 @@ def _default_http(
     except urllib.error.HTTPError as e:
         raw = e.read().decode("utf-8", errors="ignore") if e.fp else str(e)
         return {"ok": False, "status": e.code, "error": raw[:400]}
+    except UnsafeURL as e:
+        return {"ok": False, "status": 0, "error": f"blocked_url:{e}"}
     except Exception as e:
         return {"ok": False, "status": 0, "error": str(e)[:400]}
 
@@ -403,7 +418,7 @@ class CareStore:
                     "start": start_dt.isoformat(),
                     "attendee": {
                         "name": lead_name or "عميل",
-                        "email": lead_email or "client@yaajes.com",
+                        "email": lead_email or f"client@{_brand()['domain'] or 'example.com'}",
                         "timeZone": "Asia/Riyadh",
                     },
                 },
@@ -506,7 +521,7 @@ class CareStore:
         greet = f"حياك الله يا {name}" if name else "حياك الله"
 
         if tag_norm == "callback":
-            msg = f"{greet}، بس حبيت أتطمن عليك مثل ما اتفقنا. متى ما ناسبك وقت قصير نكمل كلامنا أنا حاضر وبراحتك تماماً."
+            msg = f"{greet}، بس حبيت أتطمن عليك مثل ما اتفقنا. متى ما ناسبك وقت قصير نكمل كلامنا أنا حاضر وعلى راحتك."
         elif tag_norm == "ready_to_pay":
             msg = f"{greet}، بس حبيت أذكرك بلطف بخصوص الباقة اللي اخترتها. لو لسه حاب نبدأ أو عندك أي استفسار قبلها أنا موجود بأي وقت يناسبك."
         else:
@@ -627,7 +642,7 @@ class CareStore:
 
         lines = [
             f"QUOTATION  {quote_no}",
-            f"From: {cfg.get('company_name', 'Yajes')}  ({cfg.get('company_website', 'https://yaajes.com')})",
+            f"From: {cfg.get('company_name') or _brand()['name_en']}  ({cfg.get('company_website') or _brand()['website'] or '-'})",
             f"Date: {_now_ast().strftime('%Y-%m-%d %H:%M AST')}",
             f"Client: {lead_name or 'Valued Client'}   Phone: {lead_phone or '-'}",
             "----------------------------------------------------------------",

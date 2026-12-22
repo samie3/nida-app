@@ -26,7 +26,7 @@ _CCFC_REASONS = {
 }
 
 _DEFAULT_GREETING = (
-    "أهلاً وسهلاً، حيّاك الله! "
+    "أهلا وسهلا، حيّاك الله! "
     "اضغط 1 للمبيعات والمساعد الذكي، "
     "اضغط 2 لخدمة العملاء والتحويل المباشر، "
     "اضغط 3 لترك طلب معاودة اتصال، "
@@ -289,7 +289,7 @@ class InboundDTMFRouter:
         if not entry:
             result["matched"] = False
             result["action"] = dm.get("invalid_fallback", "repeat_then_ai")
-            result["announce"] = "عذراً، الاختيار غير صحيح. " + dm.get("greeting_text", _DEFAULT_GREETING)
+            result["announce"] = "المعذرة، الاختيار مو صحيح. " + dm.get("greeting_text", _DEFAULT_GREETING)
             return result
 
         action = entry.get("action", "ai_agent")

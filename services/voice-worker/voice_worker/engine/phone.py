@@ -123,8 +123,10 @@ _CI_CONTINUATION_RE = _ci_re.compile(
     r"\b(?:but|however|wait|how\s+much|price|pricing|details|question|whatsapp|tell\s+me\s+(?:more|about))\b)",
     _ci_re.IGNORECASE,
 )
+# "ما ابغى" / "ما أبي" (I don't want) is a refusal, not the "أبغى ..." (I want ...) of a question.
+_CI_NEGATED_WANT_RE = _ci_re.compile(r"(?:ما|لا|مو|مب)\s*(?:أبغى|ابغى|أبغي|ابغي|أبي|ابي|ودي)(?=\s|$|[،,.!])")
 _CI_NOT_INTERESTED_RE = _ci_re.compile(
-    r"(?:غير\s*مهتم|مو\s*مهتم|مش\s*مهتم|لست\s*مهتم|ما\s*أبغى|ما\s*ابغى|ما\s*أحتاج|ما\s*احتاج|لا\s*تتصل|امسح\s*رقمي|شيل\s*رقمي|"
+    r"(?:غير\s*مهتم|مو\s*مهتم|مش\s*مهتم|لست\s*مهتم|ما\s*أبغى|ما\s*ابغى|ما\s*أبي|ما\s*ابي|ما\s*أحتاج|ما\s*احتاج|لا\s*تتصل|امسح\s*رقمي|شيل\s*رقمي|"
     r"\b(?:not\s+interested|no\s+thanks|do\s+not\s+call|don't\s+call|remove\s+my\s+number|stop\s+calling)\b)",
     _ci_re.IGNORECASE,
 )
@@ -139,7 +141,7 @@ def evaluate_turn_smart_hangup(text: str, ci: dict, strikes: int = 0) -> tuple[b
     """Evaluate a live caller utterance for smart auto-hangup (not-interested / off-topic)."""
     if not text or not ci:
         return False, None, strikes
-    if _CI_CONTINUATION_RE.search(text):
+    if _CI_CONTINUATION_RE.search(_CI_NEGATED_WANT_RE.sub(" ", text)):
         return False, None, strikes
     if ci.get("hangup_on_not_interested", True) and _CI_NOT_INTERESTED_RE.search(text):
         return True, "not_interested", strikes

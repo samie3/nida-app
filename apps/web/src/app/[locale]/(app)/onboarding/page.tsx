@@ -14,6 +14,8 @@ import { useToast } from "@/components/ui/toast";
 import { Link } from "@/i18n/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useFormat } from "@/lib/format";
+import { applyMagic, productsToSave, type MagicHours, type MagicProduct, type MagicResult } from "@/lib/magic-fill";
+import { FILLED, MagicFill, MagicProducts } from "@/components/workspace/magic-fill";
 import { cn } from "@/lib/utils";
 
 type State = {
@@ -44,6 +46,44 @@ export default function OnboardingPage() {
   const [step, setStep] = React.useState<Step>(1);
   const [failed, setFailed] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const tm = useTranslations("magicFill");
+  const tp = useTranslations("workspace.profile");
+  // Magic fill (step 2): values put into the form (remounted with `formKey`), extras saved on "Next".
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const [formKey, setFormKey] = React.useState(0);
+  const [prefill, setPrefill] = React.useState<Partial<State["business"]> | null>(null);
+  const [extras, setExtras] = React.useState<{ tone: string; hours: MagicHours; locations: string[] } | null>(null);
+  const [filled, setFilled] = React.useState<Set<string>>(new Set());
+  const [applied, setApplied] = React.useState<number | null>(null);
+  const [products, setProducts] = React.useState<MagicProduct[]>([]);
+  const [picked, setPicked] = React.useState<Set<number>>(new Set());
+  const hl = (k: string) => (filled.has(k) ? FILLED : undefined);
+
+  const onMagic = (r: MagicResult) => {
+    const cur = Object.fromEntries(new FormData(formRef.current ?? undefined)) as Record<string, string>;
+    const base = { name: cur.name ?? "", phone: cur.phone ?? "", website: cur.website ?? "", description: cur.description ?? "", city: cur.city ?? "" };
+    const { next, changed } = applyMagic({ name: base.name, phone: base.phone, website: base.website, description: base.description }, r.fields);
+    const city = r.fields.locations[0] ?? "";
+    const cityChanged = !!city && city !== base.city;
+    setPrefill({ ...base, ...next, description: (next.description ?? "").slice(0, 2000), city: cityChanged ? city : base.city });
+    setExtras({ tone: r.fields.tone, hours: r.fields.hours, locations: r.fields.locations });
+    const all = new Set<string>([...changed, ...(cityChanged ? ["city"] : [])]);
+    setFilled(all);
+    setProducts(r.products);
+    setPicked(new Set(r.products.map((_, i) => i)));
+    const extraCount = (r.fields.tone ? 1 : 0) + (Object.keys(r.fields.hours).length ? 1 : 0);
+    setApplied(all.size + extraCount + r.products.length);
+    setFormKey((k) => k + 1);
+  };
+  const undoMagic = () => {
+    setPrefill(null);
+    setExtras(null);
+    setFilled(new Set());
+    setProducts([]);
+    setPicked(new Set());
+    setApplied(null);
+    setFormKey((k) => k + 1);
+  };
   const Back = locale === "ar" ? ArrowRight : ArrowLeft;
   const Next = locale === "ar" ? ArrowLeft : ArrowRight;
 
@@ -78,8 +118,21 @@ export default function OnboardingPage() {
 
   const saveBusiness = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget));
-    run("business", () => api<State>("/onboarding/business", { method: "PUT", body: f }), 3);
+    const f: Record<string, unknown> = Object.fromEntries(new FormData(e.currentTarget));
+    if (extras) {
+      if (extras.tone) f.tone = extras.tone;
+      if (Object.keys(extras.hours).length) f.hours = extras.hours;
+      if (extras.locations.length) f.locations = extras.locations;
+    }
+    const items = productsToSave(products, picked);
+    run(
+      "business",
+      async () => {
+        if (items.length) await api("/workspace/products/bulk", { method: "POST", body: { items } });
+        return api<State>("/onboarding/business", { method: "PUT", body: f });
+      },
+      3,
+    );
   };
 
   const finish = async () => {
@@ -169,23 +222,65 @@ export default function OnboardingPage() {
             })}
           </div>
         ) : step === 2 ? (
-          <Card className="p-6 sm:p-8 animate-slide-up">
-            <form onSubmit={saveBusiness} className="grid gap-5 sm:grid-cols-2">
+          <Card className="flex flex-col gap-6 p-6 sm:p-8 animate-slide-up">
+            {canEdit && <MagicFill onResult={onMagic} onUndo={undoMagic} applied={applied} />}
+            <form key={formKey} ref={formRef} onSubmit={saveBusiness} className="grid gap-5 sm:grid-cols-2">
               <Field label={t("name")} htmlFor="ob-name" className="sm:col-span-2">
-                <Input id="ob-name" name="name" required maxLength={200} defaultValue={state.business.name || me.org.name} />
+                <Input id="ob-name" name="name" required maxLength={200} className={hl("name")} defaultValue={prefill?.name ?? (state.business.name || me.org.name)} />
               </Field>
               <Field label={t("phone")} htmlFor="ob-phone">
-                <PhoneInput id="ob-phone" name="phone" placeholder="05xxxxxxxx" maxLength={32} defaultValue={state.business.phone} />
+                <PhoneInput id="ob-phone" name="phone" placeholder="05xxxxxxxx" maxLength={32} className={hl("phone")} defaultValue={prefill?.phone ?? state.business.phone} />
               </Field>
               <Field label={t("city")} htmlFor="ob-city">
-                <Input id="ob-city" name="city" maxLength={120} defaultValue={state.business.city} />
+                <Input id="ob-city" name="city" maxLength={120} className={hl("city")} defaultValue={prefill?.city ?? state.business.city} />
               </Field>
               <Field label={t("website")} htmlFor="ob-web" className="sm:col-span-2">
-                <Input id="ob-web" name="website" dir="ltr" inputMode="url" placeholder="https://" maxLength={300} defaultValue={state.business.website} />
+                <Input id="ob-web" name="website" dir="ltr" inputMode="url" placeholder="https://" maxLength={300} className={hl("website")} defaultValue={prefill?.website ?? state.business.website} />
               </Field>
               <Field label={t("description")} htmlFor="ob-desc" hint={t("descriptionHint")} className="sm:col-span-2">
-                <Textarea id="ob-desc" name="description" rows={4} maxLength={2000} defaultValue={state.business.description} />
+                <Textarea id="ob-desc" name="description" rows={4} maxLength={2000} className={hl("description")} defaultValue={prefill?.description ?? state.business.description} />
               </Field>
+              {extras && (extras.tone || Object.keys(extras.hours).length > 0 || extras.locations.length > 1) && (
+                <div className="flex flex-col gap-2 rounded-xl border border-accent/30 bg-accent-soft/50 p-3 text-sm sm:col-span-2">
+                  <span className="text-xs font-medium text-muted">{tm("alsoFound")}</span>
+                  {extras.tone && (
+                    <p>
+                      <span className="text-muted">{tp("tone")}: </span>
+                      {extras.tone}
+                    </p>
+                  )}
+                  {Object.keys(extras.hours).length > 0 && (
+                    <p>
+                      <span className="text-muted">{tp("hours")}: </span>
+                      {Object.entries(extras.hours)
+                        .map(([d, v]) => `${tp(`days.${d}`)} ${v ? `\u2068${v[0]}–${v[1]}\u2069` : tp("closed")}`)
+                        .join(locale === "ar" ? "، " : ", ")}
+                    </p>
+                  )}
+                  {extras.locations.length > 1 && (
+                    <p>
+                      <span className="text-muted">{tp("locations")}: </span>
+                      {extras.locations.join(locale === "ar" ? "، " : ", ")}
+                    </p>
+                  )}
+                </div>
+              )}
+              {products.length > 0 && (
+                <div className="sm:col-span-2">
+                  <MagicProducts
+                    products={products}
+                    picked={picked}
+                    onToggle={(i) =>
+                      setPicked((p) => {
+                        const n = new Set(p);
+                        if (n.has(i)) n.delete(i);
+                        else n.add(i);
+                        return n;
+                      })
+                    }
+                  />
+                </div>
+              )}
               <div className="flex flex-col-reverse gap-3 sm:col-span-2 sm:flex-row sm:justify-between">
                 <Button type="button" variant="ghost" onClick={() => setStep(1)}>
                   <Back className="size-4" />

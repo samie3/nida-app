@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
  * t(`caps.${c}`) are checked up to their fixed part (the "caps" group must exist).
  */
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const FILES = ["", "site/", "account/", "platform/", "phase3/", "google/", "smart/", "telephony/", "ux/", "simbox/", "sync/", "intg/", "ui/"];
+const FILES = ["", "site/", "account/", "platform/", "phase3/", "google/", "smart/", "telephony/", "ux/", "simbox/", "sync/", "intg/", "ui/", "social/"];
 type Tree = Record<string, unknown>;
 const read = (f: string) => JSON.parse(readFileSync(join(ROOT, "messages", `${f}.json`), "utf8")) as Tree;
 const deepMerge = (a: Tree, b: Tree): Tree => {

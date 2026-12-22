@@ -4,6 +4,8 @@ import os
 
 from fastapi import APIRouter
 
+from app.addon_scope import OrgEngines
+from app.config import get_settings
 from app.social_outreach import SocialOutreachStore
 
 router = APIRouter(prefix="/api/v1/social-outreach", tags=["social-outreach"])
@@ -18,7 +20,10 @@ def _pick_dir() -> str:
     return "/tmp/nida_social_outreach"
 
 
-_SOCIAL = SocialOutreachStore(_pick_dir())
+# One store per company; settings in Postgres `org_addon_settings`, see app/addon_scope.py.
+_SOCIAL = OrgEngines(
+    "social_outreach", _pick_dir, SocialOutreachStore, files=("social_outreach_settings.json",), secret=True
+)
 
 
 @router.get("/settings")
@@ -36,7 +41,9 @@ def connect_so_platform(body: dict):
     b = body or {}
     return _SOCIAL.connect_platform(
         platform=b.get("platform", ""),
-        launch=bool(b.get("launch", False)),
+        # Opening a browser on the server is the legacy connect flow: admins only (router guard) and
+        # only when SOCIAL_BROWSER_CONNECT=true. The Social screen connects through official APIs.
+        launch=bool(b.get("launch", False)) and get_settings().social_browser_connect,
         mark_connected=b.get("mark_connected", None),
     )
 

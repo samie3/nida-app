@@ -1,0 +1,242 @@
+{
+  "nav": {
+    "social": "Social"
+  },
+  "settings": {
+    "tabs": {
+      "social": "Social"
+    }
+  },
+  "inbox": {
+    "channel": {
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "x": "X"
+    },
+    "socialReplyHint": "Reply to this conversation from Social.",
+    "openSocial": "Open in Social"
+  },
+  "fix": {
+    "socialKeys": "Add app keys",
+    "socialAccounts": "Open accounts",
+    "socialSwitches": "Open switches"
+  },
+  "errors": {
+    "social_keys_missing": "Add this platform's app keys first.",
+    "social_invalid_app_key": "That key doesn't look right. Copy it again without spaces.",
+    "social_opted_out": "This customer asked not to be messaged.",
+    "social_unsupported": "This platform doesn't allow that yet.",
+    "social_ai_unavailable": "Couldn't write a suggestion right now. Check your AI keys.",
+    "social_nothing_to_answer": "There's no customer message to answer yet.",
+    "social_template_required": "Write the reply text, or switch to AI reply.",
+    "social_not_connected": "Connect this account first.",
+    "social_no_recipient": "We don't know this customer's account on that platform.",
+    "social_reconnect_needed": "The connection expired. Connect the account again.",
+    "social_rate_limited": "The platform asked us to slow down. Try again in a few minutes.",
+    "social_x_access_level": "Your X developer plan doesn't include messages yet.",
+    "social_no_permission": "The platform refused. Check the permissions you approved.",
+    "social_platform_error": "The platform didn't accept it. Try again shortly.",
+    "social_timeout": "The platform took too long to answer.",
+    "social_unreachable": "Couldn't reach the platform."
+  },
+  "social": {
+    "title": "Social",
+    "subtitle": "DMs from Instagram, X, TikTok and WhatsApp in one place, plus automatic comment replies.",
+    "platform": {
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "x": "X",
+      "whatsapp": "WhatsApp"
+    },
+    "tabs": {
+      "inbox": "Messages",
+      "rules": "Auto-comment",
+      "accounts": "Accounts",
+      "log": "Activity"
+    },
+    "pause": {
+      "pause": "Pause all",
+      "resume": "Resume",
+      "pauseTip": "Stop every automatic reply and comment right away",
+      "paused": "Everything automatic is paused",
+      "pausedBody": "No one gets an automatic reply or comment until an admin resumes.",
+      "pausedToast": "Paused. Nothing automatic will go out.",
+      "resumedToast": "Resumed."
+    },
+    "today": "{n} of {cap} automatic actions today",
+    "offBanner": "Automatic replies are off for every platform.",
+    "offBannerAction": "Turn on",
+    "inbox": {
+      "search": "Search name or handle",
+      "all": "All",
+      "emptyTitle": "No messages yet",
+      "emptyBody": "Connect an account and new DMs show up here.",
+      "emptyAction": "Connect accounts",
+      "noMatch": "Nothing matches",
+      "pickTitle": "Pick a conversation",
+      "pickBody": "Choose a conversation on the left to read and reply.",
+      "replyVia": "Reply on",
+      "typeReply": "Write a reply…",
+      "send": "Send",
+      "suggest": "Suggest a reply",
+      "suggestTip": "Writes a reply from your business info. You review it before sending.",
+      "suggested": "Suggestion ready. Edit it if you like, then send.",
+      "sent": "Sent",
+      "optedOut": "This customer asked not to be messaged.",
+      "noDmHere": "This platform doesn't allow replying to DMs from here yet.",
+      "auto": "Automatic",
+      "back": "Back",
+      "you": "You",
+      "loadError": "Couldn't load messages."
+    },
+    "rules": {
+      "title": "Auto-comment rules",
+      "subtitle": "When a comment on your posts matches, we reply on your behalf.",
+      "add": "New rule",
+      "emptyTitle": "No rules yet",
+      "emptyBody": "Add a rule, for example reply to “price” with an invite to DM.",
+      "name": "Rule name",
+      "namePlaceholder": "Price questions",
+      "platform": "Platform",
+      "keywords": "Keywords",
+      "keywordsHint": "Separate with commas. Leave empty to answer every comment.",
+      "keywordsPlaceholder": "price, how much, cost",
+      "everyComment": "Every comment",
+      "mode": "Reply with",
+      "modeTemplate": "Fixed text",
+      "modeAi": "AI reply",
+      "modeAiHint": "Written from your business info and tone. Never names your tools.",
+      "template": "Reply text",
+      "templateHint": "'{name}' becomes the commenter's handle.",
+      "templatePlaceholder": "Hi '{name}', sent you the details by DM",
+      "dailyCap": "Max per day",
+      "quiet": "Quiet hours",
+      "quietHint": "No automatic replies in this window (your company time).",
+      "from": "From",
+      "to": "To",
+      "enabled": "Rule on",
+      "save": "Save rule",
+      "delete": "Delete rule",
+      "deleted": "Rule deleted",
+      "saved": "Rule saved",
+      "switchOff": "Auto-comment is off for {platform}. Rules won't run until you turn it on.",
+      "turnOn": "Turn on",
+      "unsupported": "{platform} doesn't allow automatic comment replies yet.",
+      "test": "Try a comment",
+      "testPlaceholder": "Type a sample comment…",
+      "testRun": "Check",
+      "testNoMatch": "No rule matches this comment.",
+      "testWouldSend": "This rule would reply now.",
+      "testBlocked": "This rule matches, but nothing goes out now: {reason}",
+      "perDay": "{n} a day",
+      "adminOnly": "Only admins can change rules."
+    },
+    "accounts": {
+      "title": "Connected accounts",
+      "connect": "Connect",
+      "reconnect": "Connect again",
+      "disconnect": "Disconnect",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "error": "Needs attention",
+      "needsKeys": "Add the app keys to connect.",
+      "addKeys": "Add app keys",
+      "whatsappVia": {
+        "qr": "Linked by QR",
+        "cloud": "Business account"
+      },
+      "whatsappSetup": "Set up WhatsApp",
+      "whatsappManage": "Manage",
+      "noDm": "No DMs",
+      "noComments": "No comment replies",
+      "dm": "DMs",
+      "comments": "Comment replies",
+      "sync": "Check for new messages",
+      "synced": "Checked",
+      "connectedToast": "{platform} is connected.",
+      "connectError": "Couldn't connect {platform}.",
+      "connectReason": {
+        "state_invalid": "The sign-in link expired. Press Connect again.",
+        "access_denied": "Access wasn't approved.",
+        "login_required": "Sign in first, then press Connect again.",
+        "social_keys_missing": "Add the app keys first.",
+        "no_instagram_business_account": "No Instagram professional account is linked to your Facebook page.",
+        "failed": "Something went wrong. Try again."
+      },
+      "adminOnly": "Only admins can connect accounts."
+    },
+    "log": {
+      "title": "Activity",
+      "subtitle": "Every automatic action, sent or held back, and why.",
+      "empty": "Nothing yet",
+      "emptyBody": "Automatic replies and comments will be listed here.",
+      "manual": "By the team",
+      "auto": "Automatic",
+      "to": "To"
+    },
+    "kind": {
+      "dm_reply": "DM reply",
+      "comment_reply": "Comment reply"
+    },
+    "status": {
+      "sent": "Sent",
+      "skipped": "Held back",
+      "failed": "Failed"
+    },
+    "reason": {
+      "paused": "paused",
+      "switched_off": "switched off",
+      "unsupported": "not allowed by the platform",
+      "quiet_hours": "quiet hours",
+      "daily_cap": "daily limit reached",
+      "rule_cap": "rule's daily limit reached",
+      "rate_limited": "hourly limit reached",
+      "opted_out": "customer opted out",
+      "ai_unavailable": "AI unavailable",
+      "not_connected": "account not connected",
+      "empty_template": "reply text is empty",
+      "reconnect_needed": "connection expired",
+      "x_access_level": "X plan doesn't allow it",
+      "no_permission": "permission refused",
+      "platform_error": "platform refused",
+      "no_recipient": "unknown recipient",
+      "timeout": "platform too slow",
+      "unreachable": "platform unreachable",
+      "other": "other"
+    },
+    "settings": {
+      "title": "Social automation",
+      "subtitle": "Everything starts off. Turn on only what you want answered for you.",
+      "dm": "Auto-reply to DMs",
+      "dmHint": "AI answers new messages from your business info.",
+      "comments": "Auto-comment",
+      "commentsHint": "Replies to comments that match your rules.",
+      "notAvailable": "Not available on this platform",
+      "rulesLink": "Edit rules",
+      "cap": "Daily safety limit",
+      "capHint": "Most automatic actions per day across all platforms (up to {max}).",
+      "keysTitle": "App keys",
+      "keysSubtitle": "From each platform's developer site. Stored encrypted.",
+      "appId": {
+        "instagram": "Meta app ID",
+        "x": "X client ID",
+        "tiktok": "TikTok client key"
+      },
+      "appSecret": {
+        "instagram": "Meta app secret",
+        "x": "X client secret",
+        "tiktok": "TikTok client secret"
+      },
+      "secretSaved": "Saved. Leave empty to keep it.",
+      "fromPlatform": "Ready to connect with the shared keys. Add your own only if you want to.",
+      "redirect": "Redirect URL to add in the developer app",
+      "webhook": "Webhook URL (Meta)",
+      "verifyToken": "Webhook verify token",
+      "copy": "Copy",
+      "copied": "Copied",
+      "removeKeys": "Remove keys",
+      "keysRemoved": "Keys removed",
+      "adminOnly": "Only admins can change these settings."
+    }
+  }
+}

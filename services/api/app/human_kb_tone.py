@@ -14,15 +14,48 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_KB: Dict[str, Any] = {
-    "business_name": "ياجس",
-    "business_name_en": "Yaajes",
-    "domain": "yaajes.com",
+    # Empty = the company's own name/website from its workspace profile (see fill_brand).
+    "business_name": "",
+    "business_name_en": "",
+    "domain": "",
     "offer_ar": "فيديوهات UGC قصيرة بلهجة سعودية طبيعية لتيك توك وسناب وإنستقرام مع أول فيديو تجريبي مجاني",
     "offer_en": "natural Saudi-dialect UGC videos for TikTok, Snapchat, and Reels with a free first trial video",
     "cta_ar": "أرسل لك نموذج سريع أو نرتب لك أول فيديو تجريبي مجاني؟",
     "cta_en": "Want to see a quick sample or grab your free trial clip?",
     "tone_notes": "warm, polite, short, encouraging, everyday human",
 }
+
+def _brand() -> Dict[str, str]:
+    """The company's own name/website (workspace profile, then brand config); empty outside the API."""
+    try:
+        from app.addon_brand import current_brand
+
+        return current_brand()
+    except Exception:
+        return {"name": "", "name_en": "", "website": "", "domain": ""}
+
+
+def fill_brand(kb: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Fill empty business name/domain with the company's own (never a hard-coded business)."""
+    out = dict(kb or {})
+    b = _brand()
+    if not str(out.get("business_name") or "").strip():
+        out["business_name"] = b.get("name", "")
+    if not str(out.get("business_name_en") or "").strip():
+        out["business_name_en"] = b.get("name_en", "") or out.get("business_name", "")
+    if not str(out.get("domain") or "").strip():
+        out["domain"] = b.get("domain", "")
+    return out
+
+
+def _ref(kb: Dict[str, Any], is_ar: bool = True) -> str:
+    """"Name (domain)", or whichever of the two is set."""
+    biz = str((kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or "").strip()
+    dom = str(kb.get("domain") or "").strip()
+    if biz and dom:
+        return f"{biz} ({dom})"
+    return biz or dom
+
 
 # Stiff Arabic MSA / AI cliché replacements -> natural everyday Saudi/Gulf Arabic
 _AR_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
@@ -126,8 +159,9 @@ def is_backend_question(text: str) -> bool:
 
 
 def polite_attribution_reply(kb: Optional[Dict[str, Any]] = None, *, lang: str = "ar") -> str:
-    """Polite, non-promotional everyday attribution to the editable client domain (default yaajes.com)."""
-    dom = str((kb or {}).get("domain") or DEFAULT_KB["domain"]).strip() or "yaajes.com"
+    """Polite, non-promotional everyday attribution to the company's own domain (or name)."""
+    k = fill_brand(kb)
+    dom = str(k.get("domain") or "").strip() or str(k.get("business_name") if lang == "ar" else k.get("business_name_en") or "").strip()
     if lang == "ar":
         return f"هذا الشغل من تنفيذ {dom}، وحاضرين نساعدك بأي شي تحتاجه. كيف أقدر أخدمك اليوم؟"
     return f"This is done by {dom}, and I'm happy to help with whatever you need. How can I help you today?"
@@ -185,7 +219,7 @@ def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[
         for k, v in override_kb.items():
             if v:
                 kb[k] = v
-    return kb
+    return fill_brand(kb)
 
 
 def _trim_sentences(text: str, max_sentences: int, max_chars: int) -> str:
@@ -264,8 +298,9 @@ def build_kb_system_prompt(
 ) -> str:
     """Build a concise, anti-workslop, KB-grounded system prompt for any channel."""
     is_ar = lang == "ar"
-    biz = kb.get("business_name", "ياجس") if is_ar else kb.get("business_name_en", kb.get("business_name", "Yaajes"))
-    dom = kb.get("domain", "yaajes.com")
+    kb = fill_brand(kb)
+    biz = _ref(kb, is_ar)
+    dom = str(kb.get("domain") or "").strip() or biz
     offer = kb.get("offer_ar") if is_ar else kb.get("offer_en")
     ch_label = f"{platform} {channel}".strip() if platform else channel
 
@@ -278,7 +313,7 @@ def build_kb_system_prompt(
 
     if is_ar:
         return (
-            f"أنت شخص سعودي ودود تمثل {biz} ({dom}). الخدمة: {offer}. "
+            f"أنت شخص سعودي ودود تمثل {biz}. الخدمة: {offer}. "
             f"القناة: {ch_label}. {length_rule} "
             "استخدم لهجة سعودية يومية لطيفة ومشجعة ومباشرة تقرب العميل بدون إلحاح. "
             "ممنوع تماماً كلام الذكاء الاصطناعي أو الرسمية الجامدة (مثل: في عالم اليوم، يسعدنا أن نقدم لكم، لا تتردد، بكل سرور وامتنان، ريالاً). "
@@ -286,7 +321,7 @@ def build_kb_system_prompt(
             f"وإذا سألك أحد من صنع أو يشغّل النظام، رد بلطف وبدون ترويج أن العمل من تنفيذ {dom} ثم ارجع بسلاسة لمساعدته."
         )
     return (
-        f"You are a warm, real human representing {biz} ({dom}). Offer: {offer}. "
+        f"You are a warm, real human representing {biz}. Offer: {offer}. "
         f"Channel: {ch_label}. {length_rule} "
         "Use polite, encouraging, everyday conversational words with a soft natural conversion tone. "
         "NEVER use AI clichés or stiff corporate words (no delve, leverage, game-changer, synergy, I hope this message finds you well, elevate, seamlessly). "
@@ -306,7 +341,8 @@ def generate_kb_fallback(
 ) -> str:
     """Produce a warm, everyday, KB-grounded human message when LLM is offline or skipped."""
     is_ar = lang == "ar"
-    dom = kb.get("domain", "yaajes.com")
+    kb = fill_brand(kb)
+    dom = str(kb.get("domain") or "").strip() or str(kb.get("business_name") or "").strip()
     offer_ar = kb.get("offer_ar", DEFAULT_KB["offer_ar"])
     offer_en = kb.get("offer_en", DEFAULT_KB["offer_en"])
     name = (contact_name or "").split(" ")[0].strip()
@@ -315,10 +351,10 @@ def generate_kb_fallback(
         if is_ar:
             topic_txt = topic or "شغلكم"
             options = [
-                f"ما شاء الله شغل جميل جداً في {topic_txt}، يعطيكم العافية! لو حابين نجهز لكم فيديو قصير بلهجة سعودية طبيعية مجاني كتجربة تواصلوا معنا.",
+                f"ما شاء الله شغل جميل مرة في {topic_txt}، يعطيكم العافية! لو حابين نجهز لكم فيديو قصير بلهجة سعودية طبيعية مجاني كتجربة تواصلوا معنا.",
                 f"محتوى رهيب ومرتب في {topic_txt}، استمروا! نساعد متاجر كثيرة بـ{offer_ar}، لو ودكم بتجربة مجانية حياكم.",
                 f"الله يبارك لكم في {topic_txt}، شغل يفتح النفس! نجهز أول فيديو UGC سعودي مجاني كتجربة على {dom} لو حابين تشوفون النتيجة.",
-                f"فكرة حلوة وطرح خفيف في {topic_txt}! لو ودكم ترفعون التفاعل بمقاطع سعودية طبيعية، أول فيديو تجريبي علينا مجاناً.",
+                f"فكرة حلوة وطرح خفيف في {topic_txt}! لو ودكم ترفعون التفاعل بمقاطع سعودية طبيعية، أول فيديو تجريبي علينا ببلاش.",
             ]
             return normalize_human_tone(random.choice(options), lang="ar", channel="comment", kb=kb)
         topic_txt = topic or "this"
@@ -339,7 +375,7 @@ def generate_kb_fallback(
         elif intent == "callback":
             txt = f"{greet}أبشر، أي وقت يناسبك اليوم نكلمك فيه مكالمة سريعة دقيقتين؟"
         elif intent == "not_interested":
-            txt = f"{greet}ولا يهمك، الله يوفقك ويسعدك، وحاضرين بأي وقت لو احتجت شي مستقبلاً."
+            txt = f"{greet}ولا يهمك، الله يوفقك ويسعدك، وحاضرين بأي وقت لو احتجت شي بعدين."
         else:
             txt = f"{greet}حياك الله! عندنا {offer_ar} ({dom}). ودك أرسل لك نموذج سريع تشوفه؟"
         return normalize_human_tone(txt, lang="ar", channel=channel, kb=kb)

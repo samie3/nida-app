@@ -57,31 +57,31 @@
       title: "أتمتة خدمة العملاء وإدارة المتابعة",
       sub: "فحص التوفر الحقيقي، روابط الاجتماعات، تذكيرات المواعيد، المتابعات اللطيفة، وإرسال عروض الأسعار",
       saveBtn: "حفظ الإعدادات",
-      saving: "جارٍ الحفظ...",
+      saving: "قاعد نحفظ...",
       saved: "تم حفظ الإعدادات",
       loadErr: "تعذر تحميل إعدادات خدمة العملاء",
       saveErr: "تعذر حفظ الإعدادات",
       toggles: {
         calCheck: "فحص التوفر الحقيقي في التقويم قبل الحجز",
-        meet: "إنشاء رابط الاجتماع تلقائياً عند التأكيد",
+        meet: "إنشاء رابط الاجتماع بشكل تلقائي عند التأكيد",
         rem15: "تذكير العميل قبل الموعد بـ",
         remUnit: "دقيقة",
         followup: "متابعة لطيفة تلقائية",
-        sheets: "مزامنة العملاء مع جدول البيانات تلقائياً",
-        contacts: "حفظ العملاء في جهات الاتصال تلقائياً",
+        sheets: "مزامنة العملاء مع جدول البيانات بشكل تلقائي",
+        contacts: "حفظ العملاء في جهات الاتصال بشكل تلقائي",
         appscript: "تفعيل الربط التلقائي للبيانات",
         quote: "إرسال الملف التعريفي وعرض السعر",
         saudiNorm: "تطبيع النطق السعودي للريال"
       },
       days3: "كل 3 أيام",
       days5: "كل 5 أيام",
-      approveFirst: "بموافقة أولاً",
+      approveFirst: "بعد موافقتك",
       autoSend: "إرسال تلقائي",
       fields: {
         calProv: "مزود التقويم",
         provGoogle: "تقويم جوجل",
         provCalcom: "التقويم المفتوح",
-        provBoth: "كلا المزودين معاً",
+        provBoth: "المزودين الاثنين مع بعض",
         calcomUrl: "رابط خدمة المواعيد",
         calcomUrlPh: "أدخل رابط خدمة المواعيد",
         calcomKey: "مفتاح ربط المواعيد",
@@ -107,7 +107,7 @@
       var stored = localStorage.getItem("hc_lang") || localStorage.getItem("lang") || localStorage.getItem("ci_lang") || "";
       if (stored.toLowerCase().indexOf("ar") === 0) return "ar";
       if (stored.toLowerCase().indexOf("en") === 0) return "en";
-    } catch (_) {}
+    } catch {}
     return "ar";
   }
 
@@ -234,7 +234,7 @@
           hydrate(wrap, saved);
           st.textContent = curT.saved;
           setTimeout(function () { st.textContent = ""; }, 2500);
-        } catch (e) {
+        } catch {
           st.textContent = curT.saveErr;
         }
       });
@@ -315,7 +315,7 @@
       var data = await loadCare();
       LAST_DATA = data;
       hydrate(panel, data);
-    } catch (e) {
+    } catch {
       if (st) st.textContent = I18N[getLang()].loadErr;
     }
   }
