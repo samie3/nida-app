@@ -171,6 +171,7 @@ def build_context(db, org: Org, call: Call) -> dict:
         "smart": smart,
         # 1.8 answering-machine detection on outbound calls, and what to do when one answers.
         "voicemail": _voicemail(db, org, call, camp, flags, statements),
+        "call_intelligence": _call_intelligence_settings(),
     }
 
 
@@ -611,3 +612,12 @@ def lines_heartbeat(body: Heartbeat) -> dict:
             db.commit()
             updated += 1
     return {"updated": updated, "unknown": unknown}
+
+
+def _call_intelligence_settings() -> dict:
+    from app.routers.call_intelligence import get_call_intelligence_settings
+
+    try:
+        return get_call_intelligence_settings()
+    except Exception:  # noqa: BLE001
+        return {}

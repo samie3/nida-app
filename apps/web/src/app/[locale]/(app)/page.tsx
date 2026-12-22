@@ -2,6 +2,7 @@
 import { stageLabel } from "@/components/leads/types";
 import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, Circle, PhoneCall, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { QuickOnboardingStrip } from "@/components/shell/quick-onboarding-strip";
 import { CallingBanner, usePoll } from "@/components/calls/shared";
 import { StopAllButton } from "@/components/calls/stop-all";
 import type { LiveBoard } from "@/components/calls/types";
@@ -70,7 +71,8 @@ export default function HomePage() {
   const maxStage = Math.max(1, ...(data?.stages.map((s) => s.count) ?? [1]));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
+      <QuickOnboardingStrip />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-slide-up">
         <div>
           <p className="text-sm text-muted">{me.org.name}</p>

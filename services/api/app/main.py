@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -64,6 +64,32 @@ def create_app() -> FastAPI:
         return JSONResponse({"detail": "not_found"}, status_code=404)
 
     app.include_router(health.router)
+    # 2026-12-22 add-on routers. Their handlers take no auth context, so the guard is applied here:
+    # every route needs a signed-in user; reads need viewer, changes need admin (call rules: agent,
+    # matching who may edit them on the Calls screen).
+    from app.deps import require_role_by_method
+    from app.models import Role
+    from app.routers import ab_hormozi as _ab_router
+    from app.routers import addons as _addons_router
+    from app.routers import call_controls as _lcc_router
+    from app.routers import call_intelligence as _ci_router
+    from app.routers import customer_care as _cc_router
+    from app.routers import smart_ops as _smart_ops_router
+    from app.routers import social_outreach as _so_router
+    from app.routers import unified_inbox as _ui_router
+
+    admin_guard = [Depends(require_role_by_method(Role.admin))]
+    for addon in (
+        _so_router,
+        _cc_router,
+        _smart_ops_router,
+        _ui_router,
+        _ab_router,
+        _lcc_router,
+        _addons_router,
+    ):
+        app.include_router(addon.router, dependencies=admin_guard)
+    app.include_router(_ci_router.router, dependencies=[Depends(require_role_by_method(Role.agent))])
     for router in _feature_routers():  # every feature router enforces auth + tenant scope itself
         app.include_router(router)
     return app

@@ -55,7 +55,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
       aria-label={t("language")}
     >
       <Languages className="size-4" />
-      {next === "ar" ? "العربية" : "English"}
+      {t("switchLanguage")}
     </button>
   );
 }

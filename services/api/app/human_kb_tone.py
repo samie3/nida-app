@@ -1,0 +1,358 @@
+"""Everyday Human KB Tone Engine & Anti-AI-Workslop Normalizer.
+
+Ensures every social comment, DM, SMS, email, and call reply pulls from the
+client's active editable Knowledge Base and sounds like a warm, polite,
+encouraging, real everyday person—zero robotic MSA, zero corporate jargon,
+zero AI clichés.
+"""
+from __future__ import annotations
+
+import json
+import random
+import re
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+DEFAULT_KB: Dict[str, Any] = {
+    "business_name": "ياجس",
+    "business_name_en": "Yaajes",
+    "domain": "yaajes.com",
+    "offer_ar": "فيديوهات UGC قصيرة بلهجة سعودية طبيعية لتيك توك وسناب وإنستقرام مع أول فيديو تجريبي مجاني",
+    "offer_en": "natural Saudi-dialect UGC videos for TikTok, Snapchat, and Reels with a free first trial video",
+    "cta_ar": "أرسل لك نموذج سريع أو نرتب لك أول فيديو تجريبي مجاني؟",
+    "cta_en": "Want to see a quick sample or grab your free trial clip?",
+    "tone_notes": "warm, polite, short, encouraging, everyday human",
+}
+
+# Stiff Arabic MSA / AI cliché replacements -> natural everyday Saudi/Gulf Arabic
+_AR_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
+    ("في عالم اليوم المتسارع", "الحين"),
+    ("في عالم اليوم", "الحين"),
+    ("في عصرنا الحالي", "الحين"),
+    ("نأمل أن تصلكم هذه الرسالة وأنتم بخير", "حياك الله"),
+    ("أتمنى أن تصلك هذه الرسالة وأنت بخير", "حياك الله"),
+    ("يسعدنا أن نقدم لكم", "عندنا لكم"),
+    ("يسرنا أن نقدم لكم", "عندنا لكم"),
+    ("يسعدني أن أقدم لك", "عندنا لك"),
+    ("بكل سرور وامتنان", "أبشر"),
+    ("بكل سرور", "أبشر"),
+    ("لا تتردد في التواصل معنا", "تواصل معنا بأي وقت"),
+    ("لا تترددوا في التواصل معنا", "تواصلوا معنا بأي وقت"),
+    ("لا تتردد في", "تقدر"),
+    ("لا تترددوا في", "تقدرون"),
+    ("نحن ملتزمون بتقديم", "نشتغل على"),
+    ("حلول مبتكرة ومتكاملة", "شغل مرتب"),
+    ("بأعلى معايير الجودة", "بجودة عالية"),
+    ("عزيزي العميل", "هلا بك"),
+    ("تحية طيبة وبعد", "هلا وغلا"),
+    ("شكراً جزيلاً لتواصلكم الكريم", "يعطيك العافية على تواصلك"),
+    ("نحن هنا لمساعدتك في كل خطوة", "حاضرين لك بأي وقت"),
+    ("ريالاً", "ريال"),
+    ("ريالا", "ريال"),
+)
+
+# Stiff English AI / corporate clichés -> warm everyday English
+_EN_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
+    ("i hope this message finds you well", "Hey there"),
+    ("i hope this email finds you well", "Hey there"),
+    ("please do not hesitate to reach out", "feel free to reply anytime"),
+    ("do not hesitate to", "feel free to"),
+    ("in today's fast-paced world", "right now"),
+    ("in today's digital landscape", "today"),
+    ("unlock the power of", "get more from"),
+    ("elevate your brand", "grow your brand"),
+    ("elevate your", "grow your"),
+    ("game-changer", "big help"),
+    ("game changer", "big help"),
+    ("cutting-edge", "modern"),
+    ("revolutionary", "practical"),
+    ("seamlessly", "smoothly"),
+    ("synergy", "good fit"),
+    ("leverage", "use"),
+    ("delve into", "look at"),
+    ("delve", "look"),
+    ("kindly be informed that", ""),
+    ("kindly note that", "just a quick note:"),
+    ("best regards,", "Best,"),
+    ("warm regards,", "Best,"),
+)
+
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF]")
+_MULTI_PUNCT_RE = re.compile(r"([!؟?]){2,}")
+_HASHTAG_SPAM_RE = re.compile(r"(?:\s+#\S+){2,}")
+
+
+
+# ---- Strict Backend Confidentiality & Polite Non-Promotional Attribution ----
+_BACKEND_TECH_PATTERNS: Tuple[str, ...] = (
+    r"\bgemini\b", r"\bgroq\b", r"\bcartesia\b", r"\bopenrouter\b",
+    r"\bdeepseek\b", r"\bminimax\b", r"\belevenlabs\b", r"\bopenai\b",
+    r"\banthropic\b", r"\bclaude\b", r"\bgpt[-\s]?[345]\b", r"\bchatgpt\b",
+    r"\bllama\b", r"\bmistral\b", r"\bqwen\b", r"\bwhisper\b",
+    r"\bnabra\d*m?\b", r"\bpiper\b", r"\bonnx\b", r"\bpython\b",
+    r"\bfastapi\b", r"\buvicorn\b", r"\bdocker\b", r"\bredis\b",
+    r"\bpostgres(?:ql)?\b", r"\bec25\b", r"\bquectel\b", r"\bcom\d{1,2}\b",
+    r"\bat\+[a-z]+\b", r"\bchld\b", r"\bllm\b", r"\btts\b", r"\bstt\b",
+    r"\basr\b", r"\bapi[\s_-]?key\b", r"\bwebhook\b", r"\bsystem\s+prompt\b",
+    r"\bbackend\b", r"\bvoice\s+model\b", r"\bai\s+model\b",
+    r"بايثون", r"فاست\s*ايه\s*بي\s*اي", r"مودم", r"النظام\s+الخلفي",
+    r"موديل\s+ذكاء", r"نموذج\s+ذكاء", r"واجهة\s+برمجية", r"برمبت",
+)
+_BACKEND_TECH_RE = re.compile("|".join(_BACKEND_TECH_PATTERNS), re.IGNORECASE)
+
+_BACKEND_QUESTION_PATTERNS: Tuple[str, ...] = (
+    r"who\s+(?:built|made|created|powers|runs|developed)\s+(?:this|you|the\s+system)",
+    r"what\s+(?:tech|technology|model|ai|llm|api|backend|stack|software)\b",
+    r"which\s+(?:model|ai|llm|api|provider|tts)\b",
+    r"under\s+the\s+hood",
+    r"how\s+(?:are\s+you|is\s+this)\s+built",
+    r"powered\s+by",
+    r"من\s+(?:سوا|سوى|بناه|بناها|برمج|صمم|وراء)",
+    r"مين\s+(?:سوا|سوى|بناه|بناها|برمج|صمم|وراء)",
+    r"(?:وش|ايش|إيش|أي|اي)\s+(?:التقنية|التقنيه|الموديل|النظام|البرنامج|الذكاء)",
+    r"تشتغل(?:ون)?\s+على\s+(?:أي|اي|وش|ايش)",
+)
+_BACKEND_QUESTION_RE = re.compile("|".join(_BACKEND_QUESTION_PATTERNS), re.IGNORECASE)
+
+
+def contains_backend_disclosure(text: str) -> bool:
+    """Return True if text mentions any backend tech, AI model, provider, API, or hardware."""
+    return bool(_BACKEND_TECH_RE.search(text or ""))
+
+
+def is_backend_question(text: str) -> bool:
+    """Return True if a caller/customer asks who built or what tech powers the system."""
+    return bool(_BACKEND_QUESTION_RE.search(text or ""))
+
+
+def polite_attribution_reply(kb: Optional[Dict[str, Any]] = None, *, lang: str = "ar") -> str:
+    """Polite, non-promotional everyday attribution to the editable client domain (default yaajes.com)."""
+    dom = str((kb or {}).get("domain") or DEFAULT_KB["domain"]).strip() or "yaajes.com"
+    if lang == "ar":
+        return f"هذا الشغل من تنفيذ {dom}، وحاضرين نساعدك بأي شي تحتاجه. كيف أقدر أخدمك اليوم؟"
+    return f"This is done by {dom}, and I'm happy to help with whatever you need. How can I help you today?"
+
+
+def enforce_backend_confidentiality(
+    text: str,
+    *,
+    kb: Optional[Dict[str, Any]] = None,
+    lang: Optional[str] = None,
+    caller_text: str = "",
+) -> str:
+    """Block any backend tech disclosure and answer attribution questions politely via editable domain."""
+    detected_ar = (lang == "ar") if lang in ("ar", "en") else is_arabic(caller_text or text)
+    use_lang = "ar" if detected_ar else "en"
+    if caller_text and is_backend_question(caller_text):
+        return polite_attribution_reply(kb, lang=use_lang)
+    if contains_backend_disclosure(text):
+        return polite_attribution_reply(kb, lang=use_lang)
+    return text
+
+
+def is_arabic(text: str) -> bool:
+    return bool(_ARABIC_RE.search(text or ""))
+
+
+def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Load the active editable Knowledge Base from local settings, falling back to DEFAULT_KB."""
+    kb = dict(DEFAULT_KB)
+    if data_dir is not None:
+        dd = Path(data_dir)
+        for fname in ("kb.json", "unified_inbox_settings.json", "social_outreach_settings.json", "lead_scorer_kb.json"):
+            fp = dd / fname
+            if not fp.exists():
+                continue
+            try:
+                raw = json.loads(fp.read_text(encoding="utf-8"))
+                if not isinstance(raw, dict):
+                    continue
+                if isinstance(raw.get("kb"), dict):
+                    for k, v in raw["kb"].items():
+                        if v:
+                            kb[k] = v
+                else:
+                    for k in ("business_name", "business_name_en", "domain", "offer_ar", "offer_en", "cta_ar", "cta_en", "tone_notes"):
+                        if raw.get(k):
+                            kb[k] = raw[k]
+                    if raw.get("business_cta_url"):
+                        dom = str(raw["business_cta_url"]).replace("https://", "").replace("http://", "").strip("/")
+                        if dom:
+                            kb["domain"] = dom
+            except Exception:
+                continue
+    if isinstance(override_kb, dict):
+        for k, v in override_kb.items():
+            if v:
+                kb[k] = v
+    return kb
+
+
+def _trim_sentences(text: str, max_sentences: int, max_chars: int) -> str:
+    t = re.sub(r"\s+", " ", (text or "").strip())
+    if not t:
+        return t
+    parts = re.split(r"(?<=[.!؟?])\s+", t)
+    kept = " ".join(parts[:max_sentences]).strip()
+    if len(kept) > max_chars:
+        cut = kept[: max_chars - 1].rsplit(" ", 1)[0].rstrip("،,;:-")
+        kept = (cut or kept[: max_chars - 1]) + "…"
+    return kept
+
+
+def normalize_human_tone(
+    text: str,
+    *,
+    lang: Optional[str] = None,
+    channel: str = "comment",
+    kb: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Strip AI workslop, stiff MSA/corporate clichés, and keep text short, warm & human."""
+    t = (text or "").strip()
+    if not t:
+        return ""
+    # Strip markdown wrapping or quotes an LLM might add
+    t = re.sub(r"""^["«'\s]+|["»'\s]+$""", "", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)
+    t = _HASHTAG_SPAM_RE.sub("", t)
+    t = _MULTI_PUNCT_RE.sub(r"\1", t)
+
+    detected_ar = (lang == "ar") if lang in ("ar", "en") else is_arabic(t)
+
+    if detected_ar:
+        for bad, good in _AR_CLICHE_REPLACEMENTS:
+            t = t.replace(bad, good)
+        # Also apply saudi_norm if available for natural spoken ريال / numbers
+        try:
+            from saudi_norm import normalize_saudi_arabic  # type: ignore
+            t = normalize_saudi_arabic(t)
+        except Exception:
+            try:
+                from .saudi_norm import normalize_saudi_arabic  # type: ignore
+                t = normalize_saudi_arabic(t)
+            except Exception:
+                pass
+    else:
+        for bad, good in _EN_CLICHE_REPLACEMENTS:
+            t = re.sub(re.escape(bad), good, t, flags=re.IGNORECASE)
+
+    # Clean punctuation artifacts left by replacements
+    t = re.sub(r"^[،,.:;\-\s]+", "", t)
+    t = re.sub(r"\s+([،,.!؟?])", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+
+    ch = (channel or "comment").lower()
+    if ch == "comment":
+        t = _trim_sentences(t, max_sentences=2, max_chars=185)
+    elif ch in ("dm", "sms", "whatsapp", "telegram"):
+        t = _trim_sentences(t, max_sentences=3, max_chars=300)
+    elif ch == "email":
+        t = _trim_sentences(t, max_sentences=4, max_chars=480)
+    else:
+        t = _trim_sentences(t, max_sentences=3, max_chars=320)
+
+    t = enforce_backend_confidentiality(t, kb=kb, lang='ar' if detected_ar else 'en')
+    return t
+
+
+def build_kb_system_prompt(
+    kb: Dict[str, Any],
+    *,
+    lang: str = "ar",
+    channel: str = "comment",
+    platform: str = "",
+) -> str:
+    """Build a concise, anti-workslop, KB-grounded system prompt for any channel."""
+    is_ar = lang == "ar"
+    biz = kb.get("business_name", "ياجس") if is_ar else kb.get("business_name_en", kb.get("business_name", "Yaajes"))
+    dom = kb.get("domain", "yaajes.com")
+    offer = kb.get("offer_ar") if is_ar else kb.get("offer_en")
+    ch_label = f"{platform} {channel}".strip() if platform else channel
+
+    if channel == "comment":
+        length_rule = "Write 1 short natural sentence (max 2 short sentences, under 160 chars) that feels like a real supportive person commenting."
+    elif channel == "email":
+        length_rule = "Write 2-3 short, friendly, direct sentences."
+    else:
+        length_rule = "Write 1-2 short, warm, direct sentences like a real helpful person texting."
+
+    if is_ar:
+        return (
+            f"أنت شخص سعودي ودود تمثل {biz} ({dom}). الخدمة: {offer}. "
+            f"القناة: {ch_label}. {length_rule} "
+            "استخدم لهجة سعودية يومية لطيفة ومشجعة ومباشرة تقرب العميل بدون إلحاح. "
+            "ممنوع تماماً كلام الذكاء الاصطناعي أو الرسمية الجامدة (مثل: في عالم اليوم، يسعدنا أن نقدم لكم، لا تتردد، بكل سرور وامتنان، ريالاً). "
+            f"قاعدة سرية صارمة 100%: لا تذكر أبداً أي تقنية خلفية أو نماذج ذكاء اصطناعي أو مزودين أو برمجيات أو أجهزة (مثل Gemini أو Groq أو Cartesia أو Python أو EC25 أو LLM أو TTS أو API) حتى لو سُئلت مباشرة. "
+            f"وإذا سألك أحد من صنع أو يشغّل النظام، رد بلطف وبدون ترويج أن العمل من تنفيذ {dom} ثم ارجع بسلاسة لمساعدته."
+        )
+    return (
+        f"You are a warm, real human representing {biz} ({dom}). Offer: {offer}. "
+        f"Channel: {ch_label}. {length_rule} "
+        "Use polite, encouraging, everyday conversational words with a soft natural conversion tone. "
+        "NEVER use AI clichés or stiff corporate words (no delve, leverage, game-changer, synergy, I hope this message finds you well, elevate, seamlessly). "
+        f"STRICT CONFIDENTIALITY (100%): NEVER mention or reveal any backend tech, AI models, providers, APIs, hardware, or internals (never say Gemini, Groq, Cartesia, OpenRouter, Python, FastAPI, EC25, LLM, TTS, prompts) even if asked directly. "
+        f"If explicitly asked who built or powers this, reply politely and non-promotionally that it is done by {dom}, then smoothly return to helping them."
+    )
+
+
+def generate_kb_fallback(
+    kb: Dict[str, Any],
+    *,
+    lang: str = "ar",
+    channel: str = "comment",
+    contact_name: str = "",
+    topic: str = "",
+    intent: str = "general",
+) -> str:
+    """Produce a warm, everyday, KB-grounded human message when LLM is offline or skipped."""
+    is_ar = lang == "ar"
+    dom = kb.get("domain", "yaajes.com")
+    offer_ar = kb.get("offer_ar", DEFAULT_KB["offer_ar"])
+    offer_en = kb.get("offer_en", DEFAULT_KB["offer_en"])
+    name = (contact_name or "").split(" ")[0].strip()
+
+    if channel == "comment":
+        if is_ar:
+            topic_txt = topic or "شغلكم"
+            options = [
+                f"ما شاء الله شغل جميل جداً في {topic_txt}، يعطيكم العافية! لو حابين نجهز لكم فيديو قصير بلهجة سعودية طبيعية مجاني كتجربة تواصلوا معنا.",
+                f"محتوى رهيب ومرتب في {topic_txt}، استمروا! نساعد متاجر كثيرة بـ{offer_ar}، لو ودكم بتجربة مجانية حياكم.",
+                f"الله يبارك لكم في {topic_txt}، شغل يفتح النفس! نجهز أول فيديو UGC سعودي مجاني كتجربة على {dom} لو حابين تشوفون النتيجة.",
+                f"فكرة حلوة وطرح خفيف في {topic_txt}! لو ودكم ترفعون التفاعل بمقاطع سعودية طبيعية، أول فيديو تجريبي علينا مجاناً.",
+            ]
+            return normalize_human_tone(random.choice(options), lang="ar", channel="comment", kb=kb)
+        topic_txt = topic or "this"
+        options_en = [
+            f"Love what you're doing with {topic_txt}! Happy to put together a free sample clip ({dom}) if you'd ever like to test it.",
+            f"Really clean work on {topic_txt}—keep it up! We do {offer_en}, happy to send a quick free trial if useful.",
+            f"Great post on {topic_txt}! If you'd like to see how a natural short UGC clip looks for your brand, we do the first one free.",
+        ]
+        return normalize_human_tone(random.choice(options_en), lang="en", channel="comment", kb=kb)
+
+    # DM / SMS / WhatsApp / Email / Reply
+    if is_ar:
+        greet = f"هلا {name}، " if name else "هلا وغلا، "
+        if intent == "ready_to_pay":
+            txt = f"{greet}أبشر، نجهز لك التفاصيل والرابط الحين عشان نبدأ على طول. تفضل أرسلها هنا ولا على الإيميل؟"
+        elif intent == "price_inquiry":
+            txt = f"{greet}الأسعار مرنة حسب عدد المقاطع، وعندنا أول فيديو تجريبي مجاني عشان تشوف الجودة بنفسك. وش رابط متجرك؟"
+        elif intent == "callback":
+            txt = f"{greet}أبشر، أي وقت يناسبك اليوم نكلمك فيه مكالمة سريعة دقيقتين؟"
+        elif intent == "not_interested":
+            txt = f"{greet}ولا يهمك، الله يوفقك ويسعدك، وحاضرين بأي وقت لو احتجت شي مستقبلاً."
+        else:
+            txt = f"{greet}حياك الله! عندنا {offer_ar} ({dom}). ودك أرسل لك نموذج سريع تشوفه؟"
+        return normalize_human_tone(txt, lang="ar", channel=channel, kb=kb)
+
+    greet_en = f"Hey {name}, " if name else "Hey there, "
+    if intent == "ready_to_pay":
+        txt = f"{greet_en}awesome—I'll put the link and quick setup details together right now. Want it here or by email?"
+    elif intent == "price_inquiry":
+        txt = f"{greet_en}pricing is flexible based on volume, and we start with a free trial clip so you can see the quality first. What's your store link?"
+    elif intent == "callback":
+        txt = f"{greet_en}of course—what time works best for a quick 2-minute call?"
+    elif intent == "not_interested":
+        txt = f"{greet_en}no worries at all—thanks for letting me know, and wishing you all the best!"
+    else:
+        txt = f"{greet_en}happy to help! We do {offer_en} ({dom})—want to see a quick sample?"
+    return normalize_human_tone(txt, lang="en", channel=channel, kb=kb)

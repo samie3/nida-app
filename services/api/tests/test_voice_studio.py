@@ -214,7 +214,8 @@ def test_arabic_previews_ask_for_a_saudi_accent():
         calls.TRANSPORT = old
     assert "Saudi" in sent[0]["instructions"]
     assert "instructions" not in sent[1]
-    assert sent[2]["contents"][0]["parts"][0]["text"].endswith(": أهلًا وسهلًا")
+    # Since 2026-12-22 Gemini text is first put in everyday Saudi form (tanween dropped: أهلًا -> أهلا).
+    assert sent[2]["contents"][0]["parts"][0]["text"].endswith(": أهلا وسهلا")
     assert "Saudi" in sent[2]["contents"][0]["parts"][0]["text"]
     assert sent[3]["language_code"] == "ar"
     assert "instructions" not in sent[4]  # switched off by the key's settings

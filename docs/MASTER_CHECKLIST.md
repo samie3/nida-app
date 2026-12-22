@@ -185,6 +185,7 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 | 13.11 | Phase 5 merged into `main` | ✅ | Merged 2026-12-11, line limit tested (`test_phone_lines_count_toward_plan_limit`), CI green |
 | 13.12 | Clean repo: remove old branches and leftovers | 🟡 | One-off `gen-p5-messages.py` removed. Old branches (`phase-1`, `phase-1-5`, `phase-1-5-wip`, `phase-2`, `phase-5`, `phase-5-wip`, `integ-wip`) are already on `main` and can be deleted; work branches listed in HANDOVER.md must be merged first |
 | 13.13 | Scale-ready: login limit + voice tickets shared across servers | ✅ | Login limit and used voice tickets shared in Redis, memory fallback if Redis is down. Tests: `test_two_api_copies_share_the_login_limit_through_redis`, `test_two_worker_copies_share_used_tickets_in_redis` |
+| 13.14 | Verify GitHub `b6452bc` (owner-side push) breaks nothing | 🟡 | 2026-12-22, branch `m22`: add-on routes now need login + role (`services/api/tests/test_addon_routes_auth.py`), Quick Launch counts per company, 3 failing tests fixed, lint/ruff green. Missing: add-on settings/stores are global, not per company (`org_id`); `smart_keys` not mounted; `apps/web/public/*_ui.js` unused; Quick Launch always "ready" |
 
 ---
 

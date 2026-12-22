@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "ec25-calling-sidecar": {
+      "command": "python",
+      "args": [
+        "C:\\Users\\alshb\\Downloads\\AI-Caller-v1.3\\ec25_mcp_sidecar.py",
+        "--stdio"
+      ],
+      "env": {
+        "EC25_MCP_ENABLED": "0",
+        "EC25_API_BASE": "auto"
+      }
+    }
+  }
+}

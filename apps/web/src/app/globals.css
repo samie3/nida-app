@@ -8,20 +8,20 @@
  * soft "mica" background, translucent blurred cards, 12–20px radii, calm motion.
  */
 :root {
-  --bg: #f3f5f9;
-  --mica-1: rgba(64, 132, 255, 0.10);
-  --mica-2: rgba(32, 201, 151, 0.08);
-  --surface: rgba(255, 255, 255, 0.74);
+  --bg: #f5f7fa;
+  --mica-1: rgba(15, 92, 110, 0.06);
+  --mica-2: rgba(13, 148, 136, 0.05);
+  --surface: rgba(255, 255, 255, 0.96);
   --surface-solid: #ffffff;
   --surface-muted: rgba(15, 23, 42, 0.04);
-  --border: rgba(15, 23, 42, 0.08);
+  --border: rgba(15, 23, 42, 0.085);
   --border-strong: rgba(15, 23, 42, 0.16);
   --text: #0f172a;
   --text-muted: #5b6475;
   --text-subtle: #8a93a5;
-  --accent: #0b63ce;
-  --accent-hover: #0a56b3;
-  --accent-soft: rgba(11, 99, 206, 0.10);
+  --accent: #0f5c6e;
+  --accent-hover: #0b4856;
+  --accent-soft: rgba(15, 92, 110, 0.09);
   --accent-fg: #ffffff;
   --success: #0f9d58;
   --success-soft: rgba(15, 157, 88, 0.12);
@@ -29,15 +29,15 @@
   --warning-soft: rgba(234, 160, 0, 0.16);
   --danger: #d93025;
   --danger-soft: rgba(217, 48, 37, 0.10);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-  --ring: rgba(11, 99, 206, 0.35);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.05);
+  --ring: rgba(15, 92, 110, 0.35);
 }
 
 .dark {
-  --bg: #0b0f17;
+  --bg: #0a0f18;
   --mica-1: rgba(76, 154, 255, 0.12);
   --mica-2: rgba(32, 201, 151, 0.07);
-  --surface: rgba(26, 31, 43, 0.72);
+  --surface: rgba(17, 24, 39, 0.92);
   --surface-solid: #151a24;
   --surface-muted: rgba(255, 255, 255, 0.05);
   --border: rgba(255, 255, 255, 0.08);
@@ -45,9 +45,9 @@
   --text: #e8ecf3;
   --text-muted: #a2abbd;
   --text-subtle: #737d90;
-  --accent: #4c9aff;
-  --accent-hover: #6aabff;
-  --accent-soft: rgba(76, 154, 255, 0.16);
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.14);
   --accent-fg: #06101f;
   --success: #3ddc97;
   --success-soft: rgba(61, 220, 151, 0.14);
@@ -56,7 +56,7 @@
   --danger: #ff6b5e;
   --danger-soft: rgba(255, 107, 94, 0.14);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
-  --ring: rgba(76, 154, 255, 0.45);
+  --ring: rgba(45, 212, 191, 0.45);
 }
 
 @theme inline {
@@ -148,8 +148,8 @@ body {
 
 /* ---------- Public site (Phase 5) ---------- */
 :root {
-  --brand-from: #0b63ce;
-  --brand-to: #14b8a6;
+  --brand-from: #0f4c5c;
+  --brand-to: #0d9488;
 }
 
 .text-gradient {

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { CallingBanner, useClock, useNow } from "@/components/calls/shared";
 import type { City, Rules, Today } from "@/components/calls/types";
+import { CallIntelligencePanel } from "@/components/calls/call-intelligence-panel";
 import { useCan } from "@/components/shell/me-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,7 +81,9 @@ export function CallRulesTab() {
 
   const warnings = rules.data?.warnings ?? [];
   return (
-    <form onSubmit={save} className="grid gap-5 lg:grid-cols-5">
+    <div className="flex flex-col gap-5">
+      <CallIntelligencePanel mode="full" canEdit={canAdmin} />
+      <form onSubmit={save} className="grid gap-5 lg:grid-cols-5">
       <div className="flex flex-col gap-5 lg:col-span-3">
         <Card>
           <CardHeader>
@@ -245,5 +248,6 @@ export function CallRulesTab() {
         </Card>
       </div>
     </form>
+    </div>
   );
 }

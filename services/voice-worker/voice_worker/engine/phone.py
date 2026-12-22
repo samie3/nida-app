@@ -115,6 +115,42 @@ def default_vad():
 
 
 # ---------------------------------------------------------------------- engine <-> phone line
+
+import re as _ci_re  # noqa: E402 (kept beside the 2026-12-22 smart-hangup block)
+
+_CI_CONTINUATION_RE = _ci_re.compile(
+    r"(?:[?؟]|(?:^|\s)(?:بس|لكن|كم|بكم|وش|ايش|كيف|متى|وين|ممكن|أبغى|ابغى|السعر|العرض|التفاصيل|واتساب)(?:\s|$)|"
+    r"\b(?:but|however|wait|how\s+much|price|pricing|details|question|whatsapp|tell\s+me\s+(?:more|about))\b)",
+    _ci_re.IGNORECASE,
+)
+_CI_NOT_INTERESTED_RE = _ci_re.compile(
+    r"(?:غير\s*مهتم|مو\s*مهتم|مش\s*مهتم|لست\s*مهتم|ما\s*أبغى|ما\s*ابغى|ما\s*أحتاج|ما\s*احتاج|لا\s*تتصل|امسح\s*رقمي|شيل\s*رقمي|"
+    r"\b(?:not\s+interested|no\s+thanks|do\s+not\s+call|don't\s+call|remove\s+my\s+number|stop\s+calling)\b)",
+    _ci_re.IGNORECASE,
+)
+_CI_OFFTOPIC_RE = _ci_re.compile(
+    r"(?:تزوجني|أحبك|احبك|تعارف|سوالف|غني\s*لي|نكتة|قلبي\s*مكسور|مكتئب|حزين|"
+    r"\b(?:marry\s+me|i\s+love\s+you|tell\s+me\s+a\s+joke|sing\s+a\s+song|i'm\s+lonely|date\s+me|fuck\s+off|shut\s+up)\b)",
+    _ci_re.IGNORECASE,
+)
+
+
+def evaluate_turn_smart_hangup(text: str, ci: dict, strikes: int = 0) -> tuple[bool, str | None, int]:
+    """Evaluate a live caller utterance for smart auto-hangup (not-interested / off-topic)."""
+    if not text or not ci:
+        return False, None, strikes
+    if _CI_CONTINUATION_RE.search(text):
+        return False, None, strikes
+    if ci.get("hangup_on_not_interested", True) and _CI_NOT_INTERESTED_RE.search(text):
+        return True, "not_interested", strikes
+    if ci.get("hangup_on_offtopic_emotional", True) and _CI_OFFTOPIC_RE.search(text):
+        strikes += 1
+        limit = max(1, int(ci.get("offtopic_strike_limit", 2)))
+        if strikes >= limit:
+            return True, "offtopic_emotional", strikes
+    return False, None, strikes
+
+
 class PhoneIO:
     """`EngineIO` on top of a phone `CallSession`."""
 
@@ -125,6 +161,8 @@ class PhoneIO:
         self.engine: ConversationEngine | None = None
         self.sounds = sounds
         self.voicemail: VoicemailGuard | None = None
+        self._ci_strikes: int = 0
+        self._ci_end_reason: str = "completed"
         # 24 kHz voice -> 8 kHz line, filtered (no aliasing) and continuous across streamed chunks.
         self._down = Resampler(OUT_RATE, PHONE_RATE)
 
@@ -154,8 +192,16 @@ class PhoneIO:
             self.session.add_transcript(
                 ROLES.get(data.get("role", ""), data.get("role", "")), data.get("text", "")
             )
-            if data.get("role") == "user" and self.voicemail is not None:
-                self.voicemail.heard(data.get("text", ""))
+            if data.get("role") == "user":
+                if self.voicemail is not None:
+                    self.voicemail.heard(data.get("text", ""))
+                ci = (self.session.context or {}).get("call_intelligence") or {}
+                should_end, reason, self._ci_strikes = evaluate_turn_smart_hangup(
+                    str(data.get("text", "")), ci, self._ci_strikes
+                )
+                if should_end and reason:
+                    self._ci_end_reason = reason
+                    await self.hang_up()
         elif kind == "sound" and self.sounds is not None:
             await self._sound(str(data.get("slot") or ""))
         await self.session.event(data)
@@ -179,7 +225,7 @@ class PhoneIO:
             with contextlib.suppress(Exception):
                 if await self.sounds.play("closing"):
                     await self.session.wait_played(timeout=15)
-        await self.session.hangup("ai", "completed")
+        await self.session.hangup("ai", self._ci_end_reason)
 
 
 @dataclass
@@ -214,6 +260,10 @@ def phone_agent(agent: dict, context: dict, max_seconds: int) -> dict:
     # Phone lines carry a little echo and people say "اها" / "ايوه" while listening: only ~0.35 s of
     # real talking over the AI stops it.
     behaviour.setdefault("barge_in_min_ms", 350)
+    ci = context.get("call_intelligence") or {}
+    silence_s = ci.get("dead_air_timeout_s") or ci.get("silence_hangup_seconds")
+    if ci and silence_s:
+        behaviour["silence_timeout_s"] = max(10.0, min(120.0, float(silence_s)))
     agent["behaviour"] = behaviour
     agent["max_session_seconds"] = min(float(agent.get("max_session_seconds") or max_seconds), max_seconds)
     return agent

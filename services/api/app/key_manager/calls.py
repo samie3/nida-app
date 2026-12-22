@@ -60,7 +60,7 @@ STOCK_VOICES: dict[str, list[dict]] = {
     ],
     "azure": [
         {"id": "ar-SA-HamedNeural", "name": "Hamed (ar-SA)", "language": "ar-SA", "gender": "male"},
-        {"id": "ar-SA-ZariyahNeural", "name": "Zariyah (ar-SA)", "language": "ar-SA", "gender": "female"},
+        # [ALL5-UPGRADE] removed robotic Zariyah
     ],
 }
 CLONE_PROVIDERS = ("elevenlabs", "cartesia", "fish")
@@ -82,6 +82,12 @@ def arabic_style(config: dict, text: str) -> str:
 
 
 def gemini_text(config: dict, text: str) -> str:
+    try:
+        from app import saudi_norm as _sn
+
+        text = _sn.normalize(text) or text
+    except Exception:  # noqa: S110 (normalising is best effort; the raw text still works)
+        pass
     style = arabic_style(config, text)
     if not style:
         return text

@@ -30,3 +30,53 @@ Thumbs.db
 # Backups made by scripts/backup.sh
 backups/
 .nida-updated
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+tunnel_secret.txt
+NOURA-RECOVERY-PASSWORD.*
+settings.json
+secrets.json
+credentials.json
+client_secret*.json
+
+# Databases & runtime data
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+data/
+backups/
+logs/
+recordings/
+evidence/
+clips/
+
+# Audio & media artifacts
+*.wav
+*.mp3
+*.ogg
+*.m4a
+*.flac
+
+# Python & Node build/env
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+node_modules/
+.next/
+dist/
+build/
+*.log
+.DS_Store
+Thumbs.db

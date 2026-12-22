@@ -3,6 +3,8 @@ import { CalendarClock, CalendarX2, ChevronLeft, ChevronRight, Headphones, Histo
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
+import { CallIntelligencePanel } from "@/components/calls/call-intelligence-panel";
+import { QuickOnboardingStrip } from "@/components/shell/quick-onboarding-strip";
 import { CallingBanner, CallStatusBadge, DirectionIcon, OutcomeBadge, useDuration, useNow, usePoll } from "@/components/calls/shared";
 import { StopAllButton } from "@/components/calls/stop-all";
 import { SuperviseSheet } from "@/components/calls/supervise-sheet";
@@ -76,6 +78,8 @@ function LiveTab() {
         <CallingBanner status={data.status} className="flex-1" />
         <StopAllButton status={data.status} onChange={reload} />
       </div>
+      <QuickOnboardingStrip />
+      <CallIntelligencePanel mode="compact" canEdit={canEdit} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("todayCalls")} value={f.number(data.today.calls)} />
         <Stat label={t("todayAnswered")} value={f.number(data.today.answered)} />

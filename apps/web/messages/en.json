@@ -62,7 +62,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "Match device",
-    "language": "Language"
+    "language": "Language",
+    "switchLanguage": "Switch to Arabic"
   },
   "roles": {
     "owner": "Owner",
@@ -1512,5 +1513,47 @@
     "call": "Call",
     "call_summary": "Call summary",
     "call_transfer": "Transferred to a person"
+  },
+  "callIntel": {
+    "title": "Call Intelligence & Rapid Dialer",
+    "subtitle": "Control Instant-Skip, One-Ring Hangup, and automatic smart hangup for unproductive calls.",
+    "compactSubtitle": "Live rapid-dialing and smart hangup controls",
+    "configureAll": "Full Settings",
+    "modeStandard": "Instant-Skip Mode",
+    "modeOneRing": "One-Ring Mode",
+    "instantSkip": "Instant-Skip",
+    "instantSkipShort": "Skip after {seconds}s ring",
+    "instantSkipDesc": "Skips voicemail, busy lines, and long dead rings to jump directly to the next number.",
+    "ringTimeoutLabel": "Ring timeout before skip (seconds)",
+    "skipVoicemail": "Skip voicemail",
+    "skipBusy": "Skip busy or failed",
+    "oneRing": "One-Ring Hangup",
+    "oneRingOffShort": "Off by default",
+    "oneRingActiveShort": "Active ({seconds}s)",
+    "oneRingDesc": "Places a quick single ring and hangs up immediately to blitz the list on low balance.",
+    "oneRingDuration": "One-ring duration (seconds)",
+    "oneRingHint": "Ideal for preserving balance while triggering callbacks across a large list.",
+    "smartHangup": "Smart Auto-Hangup",
+    "smartHangupShort": "{seconds}s silence or not interested",
+    "smartHangupDesc": "Politely ends calls on not-interested replies, extended silence, or off-topic responses.",
+    "silenceTimeout": "Silence timeout before hangup (seconds)",
+    "offtopicStrikes": "Off-topic strike limit",
+    "hangupNotInterested": "Hang up if not interested",
+    "hangupOfftopic": "Hang up on off-topic",
+    "autoLanguage": "Auto-language detection",
+    "saved": "Call Intelligence settings saved",
+    "saveError": "Could not save settings, please try again",
+    "loadError": "Could not load Call Intelligence settings",
+    "retry": "Retry"
+  },
+  "quickOnboarding": {
+    "title": "Quick Launch Readiness",
+    "dismiss": "Dismiss setup bar",
+    "stepVoice": "Voice & Line Pipeline",
+    "stepVoiceDesc": "Manage calling lines and safe transport",
+    "stepAgent": "AI Agent & Voices",
+    "stepAgentDesc": "Configure script, tone, and dialect",
+    "stepLeads": "Leads & Call Lists",
+    "stepLeadsDesc": "Import contacts and launch campaigns"
   }
 }

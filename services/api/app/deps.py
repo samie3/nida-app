@@ -88,6 +88,19 @@ def require_platform_owner(ctx: TenantContext = Depends(get_ctx)) -> TenantConte
     return ctx
 
 
+def require_role_by_method(write_minimum: Role, read_minimum: Role = Role.viewer):
+    """Router-level guard for add-on routers whose handlers take no ctx: reads need `read_minimum`,
+    every other method needs `write_minimum`. Always requires a signed-in user of an active org."""
+
+    def checker(request: Request, ctx: TenantContext = Depends(get_ctx)) -> TenantContext:
+        minimum = read_minimum if request.method in ("GET", "HEAD") else write_minimum
+        if ROLE_RANK[ctx.role] < ROLE_RANK[minimum]:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "insufficient_role")
+        return ctx
+
+    return checker
+
+
 # Convenience aliases used by routers.
 CanView = Depends(require_role(Role.viewer))
 CanEdit = Depends(require_role(Role.agent))
