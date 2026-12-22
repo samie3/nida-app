@@ -120,6 +120,20 @@
     html += '</div>';
 
     html += '<div class="ab-body">';
+    // Empty state: the scripts speak with the company's own products and agent. Link to where they are added.
+    var co = d.company || {};
+    if (co.has_products === false || co.has_agent === false) {
+      var pfx = /^\/(ar|en)(\/|$)/.test(location.pathname) ? location.pathname.slice(0, 3) : '/ar';
+      html += '<div class="ab-card" style="border-color:rgba(20,184,166,.45)">';
+      html += '<b style="color:#5eead4">أكمل بيانات نشاطك</b>';
+      html += '<span style="font-size:12px;color:#cbd5e1">الرسائل تطلع باسم شركتك ومنتجاتها. ';
+      if (co.has_products === false) html += 'أضف منتجاتك وخدماتك عشان تنذكر في العروض. ';
+      if (co.has_agent === false) html += 'وأضف موظفك الذكي عشان يعرّف بنفسه باسمه.';
+      html += '</span><div style="display:flex;gap:6px;flex-wrap:wrap">';
+      if (co.has_products === false) html += '<a class="ab-btn" href="' + esc(pfx + (co.setup_href || '/workspace')) + '">الخدمات والمنتجات</a>';
+      if (co.has_agent === false) html += '<a class="ab-btn" href="' + esc(pfx + (co.agent_href || '/agent-studio')) + '">استوديو الموظف الذكي</a>';
+      html += '</div></div>';
+    }
     if (state.adding) {
       html += '<div class="ab-form">';
       html += '<input id="ab-f-name" placeholder="اسم الصيغة (مثال: خطاف التوفير السريع)">';

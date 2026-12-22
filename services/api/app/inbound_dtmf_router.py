@@ -34,6 +34,20 @@ _DEFAULT_GREETING = (
 )
 
 
+def _greeting(dm: Dict[str, Any]) -> str:
+    """The menu greeting; the built-in one welcomes the caller to the company by its own name."""
+    text = str(dm.get("greeting_text") or _DEFAULT_GREETING)
+    if text.strip() != _DEFAULT_GREETING.strip():
+        return text  # the company's own greeting wins
+    try:
+        from app.addon_brand import current_brand
+
+        name = str(current_brand().get("name") or "").strip()
+    except Exception:
+        name = ""
+    return text.replace("أهلا وسهلا،", f"أهلا وسهلا في {name}،", 1) if name else text
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -289,7 +303,7 @@ class InboundDTMFRouter:
         if not entry:
             result["matched"] = False
             result["action"] = dm.get("invalid_fallback", "repeat_then_ai")
-            result["announce"] = "المعذرة، الاختيار مو صحيح. " + dm.get("greeting_text", _DEFAULT_GREETING)
+            result["announce"] = "المعذرة، الاختيار مو صحيح. " + _greeting(dm)
             return result
 
         action = entry.get("action", "ai_agent")
@@ -329,7 +343,7 @@ class InboundDTMFRouter:
                         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             result["callback_record"] = rec
         elif action == "repeat_menu":
-            result["announce"] = dm.get("greeting_text", _DEFAULT_GREETING)
+            result["announce"] = _greeting(dm)
         elif action == "ai_agent":
             result["route_to"] = "active_ai_voice_agent"
 

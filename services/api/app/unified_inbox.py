@@ -149,8 +149,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "kb": {
         "business_name": "",  # empty = the company's own name from its workspace profile
         "domain": "",  # empty = the company's own website
-        "offer_ar": "ننتج فيديوهات UGC قصيرة باللهجة السعودية الطبيعية لمتاجر التجارة الإلكترونية (تيك توك، سناب، ريلز) مع أول فيديو تجريبي مجاني.",
-        "offer_en": "We create natural Saudi Arabic UGC vertical videos for TikTok, Snapchat, and Reels, starting with a free first trial video.",
+        "offer_ar": "",  # empty = the company's own products/services (app/addon_brand.py)
+        "offer_en": "",
         "tone": "friendly_saudi_human",
     },
 }
@@ -174,9 +174,8 @@ _INTENT_RULES: list[tuple[str, tuple[str, ...]]] = [
         "price", "pricing", "cost", "quote", "quotation", "how much", "package", "packages", "rate",
     )),
     ("interested", (
-        "مهتم", "حلو", "جميل", "ممتاز", "ابغى تفاصيل", "أبغى تفاصيل", "تفاصيل", "فيديو تجريبي",
-        "تجربة", "متجر", "سلة", "زد", "شوبيفاي", "عطور", "عبايات", "تيك توك", "سناب",
-        "interested", "details", "trial", "tell me more", "sounds good", "info", "store", "ugc",
+        "مهتم", "حلو", "جميل", "ممتاز", "ابغى تفاصيل", "أبغى تفاصيل", "تفاصيل", "تجربة",
+        "interested", "details", "trial", "tell me more", "sounds good", "info",
     )),
 ]
 
@@ -239,7 +238,8 @@ def _extract_contacts(text: str, sender: str = "", phone: str = "", email: str =
     return {"phone": found_phone, "email": found_email, "handle": found_handle}
 
 
-def detect_intent(text: str) -> str:
+def detect_intent(text: str, interest_keywords: list[str] | None = None) -> str:
+    """Intent of a message. `interest_keywords` (the company's own product words) also count as interest."""
     low = (text or "").lower().strip()
     if not low:
         return "general"
@@ -247,7 +247,20 @@ def detect_intent(text: str) -> str:
         for kw in keywords:
             if kw in low:
                 return intent
+    for kw in interest_keywords or ():
+        k = str(kw or "").lower().strip()
+        if len(k) >= 3 and k in low:
+            return "interested"
     return "general"
+
+
+def _company_keywords() -> list[str]:
+    try:
+        from app.addon_brand import safe_kit
+
+        return list(safe_kit().get("keywords") or [])
+    except Exception:
+        return []
 
 
 def _load_lead_scorer():
@@ -433,6 +446,37 @@ def _brand() -> dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
+def _drop_legacy_kb(cfg: dict[str, Any]) -> dict[str, Any]:
+    """Old sample offer text saved as a default reads as empty (= the company's own products)."""
+    kb = cfg.get("kb")
+    if isinstance(kb, dict):
+        try:
+            from app.addon_brand import is_legacy_sample
+        except Exception:
+            return cfg
+        for k, v in list(kb.items()):
+            if is_legacy_sample(v):
+                kb[k] = ""
+    return cfg
+
+
+def _company_kb(kb: dict[str, Any]) -> dict[str, Any]:
+    """Inbox KB with empty (or old sample) values filled from the company's own data."""
+    out = dict(kb or {})
+    try:
+        from app.addon_brand import is_legacy_sample, safe_kit
+
+        kit = safe_kit()
+    except Exception:
+        return out
+    for k in ("business_name", "domain", "offer_ar", "offer_en"):
+        v = out.get(k)
+        if not str(v or "").strip() or is_legacy_sample(v):
+            out[k] = {"business_name": kit.get("name"), "domain": kit.get("domain")}.get(k, kit.get(k)) or ""
+    out["price_from"] = kit.get("price_from")
+    return out
+
+
 def _brand_ref(kb: dict[str, Any]) -> str:
     b = _brand()
     biz = str(kb.get("business_name") or "").strip() or b["name"]
@@ -563,7 +607,7 @@ class UnifiedInboxStore:
                 try:
                     data = json.loads(path.read_text(encoding="utf-8"))
                     if isinstance(data, dict):
-                        return self._deep_merge(DEFAULT_SETTINGS, data)
+                        return _drop_legacy_kb(self._deep_merge(DEFAULT_SETTINGS, data))
                 except Exception:
                     continue
         return json.loads(json.dumps(DEFAULT_SETTINGS))
@@ -798,16 +842,16 @@ class UnifiedInboxStore:
         history = list(reversed([dict(m) for m in msgs]))
         last_body = history[-1]["body"] if history else th["last_message"]
         is_ar = _detect_arabic(last_body)
-        intent = th["intent"] or detect_intent(last_body)
+        intent = th["intent"] or detect_intent(last_body, _company_keywords())
         name = (th["contact_name"] or "").split(" ")[0].strip()
-        kb = cfg.get("kb") or DEFAULT_SETTINGS["kb"]
+        kb = _company_kb(cfg.get("kb") or DEFAULT_SETTINGS["kb"])
 
         allow_llm = cfg.get("use_llm_replies", True) if use_llm is None else bool(use_llm)
         if allow_llm:
             sys_p = (
                 "You are a warm, sharp Saudi human sales consultant representing "
                 f"{_brand_ref(kb)}. "
-                f"Offer: {kb.get('offer_ar') if is_ar else kb.get('offer_en')}. "
+                f"Offer: {(kb.get('offer_ar') if is_ar else kb.get('offer_en')) or 'the services the company offers'}. "
                 "Write a short, natural, non-pushy reply (1-2 sentences max) directly answering the person's message. "
                 "Sound like a real helpful person on WhatsApp/DM/SMS, never like a stiff script or automated voicemail. "
                 f"Reply in {'natural Saudi Arabic' if is_ar else 'natural friendly English'}."
@@ -823,33 +867,51 @@ class UnifiedInboxStore:
                     llm_reply = _hkt.normalize_human_tone(llm_reply, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm"), kb=kb)
                 return {"ok": True, "reply": llm_reply, "source": "llm", "intent": intent, "lang": "ar" if is_ar else "en"}
 
-        # Warm, context-aware human fallback (never stiff voicemail)
+        # Warm, context-aware human fallback (never stiff voicemail), from the company's own data only.
         greet_ar = f"هلا والله {name}، " if name else "هلا والله، "
         greet_en = f"Hi {name}, " if name else "Hi there, "
-        domain = str(kb.get("domain") or "").strip() or _brand()["domain"] or _brand()["name"]
+        biz = str(kb.get("business_name") or "").strip() or _brand()["name"]
+        offer_ar = str(kb.get("offer_ar") or "").strip() or "خدمات تناسب احتياجك"
+        offer_en = str(kb.get("offer_en") or "").strip() or "services that fit what you need"
+        price_from = kb.get("price_from")
+        price_txt = ""
+        if price_from:
+            from app.addon_brand import format_price
+
+            price_txt = format_price(float(price_from))
 
         if is_ar:
             if intent == "ready_to_pay":
                 reply = f"{greet_ar}أبشر، نجهز لك التفاصيل ورابط البدء الآن عشان ننطلق على طول. تحب نرسله هنا ولا على الإيميل؟"
             elif intent == "price_inquiry":
-                reply = f"{greet_ar}الأسعار مرنة حسب عدد الفيديوهات، والأجمل إن أول فيديو تجريبي مجاني عشان تشوف النتيجة بنفسك. تشاركني رابط متجرك؟"
+                reply = (
+                    f"{greet_ar}أسعارنا تبدأ من {price_txt} ريال وتختلف حسب اللي تحتاجه. وش اللي يناسبك عشان أعطيك السعر بالضبط؟"
+                    if price_txt
+                    else f"{greet_ar}الأسعار تختلف حسب اللي تحتاجه، وش اللي يناسبك عشان أعطيك السعر بالضبط؟"
+                )
             elif intent == "callback":
                 reply = f"{greet_ar}أكيد، أي وقت يناسبك اليوم أو بكرة نكلمك فيه بهدوء؟"
             elif intent == "not_interested":
                 reply = f"{greet_ar}ولا يهمك أبد، تشرفت بتواصلك وإذا احتجتنا بأي وقت حنا موجودين."
             else:
-                reply = f"{greet_ar}تسعدني خدمتك! نسوي فيديوهات UGC بلهجة سعودية طبيعية ترفع مبيعات المتاجر ({domain})، وتقدر تبدأ بفيديو تجريبي مجاني. أرسلك مثال سريع؟"
+                where = f" في {biz}" if biz else ""
+                reply = f"{greet_ar}تسعدني خدمتك! عندنا{where} {offer_ar}. تحب أرسل لك التفاصيل؟"
         else:
             if intent == "ready_to_pay":
-                reply = f"{greet_en}awesome—I'll put the invoice and onboarding details together right now. Want it sent here or by email?"
+                reply = f"{greet_en}awesome, I'll put the invoice and onboarding details together right now. Want it sent here or by email?"
             elif intent == "price_inquiry":
-                reply = f"{greet_en}packages depend on volume, and we always start with a free trial video so you can see the quality first. What's your store link?"
+                reply = (
+                    f"{greet_en}prices start from {price_txt} SAR and depend on what you need. What are you looking for, so I can give you the exact price?"
+                    if price_txt
+                    else f"{greet_en}pricing depends on what you need. What are you looking for, so I can give you the exact price?"
+                )
             elif intent == "callback":
-                reply = f"{greet_en}of course—what time works best for a quick 5-minute call?"
+                reply = f"{greet_en}of course, what time works best for a quick 5-minute call?"
             elif intent == "not_interested":
-                reply = f"{greet_en}no worries at all—thanks for letting me know, and feel free to reach out anytime."
+                reply = f"{greet_en}no worries at all, thanks for letting me know, and feel free to reach out anytime."
             else:
-                reply = f"{greet_en}happy to help! We produce natural Saudi-dialect UGC videos ({domain}) and start with a free trial clip—want to see a quick sample?"
+                where = f"At {biz} we" if biz else "We"
+                reply = f"{greet_en}happy to help! {where} offer {offer_en}. Want me to send you the details?"
 
         _hkt = _load_human_kb_tone()
         if _hkt is not None:
@@ -884,7 +946,7 @@ class UnifiedInboxStore:
         eff_handle = extracted["handle"]
         eff_name = (contact_name or sender or eff_handle or eff_phone or eff_email or "Lead").strip()
         ext_id = (external_id or eff_phone or eff_email or eff_handle or eff_name).strip().lower()
-        intent = detect_intent(text) if direction == "inbound" else "general"
+        intent = detect_intent(text, _company_keywords()) if direction == "inbound" else "general"
         score, tier = _score_contact(eff_name, text, eff_phone, eff_email, ch, intent, self.data_dir)
         now = _iso_now()
         cfg = self._read_settings_raw()

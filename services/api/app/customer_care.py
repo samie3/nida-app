@@ -28,32 +28,9 @@ SECRET_FIELDS = (
     "apps_script_webhook_token",
 )
 
-DEFAULT_PRODUCT_KB: List[Dict[str, Any]] = [
-    {
-        "sku": "UGC-SA-01",
-        "name": "Saudi UGC Video (TikTok / Reels / Snap)",
-        "name_ar": "فيديو UGC باللهجة السعودية (تيك توك / ريلز / سناب)",
-        "price_sar": 450,
-        "unit": "video",
-        "keywords": ["فيديو", "ugc", "تيك توك", "سناب", "ريلز", "تجربة", "واحد", "video"],
-    },
-    {
-        "sku": "UGC-SA-05",
-        "name": "5 Saudi UGC Videos Bundle",
-        "name_ar": "باقة 5 فيديوهات UGC سعودية للمتاجر",
-        "price_sar": 1950,
-        "unit": "bundle",
-        "keywords": ["باقة", "5", "خمس", "متجر", "bundle"],
-    },
-    {
-        "sku": "UGC-SA-10",
-        "name": "10 Saudi UGC Videos + Campaign Pack",
-        "name_ar": "باقة 10 فيديوهات UGC + إدارة محتوى",
-        "price_sar": 3500,
-        "unit": "pack",
-        "keywords": ["10", "عشر", "حملة", "إدارة", "كاملة", "campaign"],
-    },
-]
+# Empty = the company's own products/services (Business Workspace -> Services), see app/addon_brand.py.
+# A price list typed into this add-on still wins.
+DEFAULT_PRODUCT_KB: List[Dict[str, Any]] = []
 
 
 def _brand() -> Dict[str, str]:
@@ -64,6 +41,36 @@ def _brand() -> Dict[str, str]:
         return current_brand()
     except Exception:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
+
+
+def _kit() -> Dict[str, Any]:
+    """The company's own products/profile; neutral (no products) outside the API."""
+    try:
+        from app.addon_brand import safe_kit
+
+        return safe_kit()
+    except Exception:
+        return {"products": [], "has_products": False, "setup_href": "/workspace"}
+
+
+def _own_catalog(value: Any) -> List[Dict[str, Any]]:
+    """The price list the company typed into this add-on ([] when empty or old sample list)."""
+    if not isinstance(value, list) or not value:
+        return []
+    try:
+        from app.addon_brand import is_legacy_sample
+
+        if is_legacy_sample(value):
+            return []
+    except Exception:  # pragma: no cover
+        pass
+    return [x for x in value if isinstance(x, dict)]
+
+
+def product_catalog(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Price list used for quotes: typed in this add-on, else the company's own products, else none."""
+    return _own_catalog(cfg.get("product_kb")) or list(_kit().get("products") or [])
+
 
 DEFAULT_CARE_SETTINGS: Dict[str, Any] = {
     "calendar_real_availability_check": True,
@@ -196,7 +203,16 @@ class CareStore:
             saved = self._read_json(self.settings_path, {})
             merged = dict(DEFAULT_CARE_SETTINGS)
             merged.update(saved)
-            return _mask_settings(merged) if masked else merged
+            merged["product_kb"] = _own_catalog(merged.get("product_kb"))
+            if not masked:
+                return merged
+            out = _mask_settings(merged)
+            kit = _kit()
+            # What quotes use while the price list above is empty, and where to add products.
+            out["company_products"] = list(kit.get("products") or [])
+            out["has_products"] = bool(out["product_kb"] or kit.get("has_products"))
+            out["setup_href"] = kit.get("setup_href") or "/workspace"
+            return out
 
     def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
         with self._lock:
@@ -217,8 +233,10 @@ class CareStore:
                         v = 15
                 if k in DEFAULT_CARE_SETTINGS or k in SECRET_FIELDS:
                     cur[k] = v
+            for k in ("company_products", "has_products", "setup_href"):
+                cur.pop(k, None)  # read-only, derived from the company's own data
             self._write_json(self.settings_path, cur)
-            return _mask_settings(cur)
+        return self.get_settings(masked=True)
 
     def get_queue(self) -> Dict[str, Any]:
         with self._lock:
@@ -607,7 +625,9 @@ class CareStore:
 
     # ------------------------------------------------------------------ Custom Quotation PDF + Company Profile
     def _select_items(self, requirements_text: str, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
-        kb = cfg.get("product_kb") or DEFAULT_PRODUCT_KB
+        kb = product_catalog(cfg)
+        if not kb:
+            return []  # no products yet: the quote waits for the company's price list
         req_l = (requirements_text or "").lower()
         scored = []
         for item in kb:
@@ -726,6 +746,12 @@ class CareStore:
             "recipient": {"name": lead_name, "phone": lead_phone, "email": lead_email},
             "quote": quote,
             "attachments": attachments,
-            "message_ar": f"حياك الله يا {lead_name or 'غالي'}، مرفق لك عرض السعر المخصص حسب طلبك ({quote['quote_no']} - الإجمالي {quote['total_sar']:.0f} ريال شامل الضريبة) مع البروفايل التعريفي. لأي استفسار حنا حاضرين.",
+            "message_ar": (
+                f"حياك الله يا {lead_name or 'غالي'}، مرفق لك عرض السعر المخصص حسب طلبك ({quote['quote_no']} - الإجمالي {quote['total_sar']:.0f} ريال شامل الضريبة) مع البروفايل التعريفي. لأي استفسار حنا حاضرين."
+                if quote["items"]
+                else f"حياك الله يا {lead_name or 'غالي'}، مرفق لك البروفايل التعريفي، وبنرسل لك عرض السعر أول ما نعرف احتياجك بالضبط. لأي استفسار حنا حاضرين."
+            ),
+            "needs_products": not quote["items"],
+            "setup_href": _kit().get("setup_href") or "/workspace",
             "status": "ready_for_approval" if mode == "approve_first" else "ready_to_send",
         }

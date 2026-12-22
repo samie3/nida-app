@@ -16,6 +16,8 @@
       saving: "Saving...",
       saved: "Settings saved",
       loadErr: "Could not load customer care settings",
+      noProducts: "Quotes use your products and prices. Add them first.",
+      noProductsCta: "Add products & services",
       saveErr: "Could not save settings",
       toggles: {
         calCheck: "Check live calendar availability before booking",
@@ -60,6 +62,8 @@
       saving: "قاعد نحفظ...",
       saved: "تم حفظ الإعدادات",
       loadErr: "تعذر تحميل إعدادات خدمة العملاء",
+      noProducts: "عروض الأسعار تطلع من منتجاتك وأسعارك. أضفها أول.",
+      noProductsCta: "أضف المنتجات والخدمات",
       saveErr: "تعذر حفظ الإعدادات",
       toggles: {
         calCheck: "فحص التوفر الحقيقي في التقويم قبل الحجز",
@@ -193,6 +197,7 @@
       '  <button type="button" id="cc_save_btn" class="cc-save">' + t.saveBtn + "</button>",
       "</div>",
       '<div id="cc_status" class="cc-status"></div>',
+      '<div id="cc_empty" class="cc-status" hidden></div>',
       '<div class="cc-toggles">',
       swRow("cc_cal_check", t.toggles.calCheck, ""),
       swRow("cc_meet", t.toggles.meet, ""),
@@ -243,6 +248,15 @@
 
   function hydrate(el, d) {
     if (!d) return;
+    var empty = el.querySelector("#cc_empty");
+    if (empty) {
+      var tt = I18N[getLang()];
+      var pfx = /^\/(ar|en)(\/|$)/.test(location.pathname) ? location.pathname.slice(0, 3) : "/" + getLang();
+      empty.hidden = d.has_products !== false;
+      empty.innerHTML = d.has_products === false
+        ? tt.noProducts + ' <a href="' + pfx + (d.setup_href || "/workspace?tab=products") + '">' + tt.noProductsCta + "</a>"
+        : "";
+    }
     el.querySelector("#cc_cal_check").checked = !!d.calendar_real_availability_check;
     el.querySelector("#cc_meet").checked = !!d.auto_google_meet_link;
     el.querySelector("#cc_rem15").checked = !!d.appointment_reminder_15m;

@@ -150,17 +150,40 @@ NONSENSE_GIBBERISH_RE = re.compile(
 )
 
 # Business relevance guard: NEVER mark as off-topic if any of these appear!
+# Only words any business hears (greetings, prices, booking, contact). The company's own product words are
+# added per call (`business_keywords` in the settings, else its products/services: app/addon_brand.py).
 BUSINESS_RELEVANT_RE = re.compile(
     r"(?:سلام|أهلا|اهلا|هلا|مرحبا|حياك|نعم|أيوة|ايوه|إيه|ايه|تفضل|سم|ألو|الو|"
     r"كم|بكم|سعر|السعر|الأسعار|الاسعار|ريال|عرض|العرض|باقة|الباقة|الباقات|تفاصيل|التفاصيل|"
-    r"خدمة|الخدمة|خدمات|الخدمات|متجر|شركة|مؤسسة|مشروع|نشاط|عملاء|مبيعات|إعلان|اعلان|تسويق|"
-    r"فيديو|فيديوهات|محتوى|تيك\s*توك|سناب|انستقرام|واتساب|واتس|موعد|حجز|تجربة|مجاني|مجاناً|"
+    r"خدمة|الخدمة|خدمات|الخدمات|منتج|منتجات|متجر|محل|شركة|مؤسسة|مشروع|نشاط|عملاء|مبيعات|طلب|الطلب|"
+    r"واتساب|واتس|موعد|حجز|تجربة|مجاني|مجانا|"
     r"وش\s*تقدمون|ايش\s*تقدمون|كيف|متى|وين|موقع|رابط|اتصال|مكالمة|إيميل|ايميل|"
     r"\b(?:hello|hi|hey|yes|yeah|sure|price|pricing|cost|sar|offer|package|plan|details|service|"
-    r"services|store|shop|company|business|agency|client|sales|marketing|video|ugc|tiktok|snapchat|"
-    r"instagram|whatsapp|demo|trial|free|appointment|book|meeting|website|email|how|what|when)\b)",
+    r"services|product|products|store|shop|company|business|client|sales|order|"
+    r"whatsapp|demo|trial|free|appointment|book|meeting|website|email|how|what|when)\b)",
     re.IGNORECASE,
 )
+
+
+def _company_terms(cfg: Dict[str, Any]) -> List[str]:
+    """The company's own product words: `business_keywords` in the settings, else its products."""
+    terms = cfg.get("business_keywords")
+    if not isinstance(terms, list) or not terms:
+        try:
+            from app.addon_brand import safe_kit
+
+            terms = safe_kit().get("keywords") or []
+        except Exception:
+            terms = []
+    return [t for t in (_normalize_text(str(x)).lower() for x in terms) if len(t) >= 3]
+
+
+def is_business_relevant(text: str, cfg: Optional[Dict[str, Any]] = None) -> bool:
+    if BUSINESS_RELEVANT_RE.search(text):
+        return True
+    low = text.lower()
+    return any(t in low for t in _company_terms(cfg or {}))
+
 
 FAREWELL_LINES: Dict[str, str] = {
     "ar-SA": "يعطيك العافية، تشرفت بتواصلك وفي أمان الله.",
@@ -456,7 +479,7 @@ def evaluate_smart_disqualification(
                 "drain_delay_s": drain_s,
             }
         # Never false-trigger on legitimate business questions, greetings, prices, or objections
-        if not BUSINESS_RELEVANT_RE.search(u):
+        if not is_business_relevant(u, cfg):
             is_offtopic = bool(OFFTOPIC_EMOTIONAL_RE.search(u)) or bool(NONSENSE_GIBBERISH_RE.search(u))
             if is_offtopic:
                 strikes += 1

@@ -14,16 +14,22 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 DEFAULT_KB: Dict[str, Any] = {
-    # Empty = the company's own name/website from its workspace profile (see fill_brand).
+    # Empty = the company's own data (see fill_brand): name/website from its workspace profile, offer from its
+    # products/services (or its description), tone from its profile. A value typed in an add-on still wins.
     "business_name": "",
     "business_name_en": "",
     "domain": "",
-    "offer_ar": "فيديوهات UGC قصيرة بلهجة سعودية طبيعية لتيك توك وسناب وإنستقرام مع أول فيديو تجريبي مجاني",
-    "offer_en": "natural Saudi-dialect UGC videos for TikTok, Snapchat, and Reels with a free first trial video",
-    "cta_ar": "أرسل لك نموذج سريع أو نرتب لك أول فيديو تجريبي مجاني؟",
-    "cta_en": "Want to see a quick sample or grab your free trial clip?",
-    "tone_notes": "warm, polite, short, encouraging, everyday human",
+    "offer_ar": "",
+    "offer_en": "",
+    "cta_ar": "تحب أرسل لك التفاصيل؟",
+    "cta_en": "Want me to send you the details?",
+    "tone_notes": "",
 }
+
+_GENERIC_TONE = "warm, polite, short, encouraging, everyday human"
+_GENERIC_OFFER_AR = "خدمات تناسب احتياجك"
+_GENERIC_OFFER_EN = "services that fit what you need"
+
 
 def _brand() -> Dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
@@ -35,17 +41,58 @@ def _brand() -> Dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
+def _kit() -> Dict[str, Any]:
+    """The company's own products/profile/agent; neutral (empty) outside the API."""
+    try:
+        from app.addon_brand import safe_kit
+
+        return safe_kit()
+    except Exception:
+        return {}
+
+
+def _is_legacy(value: Any) -> bool:
+    try:
+        from app.addon_brand import is_legacy_sample
+
+        return is_legacy_sample(value)
+    except Exception:  # pragma: no cover
+        return False
+
+
+def _blank(v: Any) -> bool:
+    return not str(v or "").strip() or _is_legacy(v)
+
+
 def fill_brand(kb: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Fill empty business name/domain with the company's own (never a hard-coded business)."""
+    """Fill empty values with the company's own (never a hard-coded business): name, domain, offer, tone."""
     out = dict(kb or {})
     b = _brand()
-    if not str(out.get("business_name") or "").strip():
+    if _blank(out.get("business_name")):
         out["business_name"] = b.get("name", "")
-    if not str(out.get("business_name_en") or "").strip():
+    if _blank(out.get("business_name_en")):
         out["business_name_en"] = b.get("name_en", "") or out.get("business_name", "")
-    if not str(out.get("domain") or "").strip():
+    if _blank(out.get("domain")):
         out["domain"] = b.get("domain", "")
+    kit = None
+    for k in ("offer_ar", "offer_en", "tone_notes"):
+        if _blank(out.get(k)):
+            kit = kit if kit is not None else _kit()
+            if k == "tone_notes":
+                out[k] = kit.get("tone") or kit.get("agent_tone") or _GENERIC_TONE
+            else:
+                out[k] = kit.get(k, "") or ""
+    for k in ("cta_ar", "cta_en"):
+        if _blank(out.get(k)):
+            out[k] = DEFAULT_KB[k]
+    out["has_products"] = bool((kit if kit is not None else _kit()).get("has_products"))
     return out
+
+
+def _offer(kb: Dict[str, Any], is_ar: bool) -> str:
+    """The company's offer line, or neutral words when it has none yet."""
+    v = str(kb.get("offer_ar") if is_ar else kb.get("offer_en") or "").strip()
+    return v or (_GENERIC_OFFER_AR if is_ar else _GENERIC_OFFER_EN)
 
 
 def _ref(kb: Dict[str, Any], is_ar: bool = True) -> str:
@@ -203,11 +250,11 @@ def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[
                     continue
                 if isinstance(raw.get("kb"), dict):
                     for k, v in raw["kb"].items():
-                        if v:
+                        if v and not _is_legacy(v):
                             kb[k] = v
                 else:
                     for k in ("business_name", "business_name_en", "domain", "offer_ar", "offer_en", "cta_ar", "cta_en", "tone_notes"):
-                        if raw.get(k):
+                        if raw.get(k) and not _is_legacy(raw[k]):
                             kb[k] = raw[k]
                     if raw.get("business_cta_url"):
                         dom = str(raw["business_cta_url"]).replace("https://", "").replace("http://", "").strip("/")
@@ -217,7 +264,7 @@ def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[
                 continue
     if isinstance(override_kb, dict):
         for k, v in override_kb.items():
-            if v:
+            if v and not _is_legacy(v):
                 kb[k] = v
     return fill_brand(kb)
 
@@ -301,7 +348,8 @@ def build_kb_system_prompt(
     kb = fill_brand(kb)
     biz = _ref(kb, is_ar)
     dom = str(kb.get("domain") or "").strip() or biz
-    offer = kb.get("offer_ar") if is_ar else kb.get("offer_en")
+    offer = _offer(kb, is_ar)
+    tone = str(kb.get("tone_notes") or "").strip()
     ch_label = f"{platform} {channel}".strip() if platform else channel
 
     if channel == "comment":
@@ -315,6 +363,8 @@ def build_kb_system_prompt(
         return (
             f"أنت شخص سعودي ودود تمثل {biz}. الخدمة: {offer}. "
             f"القناة: {ch_label}. {length_rule} "
+            + (f"أسلوب الشركة: {tone}. " if tone and tone != _GENERIC_TONE else "")
+            + "ما تذكر أسعار أو عروض غير اللي فوق. "
             "استخدم لهجة سعودية يومية لطيفة ومشجعة ومباشرة تقرب العميل بدون إلحاح. "
             "ممنوع تماماً كلام الذكاء الاصطناعي أو الرسمية الجامدة (مثل: في عالم اليوم، يسعدنا أن نقدم لكم، لا تتردد، بكل سرور وامتنان، ريالاً). "
             f"قاعدة سرية صارمة 100%: لا تذكر أبداً أي تقنية خلفية أو نماذج ذكاء اصطناعي أو مزودين أو برمجيات أو أجهزة (مثل Gemini أو Groq أو Cartesia أو Python أو EC25 أو LLM أو TTS أو API) حتى لو سُئلت مباشرة. "
@@ -323,6 +373,8 @@ def build_kb_system_prompt(
     return (
         f"You are a warm, real human representing {biz}. Offer: {offer}. "
         f"Channel: {ch_label}. {length_rule} "
+        + (f"Company tone: {tone}. " if tone and tone != _GENERIC_TONE else "")
+        + "Never mention prices or offers other than the ones above. "
         "Use polite, encouraging, everyday conversational words with a soft natural conversion tone. "
         "NEVER use AI clichés or stiff corporate words (no delve, leverage, game-changer, synergy, I hope this message finds you well, elevate, seamlessly). "
         f"STRICT CONFIDENTIALITY (100%): NEVER mention or reveal any backend tech, AI models, providers, APIs, hardware, or internals (never say Gemini, Groq, Cartesia, OpenRouter, Python, FastAPI, EC25, LLM, TTS, prompts) even if asked directly. "
@@ -343,26 +395,36 @@ def generate_kb_fallback(
     is_ar = lang == "ar"
     kb = fill_brand(kb)
     dom = str(kb.get("domain") or "").strip() or str(kb.get("business_name") or "").strip()
-    offer_ar = kb.get("offer_ar", DEFAULT_KB["offer_ar"])
-    offer_en = kb.get("offer_en", DEFAULT_KB["offer_en"])
+    biz = str((kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or "").strip()
+    offer = _offer(kb, is_ar)
+    has_offer = bool(str(kb.get("offer_ar") if is_ar else kb.get("offer_en") or "").strip())
+    price_from = _kit().get("price_from")
     name = (contact_name or "").split(" ")[0].strip()
 
     if channel == "comment":
         if is_ar:
             topic_txt = topic or "شغلكم"
             options = [
-                f"ما شاء الله شغل جميل مرة في {topic_txt}، يعطيكم العافية! لو حابين نجهز لكم فيديو قصير بلهجة سعودية طبيعية مجاني كتجربة تواصلوا معنا.",
-                f"محتوى رهيب ومرتب في {topic_txt}، استمروا! نساعد متاجر كثيرة بـ{offer_ar}، لو ودكم بتجربة مجانية حياكم.",
-                f"الله يبارك لكم في {topic_txt}، شغل يفتح النفس! نجهز أول فيديو UGC سعودي مجاني كتجربة على {dom} لو حابين تشوفون النتيجة.",
-                f"فكرة حلوة وطرح خفيف في {topic_txt}! لو ودكم ترفعون التفاعل بمقاطع سعودية طبيعية، أول فيديو تجريبي علينا ببلاش.",
+                f"ما شاء الله شغل جميل مرة في {topic_txt}، يعطيكم العافية!",
+                f"محتوى رهيب ومرتب في {topic_txt}، استمروا!",
+                f"الله يبارك لكم في {topic_txt}، شغل يفتح النفس!",
+                f"فكرة حلوة وطرح خفيف في {topic_txt}، بالتوفيق دايم!",
             ]
+            if has_offer:
+                options.append(f"شغل جميل في {topic_txt}، يعطيكم العافية! ولو احتجتوا {offer} حنا حاضرين.")
+            if dom:
+                options.append(f"طرح مرتب في {topic_txt}، بالتوفيق! ولو ودكم تعرفون أكثر عنا تلقونا على {dom}.")
             return normalize_human_tone(random.choice(options), lang="ar", channel="comment", kb=kb)
         topic_txt = topic or "this"
         options_en = [
-            f"Love what you're doing with {topic_txt}! Happy to put together a free sample clip ({dom}) if you'd ever like to test it.",
-            f"Really clean work on {topic_txt}—keep it up! We do {offer_en}, happy to send a quick free trial if useful.",
-            f"Great post on {topic_txt}! If you'd like to see how a natural short UGC clip looks for your brand, we do the first one free.",
+            f"Love what you're doing with {topic_txt}!",
+            f"Really clean work on {topic_txt}, keep it up!",
+            f"Great post on {topic_txt}, thanks for sharing!",
         ]
+        if has_offer:
+            options_en.append(f"Great work on {topic_txt}! If you ever need {offer}, we're happy to help.")
+        if dom:
+            options_en.append(f"Really solid post on {topic_txt}! More about us at {dom} if useful.")
         return normalize_human_tone(random.choice(options_en), lang="en", channel="comment", kb=kb)
 
     # DM / SMS / WhatsApp / Email / Reply
@@ -371,24 +433,36 @@ def generate_kb_fallback(
         if intent == "ready_to_pay":
             txt = f"{greet}أبشر، نجهز لك التفاصيل والرابط الحين عشان نبدأ على طول. تفضل أرسلها هنا ولا على الإيميل؟"
         elif intent == "price_inquiry":
-            txt = f"{greet}الأسعار مرنة حسب عدد المقاطع، وعندنا أول فيديو تجريبي مجاني عشان تشوف الجودة بنفسك. وش رابط متجرك؟"
+            if price_from:
+                from app.addon_brand import format_price
+
+                txt = f"{greet}أسعارنا تبدأ من {format_price(price_from)} ريال، وتختلف حسب اللي تحتاجه. وش اللي يناسبك عشان أعطيك السعر بالضبط؟"
+            else:
+                txt = f"{greet}الأسعار تختلف حسب اللي تحتاجه، وش اللي يناسبك عشان أعطيك السعر بالضبط؟"
         elif intent == "callback":
             txt = f"{greet}أبشر، أي وقت يناسبك اليوم نكلمك فيه مكالمة سريعة دقيقتين؟"
         elif intent == "not_interested":
             txt = f"{greet}ولا يهمك، الله يوفقك ويسعدك، وحاضرين بأي وقت لو احتجت شي بعدين."
         else:
-            txt = f"{greet}حياك الله! عندنا {offer_ar} ({dom}). ودك أرسل لك نموذج سريع تشوفه؟"
+            where = f" في {biz}" if biz else ""
+            txt = f"{greet}حياك الله! عندنا{where} {offer}. {kb.get('cta_ar') or DEFAULT_KB['cta_ar']}"
         return normalize_human_tone(txt, lang="ar", channel=channel, kb=kb)
 
     greet_en = f"Hey {name}, " if name else "Hey there, "
     if intent == "ready_to_pay":
-        txt = f"{greet_en}awesome—I'll put the link and quick setup details together right now. Want it here or by email?"
+        txt = f"{greet_en}awesome, I'll put the link and quick setup details together right now. Want it here or by email?"
     elif intent == "price_inquiry":
-        txt = f"{greet_en}pricing is flexible based on volume, and we start with a free trial clip so you can see the quality first. What's your store link?"
+        if price_from:
+            from app.addon_brand import format_price
+
+            txt = f"{greet_en}prices start from {format_price(price_from)} SAR and depend on what you need. What are you looking for, so I can give you the exact price?"
+        else:
+            txt = f"{greet_en}pricing depends on what you need. What are you looking for, so I can give you the exact price?"
     elif intent == "callback":
-        txt = f"{greet_en}of course—what time works best for a quick 2-minute call?"
+        txt = f"{greet_en}of course, what time works best for a quick 2-minute call?"
     elif intent == "not_interested":
-        txt = f"{greet_en}no worries at all—thanks for letting me know, and wishing you all the best!"
+        txt = f"{greet_en}no worries at all, thanks for letting me know, and wishing you all the best!"
     else:
-        txt = f"{greet_en}happy to help! We do {offer_en} ({dom})—want to see a quick sample?"
+        where = f"At {biz} we" if biz else "We"
+        txt = f"{greet_en}happy to help! {where} offer {offer}. {kb.get('cta_en') or DEFAULT_KB['cta_en']}"
     return normalize_human_tone(txt, lang="en", channel=channel, kb=kb)

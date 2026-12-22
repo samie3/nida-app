@@ -9,28 +9,14 @@ import re
 from pathlib import Path
 from typing import Any
 
+# Empty keywords/categories = the company's own (its products/services and sector), see `company_defaults`.
+# A list the company typed (POST /leads/kb) still wins.
 DEFAULT_KB: dict[str, Any] = {
     "business_name": "",
     "domain": "",
     "min_keep_score": 40,
-    "keywords": [
-        # Arabic e-commerce, UGC, marketing, Saudi business
-        "متجر", "تجارة الكترونية", "تجارة إلكترونية", "سلة", "زد", "شوبيفاي",
-        "تسويق", "اعلان", "إعلان", "تيك توك", "سناب", "انستقرام", "ريلز", "ugc",
-        "محتوى", "براند", "عطور", "عبايات", "قهوة", "مطعم", "كافيه", "عيادة",
-        "تجميل", "عقار", "مقاولات", "شركة", "مؤسسة", "خدمات", "مبيعات", "توصيل",
-        "منتجات", "اونلاين", "أونلاين", "متجر الكتروني", "متجر إلكتروني",
-        # English equivalents
-        "ecommerce", "e-commerce", "salla", "zid", "shopify", "store", "shop",
-        "brand", "marketing", "ugc", "tiktok", "snapchat", "reels", "agency",
-        "clinic", "cafe", "restaurant", "perfume", "abaya", "real estate",
-        "automation", "ai", "b2b", "saas", "retail", "cosmetics", "beauty",
-    ],
-    "categories": [
-        "store", "ecommerce", "retail", "shopping", "beauty", "clinic", "cafe",
-        "restaurant", "marketing", "agency", "real estate", "fashion", "perfume",
-        "متجر", "تسوق", "عيادة", "مطعم", "مقهى", "تجميل", "أزياء", "عطور", "عقارات",
-    ],
+    "keywords": [],
+    "categories": [],
     "exclude_keywords": [
         "حساب شخصي", "personal blog", "fan page", "meme", "ميمز", "نكت",
         "spam", "giveaway", "free followers", "رشق", "زيادة متابعين",
@@ -64,35 +50,99 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+# Neutral business words used only when the company has no products/sector yet (no business names).
+GENERIC_KEYWORDS: list[str] = [
+    "شركة", "مؤسسة", "خدمات", "منتجات", "مبيعات", "business", "company", "services", "products",
+]
+
+
+def _is_legacy(value: Any) -> bool:
+    try:
+        from app.addon_brand import is_legacy_sample
+
+        return is_legacy_sample(value)
+    except Exception:  # pragma: no cover
+        return False
+
+
+def company_defaults(kit: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Keywords/categories from the company's own products, description words and sector."""
+    if kit is None:
+        try:
+            from app.addon_brand import safe_kit
+
+            kit = safe_kit()
+        except Exception:
+            kit = {}
+    keywords = list(kit.get("keywords") or [])
+    categories: list[str] = []
+    sector = str(kit.get("sector") or "").strip()
+    if sector:
+        categories.append(sector)
+        try:
+            from app.sector_templates import SECTORS
+
+            names = (SECTORS.get(sector) or {}).get("name") or {}
+            categories += [str(v) for v in names.values() if v]
+        except Exception:
+            pass
+    if not keywords:
+        try:
+            from app.addon_brand import keywords_from
+
+            keywords = keywords_from(str(kit.get("description") or ""))[:20]
+        except Exception:
+            keywords = []
+    return {
+        "keywords": list(dict.fromkeys(keywords + categories)) or list(GENERIC_KEYWORDS),
+        "categories": list(dict.fromkeys(categories)),
+    }
+
+
+def _read_saved(data_dir: str | Path | None) -> dict[str, Any]:
+    """What the company typed into this add-on (old sample lists saved as defaults are dropped)."""
+    if not data_dir:
+        return {}
+    p = Path(data_dir) / "lead_scorer_kb.json"
+    if not p.exists():
+        return {}
+    try:
+        loaded = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(loaded, dict):
+        return {}
+    return {k: v for k, v in loaded.items() if not _is_legacy(v)}
+
+
 def load_kb(data_dir: str | Path | None = None, kb_override: dict[str, Any] | None = None) -> dict[str, Any]:
     kb = dict(DEFAULT_KB)
-    if data_dir:
-        p = Path(data_dir) / "lead_scorer_kb.json"
-        if p.exists():
-            try:
-                loaded = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(loaded, dict):
-                    kb.update(loaded)
-            except Exception:
-                pass
+    kb.update(_read_saved(data_dir))
     if isinstance(kb_override, dict):
-        kb.update(kb_override)
+        kb.update({k: v for k, v in kb_override.items() if not _is_legacy(v)})
+    if not kb.get("keywords") or not kb.get("categories"):
+        derived = company_defaults()
+        if not kb.get("keywords"):
+            kb["keywords"] = derived["keywords"]
+        if not kb.get("categories"):
+            kb["categories"] = derived["categories"]
     return kb
 
 
 def save_kb(data_dir: str | Path, kb_patch: dict[str, Any]) -> dict[str, Any]:
+    """Save only what the company typed; derived keywords stay derived (they follow its products)."""
     ddir = Path(data_dir)
     ddir.mkdir(parents=True, exist_ok=True)
-    kb = load_kb(ddir)
-    kb.update(kb_patch or {})
+    saved = _read_saved(ddir)
+    saved.update(kb_patch or {})
     p = ddir / "lead_scorer_kb.json"
-    p.write_text(json.dumps(kb, ensure_ascii=False, indent=2), encoding="utf-8")
-    return kb
+    p.write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
+    return load_kb(ddir)
 
 
 def score_lead(lead: dict[str, Any], kb: dict[str, Any] | None = None) -> dict[str, Any]:
     """Score a single Google Maps or Social Media lead from 0 to 100 against the active KB."""
-    active_kb = kb if isinstance(kb, dict) else DEFAULT_KB
+    active_kb = kb if isinstance(kb, dict) else load_kb()
     name = str(lead.get("name") or lead.get("title") or lead.get("handle") or "").strip()
     bio = str(lead.get("bio") or lead.get("description") or lead.get("notes") or "").strip()
     cat = str(lead.get("category") or lead.get("niche") or "").strip()

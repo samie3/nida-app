@@ -17,12 +17,17 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
+# Empty = the company's own data (app/addon_brand.py): name, website, first Agent Studio agent, products.
 DEFAULT_KB = {
     "company": "",  # empty = the company's own name from its workspace profile
     "product": "",  # empty = the company's own website
-    "agent": "أبصر",
-    "offer": "الباقات تبدأ من 194 ريال مع ضمان ذهبي",
+    "agent": "",  # empty = the company's own agent (Agent Studio)
+    "offer": "",  # empty = the company's own products/services (names + "from" price)
 }
+
+# Neutral words used only when the company has no products/agent yet (no prices, no business names).
+_GENERIC_OFFER_AR = "خدمات تناسب احتياجك"
+
 
 def _brand() -> Dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
@@ -34,6 +39,31 @@ def _brand() -> Dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
+def _kit() -> Dict[str, Any]:
+    """The company's own products/agent/profile; neutral (empty) outside the API."""
+    try:
+        from app.addon_brand import safe_kit
+
+        return safe_kit()
+    except Exception:
+        return {"products": [], "has_products": False, "agent_name": "", "offer_ar": "", "has_agent": False}
+
+
+def _own(value: Any) -> str:
+    """A value the company typed (old sample text saved as a default counts as empty)."""
+    try:
+        from app.addon_brand import is_legacy_sample
+    except Exception:  # pragma: no cover
+        return str(value or "").strip()
+    v = str(value or "").strip()
+    return "" if is_legacy_sample(v) else v
+
+
+def _clean_kb(kb: Any) -> Dict[str, str]:
+    src = kb if isinstance(kb, dict) else {}
+    return {k: _own(src.get(k)) for k in DEFAULT_KB}
+
+
 DEFAULT_SETTINGS = {
     "enabled": True,
     "explore_rate": 0.20,
@@ -43,15 +73,16 @@ DEFAULT_SETTINGS = {
     "kb": dict(DEFAULT_KB),
 }
 
-# Natural, warm, everyday spoken Saudi Arabic hooks (strictly ريال never ريالاً, zero robotic/AI phrasing)
+# Natural, warm, everyday spoken Saudi Arabic hooks (strictly ريال never ريالاً, zero robotic/AI phrasing).
+# No business-specific claim: {company}/{agent}/{offer} come from the company's own data.
 BUILTIN_VARIANTS: List[Dict[str, Any]] = [
     {
         "id": "hormozi_pattern_interrupt",
         "name": "خطف الانتباه بالمشكلة",
         "angle": "pattern_interrupt",
         "label_en": "Pattern-Interrupt Problem Hook",
-        "call_script": "هلا والله {name}، معك {agent} من {company}.. سؤال سريع: كم عميل يراسلك أو يتصل عليك هالأسبوع وما يلحق أحد يرد عليه؟",
-        "msg_script": "هلا {name}، سؤال سريع من واقع السوق: كم استفسار يضيع باليوم لأن الرد يتأخر؟ عندنا في {company} حل بسيط يرد ويحجز لك تلقائي.",
+        "call_script": "هلا والله {name}، معك {agent} من {company}.. سؤال سريع: وش أكثر شي شاغلك هالفترة وتتمنى أحد يحله لك؟",
+        "msg_script": "هلا {name}، سؤال سريع: وش أكثر شي شاغلك هالفترة؟ يمكن نقدر نساعدك فيه في {company}.",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
@@ -61,30 +92,30 @@ BUILTIN_VARIANTS: List[Dict[str, Any]] = [
         "name": "عرض القيمة الكاملة",
         "angle": "grand_slam_value",
         "label_en": "Grand Slam Value Equation",
-        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. تخيل متجرك يرد على كل عميل ويقفل حجوزات خلال ثواني، بدون ما توظف أحد ولا تتعب نفسك، والباقة تبدأ من 194 ريال بس.",
-        "msg_script": "حياك {name}، مع {company} تقدر تضاعف ردود ومبيعات متجرك بدون أي مجهود يومي ومن 194 ريال بس. تحب أرسل لك مثال حي؟",
+        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. عندنا {offer}، وحبيت أعطيك الفكرة بدقيقة وتشوف إذا تناسبك.",
+        "msg_script": "حياك {name}، عندنا في {company} {offer}. تحب أرسل لك التفاصيل؟",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
     },
     {
         "id": "hormozi_zero_risk",
-        "name": "تجربة بدون أي مخاطرة",
+        "name": "بدون أي التزام",
         "angle": "zero_risk_trial",
-        "label_en": "Zero-Risk Trial / Risk-Reversal",
-        "call_script": "هلا وغلا {name}، معك {agent} من {company}.. ما أبي منك تشتري شي اليوم، بس أعطيك تجربة مجانية كاملة تشوف فيها النتيجة بعينك، وإذا ما ناسبتك ما عليك أي التزام.",
-        "msg_script": "هلا {name}، وش رأيك تجرب نظام {company} ببلاش بدون أي التزام أو بطاقة؟ تشوف النتيجة بنفسك وبعدها تقرر.",
+        "label_en": "Zero-Risk / Risk-Reversal",
+        "call_script": "هلا وغلا {name}، معك {agent} من {company}.. ما أبي منك تشتري شي اليوم، بس أعطيك الفكرة كاملة وتقرر براحتك، وإذا ما ناسبتك ما عليك أي التزام.",
+        "msg_script": "هلا {name}، وش رأيك تتعرف على {company} بدون أي التزام؟ تشوف التفاصيل بنفسك وبعدها تقرر.",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
     },
     {
         "id": "hormozi_social_proof",
-        "name": "نتائج متاجر سعودية",
+        "name": "تجارب عملاء مثلك",
         "angle": "local_social_proof",
-        "label_en": "Local Saudi Social Proof",
-        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. شغالين الحين مع متاجر وشركات سعودية مثلكم وقدروا يرفعون الردود والمبيعات من أول أسبوع، وحبيت أشاركك نفس الفكرة لمتجرك.",
-        "msg_script": "حياك {name}، عدة متاجر سعودية معنا رفعت استجابة عملائها من أول أسبوع عن طريق {company}. تحب تشوف كيف طبقوها؟",
+        "label_en": "Customer Social Proof",
+        "call_script": "السلام عليكم {name}، معك {agent} من {company}.. عملاء كثير مثلكم يتعاملون معنا ومبسوطين، وحبيت أشاركك نفس الفكرة.",
+        "msg_script": "حياك {name}، عملاء كثير مثلك يتعاملون مع {company} ومبسوطين. تحب تعرف أكثر؟",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
@@ -94,13 +125,30 @@ BUILTIN_VARIANTS: List[Dict[str, Any]] = [
         "name": "سؤال مباشر وخفيف",
         "angle": "ultra_short_direct",
         "label_en": "Ultra-Short Direct Ask",
-        "call_script": "هلا {name}، معك {agent} من {company}.. عندك دقيقة وحدة بس أشرح لك كيف نزيد مبيعاتكم هالشهر؟",
-        "msg_script": "هلا {name}، عندك دقيقة أشرح لك كيف نرفع مبيعاتكم مع {company}؟",
+        "call_script": "هلا {name}، معك {agent} من {company}.. عندك دقيقة وحدة بس أعرفك وش نقدر نقدم لك؟",
+        "msg_script": "هلا {name}، عندك دقيقة أعرفك على {company} ووش نقدر نقدم لك؟",
         "channels": ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"],
         "active": True,
         "builtin": True,
     },
 ]
+
+# Fingerprints (app.addon_brand.fingerprint) of the built-in call/message texts shipped before 2026-12-23,
+# which pitched another business's offer. A company whose built-in row still holds one of them, unedited,
+# gets the neutral text above on start-up; a row the company edited is left alone.
+_LEGACY_BUILTINS: Dict[str, tuple] = {
+    "hormozi_pattern_interrupt": ("25e4256fc2e828eb5dc2385e", "e05061ee6a6ac38e2eac7fbb"),
+    "hormozi_grand_slam": ("12fc01bca17508784325576f", "557cc71575a9c4928830edf8"),
+    "hormozi_zero_risk": ("cf2b722e8c21f7421840dd4d", "03eea6d050d4b5d79eb56ce6"),
+    "hormozi_social_proof": ("39a07b24d3c74e61945b7a95", "aea91ed21e9758803f853043"),
+    "hormozi_direct_ask": ("490288a080c2b53188b42526", "195458d0c8179392ea1af5f1"),
+}
+
+
+def _fingerprint(text: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(re.sub(r"\s+", " ", str(text or "").strip()).encode()).hexdigest()[:24]
 
 
 def _normalize_saudi_text(text: str) -> str:
@@ -212,9 +260,33 @@ class ABHormoziEngine:
                             now,
                         ),
                     )
+                self._refresh_legacy_builtins(conn, now)
                 conn.commit()
             finally:
                 conn.close()
+
+    @staticmethod
+    def _refresh_legacy_builtins(conn: sqlite3.Connection, now: float) -> None:
+        """Swap unedited built-in rows that still carry the old sample texts for the neutral ones."""
+        by_id = {v["id"]: v for v in BUILTIN_VARIANTS}
+        for vid, (old_call, old_msg) in _LEGACY_BUILTINS.items():
+            row = conn.execute("SELECT call_script, msg_script FROM variants WHERE id = ?", (vid,)).fetchone()
+            if not row:
+                continue
+            if _fingerprint(row["call_script"]) != old_call or _fingerprint(row["msg_script"]) != old_msg:
+                continue
+            v = by_id[vid]
+            conn.execute(
+                "UPDATE variants SET name=?, label_en=?, call_script=?, msg_script=?, updated_at=? WHERE id=?",
+                (
+                    v["name"],
+                    v["label_en"],
+                    _normalize_saudi_text(v["call_script"]),
+                    _normalize_saudi_text(v["msg_script"]),
+                    now,
+                    vid,
+                ),
+            )
 
     def _discover_host_kb(self) -> Dict[str, str]:
         kb = dict(DEFAULT_KB)
@@ -276,7 +348,7 @@ class ABHormoziEngine:
             if "locked_variant_id" in patch:
                 s["locked_variant_id"] = str(patch["locked_variant_id"] or "").strip()
             if isinstance(patch.get("kb"), dict):
-                kb = dict(s.get("kb") or DEFAULT_KB)
+                kb = _clean_kb(s.get("kb"))
                 for k in ("company", "product", "agent", "offer"):
                     if k in patch["kb"] and patch["kb"][k] is not None:
                         kb[k] = _normalize_saudi_text(str(patch["kb"][k]).strip()[:240])
@@ -366,19 +438,31 @@ class ABHormoziEngine:
         pool = tested if tested else active
         return max(pool, key=lambda v: (v["score"], v["conversion_pct"], v["attention_hold_pct"], v["impressions"]))
 
-    def render_script(self, variant: Dict[str, Any], channel: str = "call", context: Optional[Dict[str, Any]] = None) -> str:
+    def company_values(self, context: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+        """What {agent}/{company}/{product}/{offer} become: request context, then what the company typed
+        in this add-on, then the company's own data (agent, name, website, products), then neutral words."""
         s = self._load_or_init_settings()
-        kb = dict(s.get("kb") or DEFAULT_KB)
+        kb = _clean_kb(s.get("kb"))
+        ctx = context or {}
+        kit = _kit()
+        b = _brand()
+        return {
+            "agent": str(ctx.get("agent_name") or kb["agent"] or kit.get("agent_name") or "").strip(),
+            "company": str(ctx.get("company") or kb["company"] or b["name"]).strip(),
+            "product": str(ctx.get("product") or kb["product"] or b["domain"] or b["name"]).strip(),
+            "offer": str(ctx.get("offer") or kb["offer"] or kit.get("offer_ar") or _GENERIC_OFFER_AR).strip(),
+        }
+
+    def render_script(self, variant: Dict[str, Any], channel: str = "call", context: Optional[Dict[str, Any]] = None) -> str:
         ctx = context or {}
         name_raw = str(ctx.get("lead_name") or ctx.get("name") or "").strip()
-        vals = {
-            "name": name_raw if name_raw else "يا غالي",
-            "agent": str(ctx.get("agent_name") or kb.get("agent") or "أبصر").strip(),
-            "company": str(ctx.get("company") or kb.get("company") or _brand()["name"]).strip(),
-            "product": str(ctx.get("product") or kb.get("product") or _brand()["domain"] or _brand()["name"]).strip(),
-            "offer": str(ctx.get("offer") or kb.get("offer") or DEFAULT_KB["offer"]).strip(),
-        }
+        vals = {"name": name_raw if name_raw else "يا غالي", **self.company_values(ctx)}
         tpl = variant["call_script"] if channel == "call" else variant["msg_script"]
+        if not vals["agent"]:
+            # No agent yet: "معك {agent} من {company}" reads "معك {company}".
+            tpl = tpl.replace("{agent} من ", "").replace("{agent}", "")
+        if not vals["company"]:
+            tpl = tpl.replace(" من {company}", "").replace(" في {company}", "").replace(" مع {company}", "")
         for k, val in vals.items():
             tpl = tpl.replace("{" + k + "}", val)
         return _normalize_saudi_text(tpl)
@@ -658,6 +742,18 @@ class ABHormoziEngine:
                 conn.close()
         return {"ok": True, "status": self.get_status()}
 
+    def _company_status(self) -> Dict[str, Any]:
+        """What the scripts use when the A/B settings are left empty, and where to fill what is missing."""
+        kit = _kit()
+        vals = self.company_values()
+        return {
+            "has_products": bool(kit.get("has_products")),
+            "has_agent": bool(kit.get("has_agent")),
+            "setup_href": kit.get("setup_href") or "/workspace",
+            "agent_href": kit.get("agent_href") or "/agent-studio",
+            "effective": vals,
+        }
+
     def get_status(self) -> Dict[str, Any]:
         settings = self._load_or_init_settings()
         variants = self.list_variants()
@@ -698,7 +794,8 @@ class ABHormoziEngine:
             "exploit_rate": round(1.0 - float(settings.get("explore_rate", 0.20)), 2),
             "min_samples_per_arm": int(settings.get("min_samples_per_arm", 3)),
             "locked_variant_id": settings.get("locked_variant_id") or "",
-            "kb": settings.get("kb") or DEFAULT_KB,
+            "kb": _clean_kb(settings.get("kb")),
+            "company": self._company_status(),
             "winner": {
                 "id": winner["id"],
                 "name": winner["name"],

@@ -366,25 +366,30 @@ _AR_DM_OPENERS = [
     "مساء الخير {name}،",
 ]
 
+# No business-specific claim: {offer} is the company's own offer line (its products), {cta} its own link.
 _AR_DM_BODIES = [
-    "شفت شغلكم الجميل في {topic} وشدني مستواه، وحبيت أشاركك فكرة سريعة ترفع تفاعل ومبيعات الحساب بفيديوهات طبيعية باللهجة السعودية.",
-    "لاحظت محتواكم الرائع حول {topic}، عندنا تجربة سريعة ومجانية أول فيديو تعريفي ممكن يضاعف الوصول للعملاء المهتمين.",
-    "يعطيكم العافية على محتوى {topic}، لو حابين نختبر فيديو قصير واقعي يجيب عملاء جدد بدون إعلانات معقدة، يسعدنا نرسل نموذج جاهز.",
-    "محتواكم في {topic} مميز صدق، نشتغل مع متاجر مشابهة على محتوى قصير يحول المشاهدات لطلبات مباشرة.",
+    "شفت شغلكم الجميل في {topic} وشدني مستواه، وحبيت أعرفكم علينا بشكل سريع.",
+    "لاحظت محتواكم الرائع حول {topic}، وحسيت إن عندنا شي ممكن يفيدكم.",
+    "يعطيكم العافية على محتوى {topic}، لو حابين تتعرفون على {offer} يسعدنا نرسل لكم التفاصيل.",
+    "محتواكم في {topic} مميز صدق، ونشتغل مع ناس في نفس المجال وحبيت أسلم عليكم.",
 ]
 
 _AR_DM_CLOSERS = [
-    "تقدر تطلع على أمثلة سريعة هنا: {cta}",
-    "لو ناسبتك الفكرة، شوف نماذجنا على {cta} وقول لي رأيك.",
-    "هذا رابط فيه تفاصيل بسيطة بدون أي التزام: {cta}",
-    "إذا ودك نجرب فكرة لحسابكم، التفاصيل موجودة هنا: {cta}",
+    "تقدر تشوف التفاصيل هنا: {cta}",
+    "لو ناسبتك الفكرة، شوف {cta} وقول لي رأيك.",
+    "هذا رابط فيه التفاصيل بدون أي التزام: {cta}",
+    "إذا ودك تعرف أكثر، التفاصيل موجودة هنا: {cta}",
+]
+_AR_DM_CLOSERS_NO_LINK = [
+    "وإذا ودك تعرف أكثر أنا حاضر.",
+    "لو ناسبتك الفكرة قول لي وأرسل لك التفاصيل.",
 ]
 
 _AR_COMMENT_TEMPLATES = [
-    "نقطة ممتازة صدق بخصوص {topic}، خصوصا لما يكون المحتوى قريب من العميل ويجاوب على سؤاله مباشرة. بالتوفيق دايم! ({cta})",
-    "طرح جميل ومفيد حول {topic}، التجربة الواقعية دايم تعطي نتائج أقوى من الإعلان المباشر. يعطيكم العافية ({cta})",
-    "أبدعتوا في {topic}! إضافة لمسة طبيعية وسريعة في أول ٣ ثواني تفرق كثير في التفاعل. بالتوفيق ({cta})",
-    "محتوى يفتح النفس في {topic}، استمروا! ولو أي أحد يبحث عن أفكار تطوير محتوى المتاجر يلقى نماذج مفيدة في {cta}",
+    "نقطة ممتازة صدق بخصوص {topic}، خصوصا لما يكون الكلام قريب من الناس ويجاوب على سؤالهم مباشرة. بالتوفيق دايم! ({cta})",
+    "طرح جميل ومفيد حول {topic}، التجربة الواقعية دايم تعطي نتائج أقوى. يعطيكم العافية ({cta})",
+    "أبدعتوا في {topic}! الطرح الواضح والقريب من الناس يفرق كثير. بالتوفيق ({cta})",
+    "محتوى يفتح النفس في {topic}، استمروا! ({cta})",
     "معلومة قيمة مرة عن {topic}، شكرا على المشاركة الواضحة والمختصرة. ({cta})",
 ]
 
@@ -396,23 +401,52 @@ _EN_DM_OPENERS = [
 ]
 
 _EN_DM_BODIES = [
-    "Came across your work in {topic} and really liked the direction. We help brands turn short authentic videos into steady customer inquiries.",
-    "Loved your recent post on {topic}. If you're exploring fresh ways to bring organic traffic and qualified leads, happy to share a quick sample.",
-    "Great stuff on {topic}! We put together short, natural creator-style clips that fit right into your audience's feed.",
+    "Came across your work in {topic} and really liked the direction. Thought I'd introduce us quickly.",
+    "Loved your recent post on {topic}. If {offer} could help, happy to share the details.",
+    "Great stuff on {topic}! We work with people in the same space and thought it could be a good fit.",
 ]
 
 _EN_DM_CLOSERS = [
-    "Quick examples are up at {cta} — zero pressure.",
+    "Details are at {cta}, zero pressure.",
     "Feel free to peek at {cta} whenever you have a minute.",
-    "You can see a few live results here: {cta}",
+    "You can see more here: {cta}",
+]
+_EN_DM_CLOSERS_NO_LINK = [
+    "Happy to send the details if useful.",
+    "Just say the word and I'll share more.",
 ]
 
 _EN_COMMENT_TEMPLATES = [
-    "Really solid point on {topic} — keeping it practical and authentic always wins attention. ({cta})",
+    "Really solid point on {topic}, keeping it practical and authentic always wins attention. ({cta})",
     "Great breakdown on {topic}! Clear examples like this make a huge difference for business owners. ({cta})",
-    "Appreciate you sharing this about {topic} — super helpful perspective. ({cta})",
-    "Spot on regarding {topic}. Small tweaks in the first few seconds make a noticeable lift in conversions. ({cta})",
+    "Appreciate you sharing this about {topic}, super helpful perspective. ({cta})",
+    "Spot on regarding {topic}, clear and practical. ({cta})",
 ]
+
+
+def _kit() -> Dict[str, Any]:
+    """The company's own products/profile; neutral (empty) outside the API."""
+    try:
+        from app.addon_brand import safe_kit
+
+        return safe_kit()
+    except Exception:
+        return {}
+
+
+def _is_legacy(value: Any) -> bool:
+    try:
+        from app.addon_brand import is_legacy_sample
+
+        return is_legacy_sample(value)
+    except Exception:  # pragma: no cover
+        return False
+
+
+def _tidy(text: str) -> str:
+    """Drop the "()" a template leaves when the company has no link yet."""
+    t = re.sub(r"\s*\(\s*\)", "", text)
+    return re.sub(r"\s{2,}", " ", t).strip()
 
 
 # ---------------------------------------------------------------------------
@@ -570,9 +604,9 @@ class SocialOutreachStore:
             "business_name": "",  # empty = the company's own name from its workspace profile
             "business_cta_url": "",  # empty = the company's own website
             "default_language": "ar",
-            "niche": "متاجر إلكترونية",
-            "keywords": ["متجر إلكتروني", "تسويق", "فيديو UGC"],
-            "locations": ["الرياض", "جدة", "السعودية"],
+            "niche": "",  # empty = the company's own field (its description)
+            "keywords": [],  # empty = the company's own products/services
+            "locations": [],  # empty = the company's own branches (workspace profile)
             "quiet_hours_start": "22:00",
             "quiet_hours_end": "09:00",
             "timezone_offset_hours": 3,
@@ -648,6 +682,8 @@ class SocialOutreachStore:
                             pass
                 if isinstance(v.get("searxng_url"), str):
                     base["dorking"]["searxng_url"] = v["searxng_url"].strip()
+            elif k in ("niche", "keywords", "locations") and _is_legacy(v):
+                continue  # old sample text saved as a default: use the company's own data
             elif k in base:
                 base[k] = v
 
@@ -817,8 +853,12 @@ class SocialOutreachStore:
         if not target_plats:
             target_plats = list(PLATFORM_ORDER)
 
-        kws = keywords if keywords else (st.get("keywords") or [st.get("niche") or "متجر إلكتروني"])
-        locs = locations if locations else (st.get("locations") or ["السعودية"])
+        kit = _kit()
+        own_kws = [p.get("name") for p in (kit.get("products") or [])[:5] if p.get("name")]
+        kws = keywords if keywords else (
+            st.get("keywords") or own_kws or ([st["niche"]] if st.get("niche") else []) or ["خدمات"]
+        )
+        locs = locations if locations else (st.get("locations") or list(kit.get("locations") or [])[:5] or ["السعودية"])
         niche_val = (niche if niche is not None else st.get("niche") or "").strip()
 
         day_key = _today_key(st.get("timezone_offset_hours", 3))
@@ -1121,27 +1161,33 @@ class SocialOutreachStore:
         st = self.get_settings()
         cta = (cta_url or st.get("business_cta_url") or _brand()["website"]).strip()
         name_val = (lead_name or ("أخوي" if lang == "ar" else "there")).strip()
-        topic_val = (topic or st.get("niche") or ("المتاجر الإلكترونية" if lang == "ar" else "your niche")).strip()
+        kit = _kit()
+        topic_val = (topic or st.get("niche") or ("مجالكم" if lang == "ar" else "your field")).strip()
+        offer_val = str(kit.get("offer_ar" if lang == "ar" else "offer_en") or "").strip() or (
+            "خدماتنا" if lang == "ar" else "what we offer"
+        )
 
         for attempt in range(12):
             if action_type == "comment":
                 pool = _AR_COMMENT_TEMPLATES if lang == "ar" else _EN_COMMENT_TEMPLATES
-                candidate = random.choice(pool).format(topic=topic_val, cta=cta, name=name_val)
+                candidate = _tidy(random.choice(pool).format(topic=topic_val, cta=cta, name=name_val))
             else:
                 if lang == "ar":
+                    closers = _AR_DM_CLOSERS if cta else _AR_DM_CLOSERS_NO_LINK
                     candidate = " ".join(
                         [
                             random.choice(_AR_DM_OPENERS).format(name=name_val),
-                            random.choice(_AR_DM_BODIES).format(topic=topic_val),
-                            random.choice(_AR_DM_CLOSERS).format(cta=cta),
+                            random.choice(_AR_DM_BODIES).format(topic=topic_val, offer=offer_val),
+                            random.choice(closers).format(cta=cta),
                         ]
                     )
                 else:
+                    closers = _EN_DM_CLOSERS if cta else _EN_DM_CLOSERS_NO_LINK
                     candidate = " ".join(
                         [
                             random.choice(_EN_DM_OPENERS).format(name=name_val),
-                            random.choice(_EN_DM_BODIES).format(topic=topic_val),
-                            random.choice(_EN_DM_CLOSERS).format(cta=cta),
+                            random.choice(_EN_DM_BODIES).format(topic=topic_val, offer=offer_val),
+                            random.choice(closers).format(cta=cta),
                         ]
                     )
             if attempt >= 4:

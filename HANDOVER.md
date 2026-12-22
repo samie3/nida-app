@@ -1,6 +1,32 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-22 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-23 (Riyadh time). Written in plain words for the owner and for the next AI._
+
+## 2026-12-23: add-ons speak for the signed-in company (branch `fD23`, not pushed, not merged)
+- **No more sample sales text.** The add-ons (A/B scripts, customer care quotes, KB tone, inbox replies, social
+  outreach, lead scoring, call relevance guard, keypad menu) shipped another business's offer, price, agent name
+  and keywords as defaults. Now every default comes from the company itself (`app/addon_brand.py`,
+  `company_kit` / `current_kit`): its active **products & services** (name, description, price → offer line like
+  "X، Y (تبدأ من 45 ريال)", quote price list, keywords), its **workspace profile** (name, website, description,
+  tone, branches) and its first active **Agent Studio agent** (name, tone). Cached 30 s per company.
+- **No products yet?** Neutral words only (no prices, no business names): e.g. "خدمات تناسب احتياجك",
+  price questions answered "الأسعار تختلف حسب اللي تحتاجه…", quotes wait for a price list. A/B status and customer
+  care settings return `has_products` / `has_agent` + `setup_href` (`/workspace?tab=products`) / `agent_href`;
+  the A/B and customer-care panels (`ab_hormozi_ui.js`, `customer_care_ui.js`) show an empty state linking there.
+- **What the company typed still wins** (A/B kb, care price list, inbox/social settings, lead keywords). Lead
+  scoring now saves only what was typed, so its keywords keep following the company's products.
+- **Old saved defaults are ignored:** settings saved by earlier builds still carry the sample text; those exact
+  values are recognised by fingerprint (only hashes are kept in code) and read as empty. Built-in A/B rows still
+  holding the old texts are refreshed on start; a row the company edited is kept.
+- Call relevance guard: dropped the video/marketing words, added the company's own product words (or
+  `business_keywords` in the call settings). Keypad menu's built-in greeting says the company name.
+- Not changed (lead-side, not the company's content): the lead scorer still gives a small bonus to leads that
+  run an online store (Salla/Zid/Shopify links). The public site's sector demos (`messages/site/*.json`) are
+  marketing examples with made-up businesses; one (real-estate) uses a real company name — owner to decide.
+- Known limit: the quotation PDF writer prints ASCII only, so Arabic product names show as the item code.
+- Tests: `services/api/tests/test_addon_company_defaults.py` (24): two companies get their own name/agent/offer/
+  keywords/quotes/replies, no leaks, neutral when empty, typed values win, old samples dropped, no sample words
+  left in API / voice worker / public JS.
 
 ## 2026-12-22 (later): add-on follow-ups finished (branch `fA22`, not pushed, not merged)
 Everything listed as "still open" in the verification below, except where noted:
@@ -27,9 +53,8 @@ Everything listed as "still open" in the verification below, except where noted:
 - **Removed:** `apps/web/public/call_intelligence_ui.js` (the React call-rules panel + Quick Launch bar do its job);
   `services/voice-worker/voice_worker/{customer_care,saudi_norm}.py` (nothing used them). Lint warnings: 0.
 - **Still open:** (1) settings saved before this change in the old shared folders are not copied to companies:
-  every company starts from the defaults once (re-enter them once). (2) The add-ons still carry sample sales text
-  (UGC-video offer, "194 ريال" offer, agent name "أبصر", store keywords) as defaults; they should come from the
-  company's products/agent. (3) `apps/web/public/{ab_hormozi_ui,customer_care_ui,live_call_controls_ui,smart_dock_ui}.js`
+  every company starts from the defaults once (re-enter them once). (2) ~~The add-ons still carry sample sales
+  text as defaults~~: done 2026-12-23 (`fD23`), defaults come from the company's products/agent. (3) `apps/web/public/{ab_hormozi_ui,customer_care_ui,live_call_controls_ui,smart_dock_ui}.js`
   are kept: no React screen does their job yet, and no page loads them. (4) Instant-Skip ON by default (12 s) is
   unchanged. (5) The per-company engines are cached per API process (the API runs one process; with more
   processes, a change shows in the others after a restart).
