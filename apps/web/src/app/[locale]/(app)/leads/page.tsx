@@ -1,5 +1,5 @@
 "use client";
-import { Ban, ChevronLeft, ChevronRight, KanbanSquare, Plus, Search, ShieldCheck, Upload, Users, X } from "lucide-react";
+import { Ban, ChevronLeft, ChevronRight, KanbanSquare, List, Plus, Search, ShieldCheck, Upload, Users, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
@@ -113,18 +113,18 @@ function LeadsInner() {
         description={data ? t("count", { n: f.number(data.total) }) : t("subtitle")}
         actions={
           <>
-            <Link href="/pipeline" className={buttonVariants({ variant: "secondary" })}>
-              <KanbanSquare /> {tb("board")}
-            </Link>
+            <div className="material inline-flex rounded-xl p-1" role="group" aria-label={tb("view")}>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid shadow-sm" aria-current="page" aria-label={tb("list")} data-tip={tb("list")}>
+                <List className="size-4" />
+              </span>
+              <Link href="/pipeline" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-fg" aria-label={tb("board")} data-tip={tb("board")}>
+                <KanbanSquare className="size-4" />
+              </Link>
+            </div>
             {canEdit && (
-              <>
-                <Link href="/import" className={buttonVariants({ variant: "secondary" })}>
-                  <Upload /> {t("import")}
-                </Link>
-                <Button onClick={() => setAdding(true)}>
-                  <Plus /> {t("add")}
-                </Button>
-              </>
+              <Button onClick={() => setAdding(true)}>
+                <Plus /> {t("add")}
+              </Button>
             )}
           </>
         }

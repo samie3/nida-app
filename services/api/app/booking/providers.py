@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 from app import clock
 from app.compliance.engine import Rules, parse_hhmm
 from app.models import CalendarSettings, Contact, ContactEvent, Meeting, Org
+from app.singleton import save_first
 
 
 class CalendarProvider(Protocol):
@@ -81,8 +82,7 @@ def get_calendar_settings(db: Session) -> CalendarSettings:
     row = db.execute(select(CalendarSettings)).scalar_one_or_none()
     if row is None:
         row = CalendarSettings()
-        db.add(row)
-        db.flush()
+        row = save_first(db, row)
     return row
 
 

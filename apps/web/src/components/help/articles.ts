@@ -37,7 +37,7 @@ export const ARTICLES: Article[] = [
         steps: [
           b("أكمل معالج البداية: اختر قطاعك (عيادة، عقار، سفر…) فنضيف لك خدمات وتعليمات جاهزة تعدّلها.", "Finish the welcome wizard: pick your sector (clinic, real estate, travel…) and we add starter services and instructions you can edit."),
           b("في مساحة العمل: اكتب اسم نشاطك وساعات العمل، وأضف خدماتك وأسعارك، وارفع ملفات المعرفة (PDF أو Word).", "In Business Workspace: add your business name and hours, your services and prices, and upload knowledge files (PDF or Word)."),
-          b("في التكاملات والمفاتيح: أضف مفتاح Gemini واحدًا على الأقل (ومفتاحًا احتياطيًا إن أمكن).", "In Integrations & Keys: add at least one Gemini key (and a backup key if you can)."),
+          b("في صفحة الربط: أضف مفتاح ذكاء اصطناعي واحد على الأقل (ومفتاح احتياطي لو تقدر).", "In Connections: add at least one AI key (and a backup key if you can)."),
           b("في استوديو الوكيل: أنشئ وكيلاً واضغط «تحدث معه» لتجربته من المتصفح بدون شريحة.", "In Agent Studio: create an agent and press “Talk to it” to try it in your browser, no SIM needed."),
           b("استورد عملاءك من Excel أو CSV أو بالنسخ واللصق، ثم ابدأ أول حملة.", "Import your leads from Excel, CSV or copy-paste, then start your first campaign."),
         ],

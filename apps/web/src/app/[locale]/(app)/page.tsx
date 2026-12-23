@@ -2,7 +2,6 @@
 import { stageLabel } from "@/components/leads/types";
 import { ArrowLeft, ArrowRight, CalendarCheck, CheckCircle2, Circle, PhoneCall, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { QuickOnboardingStrip } from "@/components/shell/quick-onboarding-strip";
 import { CallingBanner, usePoll } from "@/components/calls/shared";
 import { StopAllButton } from "@/components/calls/stop-all";
 import type { LiveBoard } from "@/components/calls/types";
@@ -34,7 +33,11 @@ const CHECK_LINKS: Record<string, string> = {
   team: "/workspace?tab=team&open=add",
   leads: "/import",
   keys: "/integrations",
+  line: "/phones",
+  agent: "/agent-studio",
 };
+type Readiness = { steps?: { id: string; ready: boolean; href?: string }[] };
+const WORST: Health[] = ["red", "yellow", "green", "unknown"];
 
 function Stat({ label, value, icon: Icon, hint }: { label: string; value: string; icon: typeof Users; hint?: string }) {
   return (
@@ -53,12 +56,14 @@ function Stat({ label, value, icon: Icon, hint }: { label: string; value: string
 
 export default function HomePage() {
   const t = useTranslations("home");
+  const ti = useTranslations("integrations");
   const me = useMe();
   const f = useFormat();
   const locale = useLocale();
   const { data, loading } = useApi<Summary>("/dashboard/summary");
   const health = useApi<ProviderHealth>("/integrations/health");
   const live = useApi<LiveBoard>("/calls/live");
+  const ready = useApi<Readiness>("/call-intelligence/onboarding/status");
   usePoll(live.reload, 15000);
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
 
@@ -66,13 +71,15 @@ export default function HomePage() {
   const greet = hour < 12 ? t("morning") : hour < 18 ? t("afternoon") : t("evening");
   const firstName = (me.user.full_name || "").split(" ")[0];
 
-  const checklist = data ? Object.entries(data.checklist) : [];
+  // One setup list on Home: the business checklist plus "phone line" and "agent" from the call readiness check.
+  const steps = ready.data?.steps ?? [];
+  const extra: [string, boolean][] = ready.data ? [["line", steps[0]?.ready === true], ["agent", steps[1]?.ready === true]] : [];
+  const checklist: [string, boolean][] = data ? [...extra, ...Object.entries(data.checklist)] : [];
   const done = checklist.filter(([, v]) => v).length;
   const maxStage = Math.max(1, ...(data?.stages.map((s) => s.count) ?? [1]));
 
   return (
     <div className="flex flex-col gap-5">
-      <QuickOnboardingStrip />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-slide-up">
         <div>
           <p className="text-sm text-muted">{me.org.name}</p>
@@ -122,6 +129,7 @@ export default function HomePage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
+        {(!data || done < checklist.length) && (
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>{t("setupTitle")}</CardTitle>
@@ -159,8 +167,9 @@ export default function HomePage() {
             )}
           </CardContent>
         </Card>
+        )}
 
-        <div className="flex flex-col gap-4 lg:col-span-2">
+        <div className={data && done === checklist.length ? "grid gap-4 sm:grid-cols-2 lg:col-span-5" : "flex flex-col gap-4 lg:col-span-2"}>
           <Card>
             <CardHeader>
               <CardTitle>{t("pipeline")}</CardTitle>
@@ -189,18 +198,16 @@ export default function HomePage() {
               {health.loading ? (
                 <Skeleton className="h-16" />
               ) : health.data && health.data.some((p) => p.keys > 0) ? (
-                <ul className="grid grid-cols-2 gap-2">
-                  {health.data
-                    .filter((p) => p.keys > 0)
-                    .map((p) => (
-                      <li key={p.provider}>
-                        <Link href="/integrations" className="flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2 transition hover:bg-border">
-                          <span className="text-sm">{p.name}</span>
-                          <StatusDot status={p.health} />
-                        </Link>
-                      </li>
-                    ))}
-                </ul>
+                (() => {
+                  const used = health.data.filter((p) => p.keys > 0);
+                  const worst = WORST.find((h) => used.some((p) => p.health === h)) ?? "unknown";
+                  return (
+                    <Link href="/integrations" className="flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2.5 transition hover:bg-border">
+                      <span className="text-sm">{t("keysCount", { n: f.number(used.reduce((a, p) => a + p.keys, 0)) })}</span>
+                      <StatusDot status={worst} label={ti(`health.${worst}`)} />
+                    </Link>
+                  );
+                })()
               ) : (
                 <Link href="/integrations" className="flex items-center gap-3 rounded-xl bg-accent-soft p-3 text-sm text-accent transition hover:opacity-90">
                   <Sparkles className="size-4" /> {t("addKeys")}

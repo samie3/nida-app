@@ -132,7 +132,7 @@ export function AccountBanners({ me }: { me: Me }) {
         {t("trial", { days: fmt.number(acc.trial_days_left) })}
       </Banner>,
     );
-  if (acc.needs_onboarding && isAdmin && !onbHidden && !pathname.startsWith("/onboarding"))
+  if (acc.needs_onboarding && isAdmin && !onbHidden && pathname !== "/" && !pathname.startsWith("/onboarding"))
     banners.push(
       <Banner
         key="onboarding"

@@ -82,16 +82,16 @@ export default function PipelinePage() {
         actions={
           <>
             <div className="material inline-flex rounded-xl p-1" role="group" aria-label={tb("view")}>
-              <span className="flex h-8 items-center gap-1.5 rounded-lg bg-surface-solid px-3 text-sm font-medium shadow-sm" aria-current="page">
-                <KanbanSquare className="size-4" /> {tb("board")}
-              </span>
-              <Link href="/leads" className="flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm text-muted hover:text-fg">
-                <List className="size-4" /> {tb("list")}
+              <Link href="/leads" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-fg" aria-label={tb("list")} data-tip={tb("list")}>
+                <List className="size-4" />
               </Link>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid shadow-sm" aria-current="page" aria-label={tb("board")} data-tip={tb("board")}>
+                <KanbanSquare className="size-4" />
+              </span>
             </div>
             {canAdmin && (
-              <Button variant="secondary" onClick={() => setManaging(true)}>
-                <Settings2 /> {t("stages")}
+              <Button variant="secondary" size="icon" aria-label={t("stages")} onClick={() => setManaging(true)}>
+                <Settings2 />
               </Button>
             )}
           </>

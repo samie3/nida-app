@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import ChannelSettings, Notification, Org, PhoneSettings
+from app.singleton import save_first
 
 log = logging.getLogger("nida.alerts")
 
@@ -35,8 +36,7 @@ def get_phone_settings(db: Session, *, create: bool = True) -> PhoneSettings:
             alert_emails=[],
         )
         if create:
-            db.add(row)
-            db.flush()
+            row = save_first(db, row)
     return row
 
 

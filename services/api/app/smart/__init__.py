@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import SmartSettings
+from app.singleton import save_first
 
 
 def get_smart(db: Session) -> SmartSettings:
@@ -11,6 +12,5 @@ def get_smart(db: Session) -> SmartSettings:
     row = db.execute(select(SmartSettings)).scalar_one_or_none()
     if row is None:
         row = SmartSettings()
-        db.add(row)
-        db.flush()
+        row = save_first(db, row)
     return row

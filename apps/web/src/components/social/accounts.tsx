@@ -87,15 +87,16 @@ function AccountCard({ account: a, onChange }: { account: SocialAccount; onChang
       {step === "keys" && <p className="text-sm text-muted">{t("needsKeys")}</p>}
       <div className="mt-auto flex flex-wrap items-center gap-2">
         {step === "whatsapp" || (a.platform === "whatsapp" && step === "ready") ? (
-          <Link href="/settings?tab=channels#wa-qr" className={buttonVariants({ variant: step === "ready" ? "secondary" : "primary", size: "sm" })}>
+          <Link href="/integrations?tab=channels#wa-qr" className={buttonVariants({ variant: step === "ready" ? "secondary" : "primary", size: "sm" })}>
             {step === "ready" ? t("whatsappManage") : t("whatsappSetup")}
           </Link>
         ) : step === "keys" ? (
           isAdmin ? (
-            <Link href={keysHref(a.platform as SocialPlatform)} className={buttonVariants({ size: "sm" })}>
+            // Same page (Social → Accounts): a plain anchor so the keys fold below opens and scrolls into view.
+            <a href={`#${keysHref(a.platform as SocialPlatform).split("#")[1]}`} className={buttonVariants({ size: "sm" })}>
               <KeyRound />
               {t("addKeys")}
-            </Link>
+            </a>
           ) : (
             <p className="text-xs text-subtle">{t("adminOnly")}</p>
           )

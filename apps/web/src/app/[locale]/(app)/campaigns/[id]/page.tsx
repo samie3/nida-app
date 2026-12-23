@@ -27,8 +27,8 @@ import { useApi } from "@/lib/use-api";
 const BLOCK_FIX: Record<string, string> = {
   no_consent: "/leads?consent=false",
   no_phone: "/leads?no_phone=1",
-  dnc: "/settings?tab=compliance",
-  opted_out: "/settings?tab=compliance",
+  dnc: "/settings?tab=calls#compliance",
+  opted_out: "/settings?tab=calls#compliance",
 };
 
 const LEAD_TONE: Record<string, "neutral" | "accent" | "success" | "warning" | "danger"> = {

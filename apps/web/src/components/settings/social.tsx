@@ -1,5 +1,5 @@
 "use client";
-import { Check, Copy, KeyRound, Link2, MessageSquareReply, MessagesSquare, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, KeyRound, Link2, MessageSquareReply, MessagesSquare, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
@@ -20,25 +20,48 @@ import { ALL_PLATFORMS, SOCIAL_PLATFORMS, type AnyPlatform, type SocialAccount, 
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
-/** Settings → Social: per-platform switches (all OFF by default), the daily safety limit and app keys. */
-export function SocialTab() {
+/** Social → Accounts (admins): per-platform switches (all OFF by default), the daily safety limit and app keys. */
+export function SocialTab({ onChange }: { onChange?: () => void } = {}) {
   const t = useTranslations("social.settings");
-  const { data, reload } = useApi<SocialOverview>("/social/overview");
+  const { data, reload: own } = useApi<SocialOverview>("/social/overview");
+  const reload = React.useCallback(() => {
+    own();
+    onChange?.();
+  }, [own, onChange]);
+  // App keys are needed once: folded unless a link points at them (#social-keys…).
+  const [keysOpen, setKeysOpen] = React.useState(false);
+  React.useEffect(() => {
+    const check = () => {
+      const h = window.location.hash;
+      if (!h.startsWith("#social-keys")) return;
+      setKeysOpen(true);
+      window.setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, []);
   useHashFocus(!!data);
   if (!data) return <Card className="p-6"><SkeletonRows rows={4} /></Card>;
   return (
     <div className="flex flex-col gap-5">
       <Switches data={data} onChange={reload} />
       <Card id="social-keys">
-        <CardHeader>
-          <CardTitle>{t("keysTitle")}</CardTitle>
-          <CardDescription>{t("keysSubtitle")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {SOCIAL_PLATFORMS.map((p) => (
-            <KeysForm key={p} account={data.accounts.find((a) => a.platform === p)!} data={data} onSaved={reload} />
-          ))}
-        </CardContent>
+        <details open={keysOpen} onToggle={(e) => setKeysOpen(e.currentTarget.open)} className="group">
+          <summary className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
+            <KeyRound className="mt-0.5 size-4 text-muted" aria-hidden />
+            <span className="flex-1">
+              <span className="block font-semibold">{t("keysTitle")}</span>
+              <span className="block text-sm text-muted">{t("keysSubtitle")}</span>
+            </span>
+            <ChevronDown className="mt-0.5 size-4 text-subtle transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          <CardContent className="flex flex-col gap-6">
+            {SOCIAL_PLATFORMS.map((p) => (
+              <KeysForm key={p} account={data.accounts.find((a) => a.platform === p)!} data={data} onSaved={reload} />
+            ))}
+          </CardContent>
+        </details>
       </Card>
     </div>
   );
@@ -234,7 +257,7 @@ function KeysForm({ account: a, data, onSaved }: { account: SocialAccount; data:
         )}
       </form>
       {a.keys_ready && a.status !== "connected" && isAdmin && (
-        <Link href="/social?tab=accounts" className={buttonVariants({ size: "sm", variant: "secondary" }) + " self-start"}>
+        <Link href="/social?tab=accounts#social-accounts" className={buttonVariants({ size: "sm", variant: "secondary" }) + " self-start"}>
           <Link2 />
           {ta("connect")}
         </Link>

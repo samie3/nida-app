@@ -42,10 +42,11 @@ function SmartInner() {
   );
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader title={t("title")} description={tab === "overview" ? t("description") : undefined} />
       <div className="mb-5">
         <Tabs
           label={t("tabs.label")}
+          compact
           value={tab}
           onChange={go}
           items={TABS.map((v) => ({ value: v, label: t(`tabs.${v}`), icon: ICONS[v] }))}

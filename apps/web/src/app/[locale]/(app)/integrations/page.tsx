@@ -4,12 +4,11 @@ import {
   ArrowUp,
   BarChart3,
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
   KeyRound,
   ListOrdered,
-  Mail,
-  MessageCircle,
-  MessageSquareText,
+  MessagesSquare,
   Plus,
   RotateCcw,
   Send,
@@ -35,10 +34,9 @@ import { Switch } from "@/components/ui/switch";
 import { GoogleMark, GoogleTab } from "@/components/google/google-tab";
 import { SmtpErrorNote, SmtpSheet, type SmtpTestResult } from "@/components/integrations/smtp-sheet";
 import { Tabs } from "@/components/ui/tabs";
+import { ChannelsTab } from "@/components/settings/channels";
 import { useToast } from "@/components/ui/toast";
-import type { ChannelStatus } from "@/components/phase3/types";
-import type { GoogleStatus } from "@/components/google/types";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
@@ -233,7 +231,6 @@ function ProvidersTab() {
         })}
       </div>
 
-      <OtherConnections />
 
       {smtpOpen && <SmtpSheet open={smtpOpen} onClose={() => setSmtpOpen(false)} onSaved={reload} />}
 
@@ -486,97 +483,21 @@ function UsageTab() {
   );
 }
 
-type Tab = "providers" | "order" | "usage" | "google";
-const TABS: Tab[] = ["providers", "order", "usage", "google"];
+type Tab = "providers" | "channels" | "google" | "usage";
+const TABS: Tab[] = ["providers", "channels", "google", "usage"];
 const GoogleIcon = ({ className }: { className?: string }) => <GoogleMark className={className} />;
-
-/** Messaging channels (set up in Settings → Channels) and other connections, with live status. */
-function OtherConnections() {
-  const t = useTranslations("integrations");
-  const tg = useTranslations("google");
-  const { data } = useApi<ChannelStatus>("/messaging/channels");
-  const google = useApi<GoogleStatus>("/google/status").data;
-  const items = [
-    { key: "whatsapp", icon: MessageCircle, href: "/settings?tab=channels" },
-    { key: "smtp", icon: Mail, href: "/settings?tab=channels" },
-    { key: "sms", icon: MessageSquareText, href: "/settings?tab=channels" },
-    { key: "google", icon: GoogleIcon, href: "/integrations?tab=google" },
-  ] as const;
-  const channelOf = { whatsapp: "whatsapp", smtp: "email", sms: "sms" } as const;
-  return (
-    <Card className="mt-6">
-      <CardHeader>
-        <CardTitle>{t("otherTitle")}</CardTitle>
-        <CardDescription>{t("otherBody")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {items.map(({ key, icon: Icon, href }) => {
-          const ch = key === "google" ? null : data?.[channelOf[key]];
-          const health: Health =
-            key === "google"
-              ? !google
-                ? "unknown"
-                : google.status === "connected"
-                  ? "green"
-                  : google.status === "error"
-                    ? "red"
-                    : "unknown"
-              : !ch
-                ? "unknown"
-                : !ch.enabled
-                  ? "red"
-                  : ch.ready
-                    ? ch.health
-                    : "unknown";
-          const status =
-            key === "google"
-              ? !google
-                ? "…"
-                : google.status === "connected"
-                  ? t("otherState.ready")
-                  : tg("setUp")
-              : !data
-                ? "…"
-                : !ch?.enabled
-                  ? t("otherState.off")
-                  : ch.ready
-                    ? t("otherState.ready")
-                    : t("otherState.setup");
-          const body = (
-            <>
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-solid shadow-sm">
-                <Icon className="size-4 text-accent" />
-              </span>
-              <p className="min-w-0 flex-1 text-sm font-medium leading-snug">{t(`other.${key}`)}</p>
-              <StatusDot status={health} label={status} />
-            </>
-          );
-          return href ? (
-            <Link key={key} href={href} className="flex items-center gap-3 rounded-2xl bg-surface-muted p-3 transition hover:-translate-y-px hover:shadow-sm">
-              {body}
-            </Link>
-          ) : (
-            <div key={key} className="flex items-center gap-3 rounded-2xl bg-surface-muted p-3 opacity-80">
-              {body}
-            </div>
-          );
-        })}
-      </CardContent>
-    </Card>
-  );
-}
-
 
 function IntegrationsInner() {
   const t = useTranslations("integrations");
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tab = (TABS.includes(params.get("tab") as Tab) ? params.get("tab") : "providers") as Tab;
+  const asked = params.get("tab") === "order" ? "usage" : params.get("tab");
+  const tab = (TABS.includes(asked as Tab) ? asked : "providers") as Tab;
   const tg = useTranslations("google");
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader title={t("title")} />
       <div className="mb-5">
         <Tabs
           label={t("title")}
@@ -584,16 +505,30 @@ function IntegrationsInner() {
           onChange={(v) => router.replace(v === "providers" ? pathname : `${pathname}?tab=${v}`, { scroll: false })}
           items={[
             { value: "providers", label: t("tabs.providers"), icon: KeyRound },
-            { value: "order", label: t("tabs.order"), icon: ListOrdered },
-            { value: "usage", label: t("tabs.usage"), icon: BarChart3 },
+            { value: "channels", label: t("tabs.channels"), icon: MessagesSquare },
             { value: "google", label: tg("tab"), icon: GoogleIcon },
+            { value: "usage", label: t("tabs.usage"), icon: BarChart3 },
           ]}
         />
       </div>
       <div key={tab} className="animate-fade-in">
         {tab === "providers" && <ProvidersTab />}
-        {tab === "order" && <OrderTab />}
-        {tab === "usage" && <UsageTab />}
+        {tab === "channels" && <ChannelsTab />}
+        {tab === "usage" && (
+          <div className="flex flex-col gap-5">
+            <UsageTab />
+            <details id="order" open={params.get("tab") === "order"} className="group rounded-2xl border border-border">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <ListOrdered className="size-4 text-muted" />
+                <span className="flex-1">{t("tabs.order")}</span>
+                <ChevronDown className="size-4 text-subtle transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="px-4 pb-4">
+                <OrderTab />
+              </div>
+            </details>
+          </div>
+        )}
         {tab === "google" && <GoogleTab />}
       </div>
     </>

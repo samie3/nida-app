@@ -88,5 +88,47 @@
   "leads": {
     "noPhoneFilter": "No phone",
     "openExisting": "Open lead"
+  },
+  "nav": {
+    "short": {
+      "home": "Home",
+      "customers": "Customers",
+      "calling": "Calls",
+      "messages": "Messages",
+      "agent": "Agent",
+      "setup": "Setup",
+      "help": "Help",
+      "owner": "Owner"
+    },
+    "full": {
+      "home": "Home",
+      "customers": "Customers, deals and bookings",
+      "calling": "Calls, campaigns and reports",
+      "messages": "Inbox and social",
+      "agent": "Your agent, voices and automations",
+      "setup": "Business, phones, connections and settings",
+      "help": "Help",
+      "owner": "Owner console"
+    }
+  },
+  "shell": {
+    "account": "Account"
+  },
+  "settings": {
+    "tabs": {
+      "advanced": "Advanced"
+    }
+  },
+  "integrations": {
+    "tabs": {
+      "channels": "WhatsApp, email & SMS"
+    }
+  },
+  "home": {
+    "check": {
+      "line": "Add a phone line",
+      "agent": "Set up your agent's voice and script"
+    },
+    "keysCount": "{n} keys connected"
   }
 }

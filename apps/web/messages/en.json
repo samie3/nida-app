@@ -34,7 +34,7 @@
   "nav": {
     "label": "Main navigation",
     "home": "Home",
-    "workspace": "Business Workspace",
+    "workspace": "Your business",
     "leads": "Leads",
     "import": "Import",
     "campaigns": "Campaigns",
@@ -45,14 +45,8 @@
     "voiceStudio": "Voice Studio",
     "phones": "Phones",
     "reports": "Reports",
-    "integrations": "Integrations & Keys",
-    "settings": "Settings",
-    "groups": {
-      "overview": "Overview",
-      "customers": "Customers",
-      "ai": "AI team",
-      "setup": "Setup"
-    }
+    "integrations": "Connections",
+    "settings": "Settings"
   },
   "shell": {
     "menu": "Menu",
@@ -196,13 +190,13 @@
       "profile": "Describe your business and sector",
       "products": "Add your services and prices",
       "knowledge": "Upload your brochure, FAQ or price list",
-      "team": "Add the people the AI can transfer calls to",
+      "team": "Add the staff calls can be transferred to",
       "leads": "Import your leads",
-      "keys": "Connect an AI provider key"
+      "keys": "Add an AI key"
     },
     "pipeline": "Pipeline",
-    "providers": "AI providers",
-    "providersBody": "Live health of your connected keys.",
+    "providers": "AI keys",
+    "providersBody": "Live status of your keys.",
     "addKeys": "Add your first AI provider key",
     "stopAllHint": "Ends every live call, pauses every campaign and rejects incoming calls until you resume.",
     "stopAllConfirm": "Tap again to stop everything",
@@ -222,7 +216,7 @@
       "products": "Services & prices",
       "instructions": "Instructions",
       "knowledge": "Knowledge",
-      "team": "Team"
+      "team": "Transfer to staff"
     },
     "profile": {
       "basics": "About your business",
@@ -525,13 +519,13 @@
     "title": "Settings",
     "subtitle": "Your company, team logins, feature switches and compliance.",
     "tabs": {
-      "company": "Company",
-      "users": "Team",
-      "features": "Features",
+      "company": "Company name, language and time zone",
+      "users": "Team logins",
+      "features": "Feature switches",
       "compliance": "Compliance",
-      "security": "Security",
-      "audit": "Activity",
-      "platform": "Platform",
+      "security": "Password",
+      "audit": "Activity log",
+      "platform": "Companies on the platform",
       "calls": "Call rules"
     },
     "company": {
@@ -546,7 +540,7 @@
       "title": "Team logins",
       "subtitle": "Who can sign in to this workspace, and what they can do.",
       "add": "Add person",
-      "addHint": "Share the temporary password privately. They can change it in Settings → Security.",
+      "addHint": "Share the temporary password privately. They can change it in Settings → Advanced → Password.",
       "you": "you",
       "disabled": "Disabled",
       "lastSeen": "Active {when}",
@@ -746,12 +740,12 @@
     }
   },
   "integrations": {
-    "title": "Integrations & Keys",
+    "title": "Connections",
     "subtitle": "Connect AI providers with as many keys as you like. If one fails or hits its limit, {brand} switches to the next automatically.",
     "tabs": {
-      "providers": "AI providers",
-      "order": "Fallback order",
-      "usage": "Usage & cost"
+      "providers": "Keys",
+      "order": "Which key goes first",
+      "usage": "Usage"
     },
     "caps": {
       "realtime": "Live voice",
@@ -824,7 +818,7 @@
     "usedAgo": "used {when}",
     "getKey": "Where do I get a key?",
     "otherTitle": "Other connections",
-    "otherBody": "Messaging channels are set up in Settings → Channels. The WhatsApp access token and email password are added as keys above.",
+    "otherBody": "Messaging channels are set up on the “WhatsApp, email & SMS” tab. The WhatsApp access token and email password are added as keys above.",
     "other": {
       "google": "Google Workspace",
       "whatsapp": "WhatsApp",
@@ -1005,7 +999,7 @@
     },
     "modesHint": {
       "auto": "Live voice first, pipeline if it fails. Best for most.",
-      "realtime": "Speech-to-speech (Gemini Live / OpenAI). Lowest delay.",
+      "realtime": "Speech to speech. Lowest delay.",
       "pipeline": "Speech-to-text → model → your chosen voice. Most control over the voice."
     },
     "history": {
@@ -1100,7 +1094,7 @@
     "consentRecorded": "Speaker permission recorded",
     "originalSample": "Original",
     "noCloneProvider": "No provider for cloning",
-    "noCloneProviderBody": "Add an ElevenLabs, Cartesia or Fish Audio key in Integrations first.",
+    "noCloneProviderBody": "Add a voice key in Connections first.",
     "voiceName": "Voice name",
     "voiceNamePlaceholder": "e.g. Abdullah, warm",
     "provider": "Provider",
@@ -1489,7 +1483,7 @@
       "ends_after_recommended": "Calls go past 10pm. Saudi guidance recommends 9am–10pm.",
       "recording_off": "Recording is off: you won't have proof of what was said."
     },
-    "prayerOff": "The prayer-time pause is switched off in Settings → Features.",
+    "prayerOff": "The prayer-time pause is switched off in Settings → Advanced → Feature switches.",
     "stereo": "Separate voices (stereo)",
     "stereoHint": "Customer on the left ear, AI on the right. Off: one mixed track, smaller files."
   },

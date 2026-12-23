@@ -514,7 +514,7 @@
       "appSecret": "App secret",
       "secretSet": "Saved. Type a new one to replace it.",
       "secretMissing": "Needed to check that messages really come from Meta.",
-      "tokenLink": "Add the WhatsApp access token in Integrations & Keys",
+      "tokenLink": "Add the WhatsApp access token in Connections",
       "cloudTitle": "Official Business API (Meta)"
     },
     "email": {
@@ -524,7 +524,7 @@
       "fromNameHint": "Empty = your company name.",
       "replyTo": "Replies go to",
       "unsubscribe": "Every email has a one-click unsubscribe link, as Gmail and Yahoo require.",
-      "smtpLink": "Add the SMTP server and password in Integrations & Keys"
+      "smtpLink": "Add the SMTP server and password in Connections"
     },
     "sms": {
       "title": "SMS from your SIM",

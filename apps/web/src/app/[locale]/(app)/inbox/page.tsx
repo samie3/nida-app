@@ -424,7 +424,7 @@ function ChannelLights() {
         return (
           <Link
             key={ch}
-            href="/settings?tab=channels"
+            href="/integrations?tab=channels"
             aria-label={label}
             data-tip={label}
             className="material flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition hover:shadow-sm"

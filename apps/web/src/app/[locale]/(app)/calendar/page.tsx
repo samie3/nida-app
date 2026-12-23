@@ -577,8 +577,8 @@ export default function CalendarPage() {
         actions={
           <>
             {canAdmin && (
-              <Button variant="secondary" onClick={() => setSettings(true)}>
-                <Settings2 /> {t("settings")}
+              <Button variant="secondary" size="icon" aria-label={t("settings")} onClick={() => setSettings(true)}>
+                <Settings2 />
               </Button>
             )}
             {canEdit && (

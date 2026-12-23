@@ -1,8 +1,36 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-23 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-23 20:45 (Riyadh time). Written in plain words for the owner and for the next AI._
 
-## 2026-12-23 13:55: where things stand (read this first, any AI)
+## 2026-12-23 20:45: simpler navigation for non-technical users (read this first, any AI)
+- Owner (19:50): "not very user friendly for non-tech, so many things, repeated or not merged, not compact". Branch `ux23`
+  (from main b8cf9e2) did one consolidation pass on the web app. **No feature or API route was removed; only where things live.**
+- Inventory of what was duplicated and where it went: `docs/UX_INVENTORY.md`.
+- **Navigation = 6 sections** (`apps/web/src/components/shell/nav.ts`, `SECTIONS`, one list for everything): Home · Customers
+  (Leads [list ⇄ board = `/pipeline`], Deals, Companies, Calendar, Import) · Calls (Calls, Campaigns, Reports) · Messages (Inbox,
+  Social) · Agent (Agent Studio, Voice Studio, Smart tools, Automations) · Setup (Your business, Phones, Connections, Settings,
+  Billing). Desktop: 84 px icon rail, short label + tooltip, bell + account avatar menu (appearance, language, help, owner
+  console, sign out) at the foot. Phone: bottom bar (5 sections) + top bar (bell, Setup gear, avatar). A section's pages show as
+  link tabs above the page (`SectionTabs` in `app-shell.tsx`). New page? Add it to `SECTIONS` (test `tests/nav.test.ts` fails
+  if an `(app)` folder is not in exactly one section).
+- **Merged:** Settings 11 tabs → 4 (Team logins · Call rules + do-not-call list · Privacy · Advanced = folded company/language/
+  time zone, feature switches, password, activity log, platform). Settings → Channels moved to **Connections → WhatsApp, email &
+  SMS** (`/integrations?tab=channels`); "Fallback order" folded under Connections → Usage; the duplicate channel-status card on
+  Connections removed. Settings → Social (switches, daily limit, app keys) moved to **Social → Accounts** (admins). Home: one
+  setup list (Quick Launch's phone line + agent steps added to the checklist; checklist hides when all done; "finish setup"
+  banner not shown on Home; AI keys card shows one status, no provider names). Icon buttons with tooltips (leads/pipeline
+  view toggle, stages, calendar settings, report exports); Smart tools tabs are icon tabs (`Tabs compact`).
+- **Old links still work:** `/settings?tab=social|channels|compliance|company|features|security|audit|platform` and
+  `/integrations?tab=order` redirect/open the new place (all in-app links and error "fix" links were updated too).
+- **API fix found by the click-through:** first-use settings rows (smart, social/channel, calendar, phone, compliance) gave a
+  500 when two requests created them at once; now `app/singleton.py` `save_first` (savepoint, reuse the winner's row).
+  Test: `services/api/tests/test_settings_first_use_race.py`.
+- Copy: no provider names in help/voice hints; Saudi wording for new strings; "Integrations & Keys" is now "Connections"/"الربط".
+- **Left for the next pass:** Smart tools still 8 sections; page titles repeat the active tab name on some screens; the empty
+  Leads list shows Import + Add while the header also has Add; full flow-by-flow click-through of forms (this pass crawled every
+  screen + tab ar/en at 1440 and 390 with no console/HTTP errors).
+
+## 2026-12-23 13:55: where things stand (earlier)
 - GitHub `main` has everything Hark built up to 2026-12-23 01:00 +03: per-company add-on settings, URL guards, real Quick Launch,
   the "ماذا تقدّم" magic fill, the Social tab (DMs + auto-comment), add-on defaults from each company's own products/agent.
   All suites green (API, voice-worker, jobs, simbox, web lint/tsc/tests/build). Public mirror `samie3/nida-app` = Render.

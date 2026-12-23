@@ -1,6 +1,6 @@
 {
   "nav": {
-    "smart": "Smart upgrades"
+    "smart": "Smart tools"
   },
   "smart": {
     "title": "Smart upgrades",
@@ -26,7 +26,7 @@
       "delete": "Delete",
       "none": "None",
       "adminOnly": "Only admins can change this.",
-      "noAi": "Add an AI key in Integrations & Keys to use this.",
+      "noAi": "Add an AI key in Connections to use this.",
       "learnMore": "How it works",
       "retry": "Try again",
       "loadError": "Couldn't load this right now."

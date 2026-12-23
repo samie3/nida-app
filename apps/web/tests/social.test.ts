@@ -13,7 +13,7 @@ test("keywords split on English and Arabic commas and new lines, unique", () => 
 });
 
 test("missing keys point to the exact settings field", () => {
-  assert.equal(keysHref("x"), "/settings?tab=social#social-keys-x");
+  assert.equal(keysHref("x"), "/social?tab=accounts#social-keys-x");
 });
 
 test("account next step", () => {

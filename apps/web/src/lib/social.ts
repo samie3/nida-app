@@ -104,7 +104,7 @@ export function parseKeywords(raw: string): string[] {
 }
 
 /** The exact settings field where a platform's missing app keys are entered. */
-export const keysHref = (p: SocialPlatform) => `/settings?tab=social#social-keys-${p}`;
+export const keysHref = (p: SocialPlatform) => `/social?tab=accounts#social-keys-${p}`;
 
 /** What the account card should offer next. */
 export function nextStep(a: SocialAccount): "whatsapp" | "keys" | "connect" | "reconnect" | "ready" {

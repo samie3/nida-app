@@ -191,6 +191,7 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 | 13.13 | Scale-ready: login limit + voice tickets shared across servers | ✅ | Login limit and used voice tickets shared in Redis, memory fallback if Redis is down. Tests: `test_two_api_copies_share_the_login_limit_through_redis`, `test_two_worker_copies_share_used_tickets_in_redis` |
 | 13.14 | Verify GitHub `b6452bc` (owner-side push) breaks nothing | ✅ | 2026-12-22, branch `m22`: add-on routes need login + role, 3 failing tests fixed, lint/ruff green. Branch `fA22`: add-on settings per company in Postgres (`org_addon_settings`, migration `addon_0001`; passwords/keys encrypted), phone line reads the call's own company settings, no hard-coded business name/site (company profile, then brand), real Quick Launch readiness with fix links, `smart_keys` mounted behind login, webhook/alert URLs limited to public http(s), "ما ابغى / ما أبي" = not interested, unused copies removed. Tests: `test_addon_settings_per_company.py`, `test_net_guard.py` |
 | 13.15 | Add-ons use the company's own products/agent, no sample sales text | ✅ | 2026-12-23, branch `fD23`: `app/addon_brand.py` `company_kit` (products & services, workspace profile, Agent Studio agent); neutral words + "add products" link when empty; typed add-on values win; old saved sample defaults read as empty (by fingerprint). Tests: `test_addon_company_defaults.py` |
+| 13.16 | Simple for non-technical users: fewer menus, nothing repeated, compact screens (owner 2026-12-23) | ✅ | 2026-12-23, branch `ux23`: 22 menu items → 6 sections (icon rail with tooltips on desktop, bottom bar on phones), each section's pages as tabs; Leads+Pipeline one place; Settings 11 tabs → 4 (Advanced folded); channels moved to Connections; social switches/keys moved to Social → Accounts; Home has one setup list (Quick Launch merged in, banner hidden on Home); icon buttons with tooltips; old links redirect. Inventory: `docs/UX_INVENTORY.md`. Tests: `apps/web/tests/nav.test.ts`, `services/api/tests/test_settings_first_use_race.py` (first-use settings no longer 500 when two requests race). Left: Smart tools still 8 tabs (now icon tabs), page titles repeat the tab name |
 
 ---
 
@@ -211,12 +212,12 @@ _Nothing here is taken from earlier "done" messages. Every ✅ points at a file 
 
 ---
 
-## Counts (2026-12-22, counted from the tables above; +11.14 magic fill, +3 social lines)
-- ✅ Done: **94**
+## Counts (2026-12-23, counted from the tables above; +11.14 magic fill, +3 social lines, +13.16)
+- ✅ Done: **95**
 - 🟡 Partly done: **20**
 - ❌ Missing: **2**
 - ⛔ Needs the owner: **7**
-- Total: **122** items
+- Total: **123** items
 
 ## Next items to build, in order
 All side branches (platform, phase-3, google-workspace, phase-4) and the 2026-12-18 telephony, UI-audit and packaging work are merged into `main` (2026-12-19). What is left:

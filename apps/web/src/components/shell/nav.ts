@@ -1,96 +1,134 @@
 import {
+  AudioLines,
   Bot,
   Building,
   Building2,
-  HandCoins,
-  KanbanSquare,
-  LifeBuoy,
   CalendarDays,
   ChartNoAxesColumn,
+  CreditCard,
+  HandCoins,
   House,
   Inbox,
   KeyRound,
+  LifeBuoy,
   Megaphone,
+  MessagesSquare,
   PhoneCall,
   Settings,
+  ShieldCheck,
   Smartphone,
+  Sparkles,
   Upload,
   Users,
-  AudioLines,
   AtSign,
-  CreditCard,
-  ShieldCheck,
-  Sparkles,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavItem = {
+type Role = "admin" | "owner";
+
+/** One page inside a section (shown as a tab under the page title). */
+export type NavPage = {
   key: string;
   href: string;
   icon: LucideIcon;
-  /** Only shown to the platform owner (the console). */
-  platformOnly?: boolean;
-  /** Only shown to this role or higher. */
-  minRole?: "admin" | "owner";
+  minRole?: Role;
+  /** Other paths that belong to this page (e.g. the board view of the leads list). */
+  alias?: string[];
 };
-export type NavGroup = { key: string; items: NavItem[] };
 
-/** One list drives the sidebar and the mobile drawer. */
-export const NAV: NavGroup[] = [
-  {
-    key: "overview",
-    items: [{ key: "home", href: "/", icon: House }],
-  },
+/** One entry in the main navigation. A section with several pages shows them as tabs. */
+export type NavSection = {
+  key: string;
+  icon: LucideIcon;
+  pages: NavPage[];
+  /** Shown in the bottom bar on phones. */
+  mobile?: boolean;
+  /** Pinned to the foot of the sidebar (help, owner console). */
+  foot?: boolean;
+  platformOnly?: boolean;
+};
+
+/** One list drives the sidebar, the phone bottom bar and the section tabs. */
+export const SECTIONS: NavSection[] = [
+  { key: "home", icon: House, mobile: true, pages: [{ key: "home", href: "/", icon: House }] },
   {
     key: "customers",
-    items: [
-      { key: "leads", href: "/leads", icon: Users },
-      { key: "pipeline", href: "/pipeline", icon: KanbanSquare },
+    icon: Users,
+    mobile: true,
+    pages: [
+      { key: "leads", href: "/leads", icon: Users, alias: ["/pipeline"] },
       { key: "deals", href: "/deals", icon: HandCoins },
       { key: "companies", href: "/companies", icon: Building },
-      { key: "import", href: "/import", icon: Upload },
-      { key: "campaigns", href: "/campaigns", icon: Megaphone },
-      { key: "calls", href: "/calls", icon: PhoneCall },
-      { key: "inbox", href: "/inbox", icon: Inbox },
-      { key: "social", href: "/social", icon: AtSign },
       { key: "calendar", href: "/calendar", icon: CalendarDays },
-      { key: "automations", href: "/automations", icon: Workflow },
+      { key: "import", href: "/import", icon: Upload },
     ],
   },
   {
-    key: "ai",
-    items: [
-      { key: "agentStudio", href: "/agent-studio", icon: Bot },
-      { key: "voiceStudio", href: "/voice-studio", icon: AudioLines },
-      { key: "smart", href: "/smart", icon: Sparkles },
+    key: "calling",
+    icon: PhoneCall,
+    mobile: true,
+    pages: [
+      { key: "calls", href: "/calls", icon: PhoneCall },
+      { key: "campaigns", href: "/campaigns", icon: Megaphone },
       { key: "reports", href: "/reports", icon: ChartNoAxesColumn },
     ],
   },
   {
-    key: "setup",
-    items: [
-      { key: "workspace", href: "/workspace", icon: Building2 },
-      { key: "phones", href: "/phones", icon: Smartphone },
-      { key: "integrations", href: "/integrations", icon: KeyRound },
-      { key: "billing", href: "/billing", icon: CreditCard, minRole: "admin" },
-      { key: "settings", href: "/settings", icon: Settings },
-      { key: "help", href: "/help", icon: LifeBuoy },
+    key: "messages",
+    icon: MessagesSquare,
+    mobile: true,
+    pages: [
+      { key: "inbox", href: "/inbox", icon: Inbox },
+      { key: "social", href: "/social", icon: AtSign },
     ],
   },
   {
-    key: "platform",
-    items: [{ key: "owner", href: "/console", icon: ShieldCheck, platformOnly: true }],
+    key: "agent",
+    icon: Bot,
+    mobile: true,
+    pages: [
+      { key: "agentStudio", href: "/agent-studio", icon: Bot },
+      { key: "voiceStudio", href: "/voice-studio", icon: AudioLines },
+      { key: "smart", href: "/smart", icon: Sparkles },
+      { key: "automations", href: "/automations", icon: Workflow },
+    ],
   },
+  {
+    key: "setup",
+    icon: Settings,
+    pages: [
+      { key: "workspace", href: "/workspace", icon: Building2 },
+      { key: "phones", href: "/phones", icon: Smartphone },
+      { key: "integrations", href: "/integrations", icon: KeyRound },
+      { key: "settings", href: "/settings", icon: Settings },
+      { key: "billing", href: "/billing", icon: CreditCard, minRole: "admin" },
+    ],
+  },
+  { key: "help", icon: LifeBuoy, foot: true, pages: [{ key: "help", href: "/help", icon: LifeBuoy }] },
+  { key: "owner", icon: ShieldCheck, foot: true, platformOnly: true, pages: [{ key: "owner", href: "/console", icon: ShieldCheck }] },
 ];
 
+type MeLike = { user: { role: string; is_platform_owner: boolean } };
+const RANK: Record<string, number> = { viewer: 0, agent: 1, admin: 2, owner: 3 };
+
 /** The navigation this user may see (UI hint only: the API checks every request). */
-export function navFor(me: { user: { role: string; is_platform_owner: boolean } }): NavGroup[] {
-  const rank: Record<string, number> = { viewer: 0, agent: 1, admin: 2, owner: 3 };
-  return NAV.map((g) => ({
-    ...g,
-    items: g.items.filter(
-      (i) => (!i.platformOnly || me.user.is_platform_owner) && (!i.minRole || rank[me.user.role] >= rank[i.minRole]),
-    ),
-  })).filter((g) => g.items.length > 0);
+export function navFor(me: MeLike): NavSection[] {
+  return SECTIONS.filter((s) => !s.platformOnly || me.user.is_platform_owner)
+    .map((s) => ({ ...s, pages: s.pages.filter((p) => !p.minRole || RANK[me.user.role] >= RANK[p.minRole]) }))
+    .filter((s) => s.pages.length > 0);
+}
+
+function matches(path: string, href: string): boolean {
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
+}
+
+export function pageActive(path: string, p: NavPage): boolean {
+  return matches(path, p.href) || (p.alias ?? []).some((a) => matches(path, a));
+}
+
+/** The section and page the current path belongs to. */
+export function locate(sections: NavSection[], path: string): { section?: NavSection; page?: NavPage } {
+  for (const s of sections) for (const p of s.pages) if (pageActive(path, p)) return { section: s, page: p };
+  return {};
 }

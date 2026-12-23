@@ -8,6 +8,7 @@ import { ActivityLog } from "@/components/social/activity-log";
 import { CommentRules } from "@/components/social/comment-rules";
 import { DmInbox } from "@/components/social/dm-inbox";
 import { PauseControl } from "@/components/social/pause-control";
+import { SocialTab } from "@/components/settings/social";
 import { useCan } from "@/components/shell/me-context";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -55,7 +56,7 @@ function SocialInner() {
   const s = data?.settings;
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle")} actions={s && <PauseControl settings={s} onChange={reload} />} />
+      <PageHeader title={t("title")} actions={s && <PauseControl settings={s} onChange={reload} />} />
       {s?.paused ? (
         <Card className="mb-4 flex items-start gap-3 border-danger/30 bg-danger-soft p-4 text-danger">
           <CirclePause className="mt-0.5 size-5 shrink-0" aria-hidden />
@@ -68,7 +69,7 @@ function SocialInner() {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-surface-muted px-4 py-3 text-sm text-muted">
           <span className="flex-1">{t("offBanner")}</span>
           {isAdmin && (
-            <Link href="/settings?tab=social#social-switches" className={buttonVariants({ size: "sm", variant: "secondary" })}>
+            <Link href="/social?tab=accounts#social-switches" onClick={() => go("accounts")} className={buttonVariants({ size: "sm", variant: "secondary" })}>
               <Settings2 />
               {t("offBannerAction")}
             </Link>
@@ -88,7 +89,14 @@ function SocialInner() {
         <div key={tab} className="animate-fade-in">
           {tab === "inbox" && <DmInbox accounts={data.accounts} onConnect={() => go("accounts")} />}
           {tab === "rules" && <CommentRules accounts={data.accounts} settings={data.settings} onSettings={reload} />}
-          {tab === "accounts" && <AccountsPanel accounts={data.accounts} onChange={reload} />}
+          {tab === "accounts" && (
+            <div className="flex flex-col gap-5">
+              <div id="social-accounts">
+                <AccountsPanel accounts={data.accounts} onChange={reload} />
+              </div>
+              {isAdmin && <SocialTab onChange={reload} />}
+            </div>
+          )}
           {tab === "log" && <ActivityLog />}
         </div>
       )}

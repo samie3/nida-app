@@ -45,6 +45,7 @@ from app.models import (
     SimLine,
 )
 from app.services.phone import normalize_phone, phone_kind
+from app.singleton import save_first
 
 log = logging.getLogger("nida.messaging")
 
@@ -62,8 +63,7 @@ def get_channel_settings(db: Session) -> ChannelSettings:
     row = db.execute(select(ChannelSettings)).scalar_one_or_none()
     if row is None:
         row = ChannelSettings()
-        db.add(row)
-        db.flush()
+        row = save_first(db, row)
     return row
 
 

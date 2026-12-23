@@ -190,11 +190,11 @@ export default function ReportsPage() {
         description={t("subtitle")}
         actions={
           <>
-            <a href={exportUrl("csv", "calls")} className={buttonVariants({ variant: "secondary" })} download>
-              <Download /> {t("exportCsv")}
+            <a href={exportUrl("csv", "calls")} className={buttonVariants({ variant: "secondary", size: "icon" })} download aria-label={t("exportCsv")} data-tip={t("exportCsv")}>
+              <Download />
             </a>
-            <a href={exportUrl("xlsx", "calls")} className={buttonVariants({ variant: "secondary" })} download>
-              <FileSpreadsheet /> {t("exportExcel")}
+            <a href={exportUrl("xlsx", "calls")} className={buttonVariants({ variant: "secondary", size: "icon" })} download aria-label={t("exportExcel")} data-tip={t("exportExcel")}>
+              <FileSpreadsheet />
             </a>
             <ReportSheetExport
               filters={{

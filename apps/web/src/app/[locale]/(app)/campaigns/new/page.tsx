@@ -434,7 +434,7 @@ function PreviewBox({ preview, empty }: { preview: Preview | null; empty: boolea
   if (!preview) return <Skeleton className="h-28 rounded-2xl" />;
   const rows = [
     { k: "noConsent", v: preview.no_consent, href: "/leads?consent=false" },
-    { k: "dnc", v: preview.dnc, href: "/settings?tab=compliance" },
+    { k: "dnc", v: preview.dnc, href: "/settings?tab=calls#compliance" },
     { k: "noPhone", v: preview.no_phone, href: "/leads?no_phone=1" },
   ].filter((r) => r.v > 0);
   return (

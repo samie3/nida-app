@@ -1,10 +1,7 @@
 {
   "nav": {
     "billing": "Billing",
-    "owner": "Owner console",
-    "groups": {
-      "platform": "Platform"
-    }
+    "owner": "Owner console"
   },
   "auth": {
     "noAccount": "New here?",

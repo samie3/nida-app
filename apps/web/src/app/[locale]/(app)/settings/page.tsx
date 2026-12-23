@@ -1,20 +1,37 @@
 "use client";
-import { AtSign, Ban, Building, Building2, HeartPulse, KeyRound, MessagesSquare, PhoneCall, ScrollText, ToggleRight, Users } from "lucide-react";
+import { Building, Building2, ChevronDown, HeartPulse, KeyRound, PhoneCall, ScrollText, SlidersHorizontal, ToggleRight, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import * as React from "react";
 import { AuditTab, CompanyTab, ComplianceTab, FeaturesTab, PlatformTab, SecurityTab, UsersTab } from "@/components/settings-tabs";
 import { PrivacyTab } from "@/components/privacy/privacy-tab";
 import { CallRulesTab } from "@/components/settings/call-rules";
-import { ChannelsTab } from "@/components/settings/channels";
-import { SocialTab } from "@/components/settings/social";
 import { useCan, useMe } from "@/components/shell/me-context";
+import { useHashFocus } from "@/components/ui/fix-hint";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { usePathname, useRouter } from "@/i18n/navigation";
 
-type Tab = "company" | "users" | "features" | "calls" | "channels" | "social" | "compliance" | "privacy" | "security" | "audit" | "platform";
-const ICONS = { company: Building2, users: Users, features: ToggleRight, calls: PhoneCall, channels: MessagesSquare, social: AtSign, compliance: Ban, privacy: HeartPulse, security: KeyRound, audit: ScrollText, platform: Building };
+type Tab = "users" | "calls" | "privacy" | "advanced";
+const ICONS = { users: Users, calls: PhoneCall, privacy: HeartPulse, advanced: SlidersHorizontal };
+
+/** Old addresses (links in e-mails, help articles, other pages) still land in the right place. */
+const MOVED: Record<string, string> = { social: "/social?tab=accounts", channels: "/integrations?tab=channels" };
+const ALIAS: Record<string, Tab> = { compliance: "calls", company: "advanced", features: "advanced", security: "advanced", audit: "advanced", platform: "advanced" };
+
+/** One folded block on the Advanced tab: closed by default so the page stays short. */
+function Fold({ id, icon: Icon, title, open, children }: { id: string; icon: React.ComponentType<{ className?: string }>; title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details id={id} open={open} className="group rounded-2xl border border-border bg-surface-solid/60 [&[open]]:pb-4">
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <Icon className="size-4 text-muted" />
+        <span className="flex-1">{title}</span>
+        <ChevronDown className="size-4 text-subtle transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-4">{children}</div>
+    </details>
+  );
+}
 
 function SettingsInner() {
   const t = useTranslations("settings");
@@ -23,13 +40,19 @@ function SettingsInner() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const tabs: Tab[] = ["company", "users", "features", "calls", "channels", "social", "compliance", "privacy", "security"];
-  if (isAdmin) tabs.push("audit");
-  if (me.user.is_platform_owner) tabs.push("platform");
-  const tab = (tabs.includes(params.get("tab") as Tab) ? params.get("tab") : "company") as Tab;
+  const asked = params.get("tab") ?? "";
+  const moved = MOVED[asked];
+  React.useEffect(() => {
+    if (moved) router.replace(`${moved}${window.location.hash}`);
+  }, [moved, router]);
+  const tabs: Tab[] = ["users", "calls", "privacy", "advanced"];
+  const tab: Tab = (tabs as string[]).includes(asked) ? (asked as Tab) : (ALIAS[asked] ?? "users");
+  const openFold = ALIAS[asked] === "advanced" ? asked : "";
+  useHashFocus(!moved);
+  if (moved) return null;
   return (
     <>
-      <PageHeader title={t("title")} description={t("subtitle")} />
+      <PageHeader title={t("title")} />
       <div className="mb-5">
         <Tabs
           label={t("title")}
@@ -39,17 +62,39 @@ function SettingsInner() {
         />
       </div>
       <div key={tab} className="animate-fade-in">
-        {tab === "company" && <CompanyTab />}
         {tab === "users" && <UsersTab />}
-        {tab === "features" && <FeaturesTab />}
-        {tab === "calls" && <CallRulesTab />}
-        {tab === "channels" && <ChannelsTab />}
-        {tab === "social" && <SocialTab />}
-        {tab === "compliance" && <ComplianceTab />}
+        {tab === "calls" && (
+          <div className="flex flex-col gap-5">
+            <CallRulesTab />
+            <div id="compliance">
+              <ComplianceTab />
+            </div>
+          </div>
+        )}
         {tab === "privacy" && <PrivacyTab />}
-        {tab === "security" && <SecurityTab />}
-        {tab === "audit" && <AuditTab />}
-        {tab === "platform" && <PlatformTab />}
+        {tab === "advanced" && (
+          <div className="flex flex-col gap-3">
+            <Fold id="company" icon={Building2} title={t("tabs.company")} open={openFold === "company"}>
+              <CompanyTab />
+            </Fold>
+            <Fold id="features" icon={ToggleRight} title={t("tabs.features")} open={openFold === "features"}>
+              <FeaturesTab />
+            </Fold>
+            <Fold id="security" icon={KeyRound} title={t("tabs.security")} open={openFold === "security"}>
+              <SecurityTab />
+            </Fold>
+            {isAdmin && (
+              <Fold id="audit" icon={ScrollText} title={t("tabs.audit")} open={openFold === "audit"}>
+                <AuditTab />
+              </Fold>
+            )}
+            {me.user.is_platform_owner && (
+              <Fold id="platform" icon={Building} title={t("tabs.platform")} open={openFold === "platform"}>
+                <PlatformTab />
+              </Fold>
+            )}
+          </div>
+        )}
       </div>
     </>
   );

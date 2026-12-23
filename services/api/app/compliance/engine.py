@@ -31,6 +31,7 @@ from app.models import (
     FeatureFlag,
     Org,
 )
+from app.singleton import save_first
 
 RECOMMENDED_START = "09:00"
 RECOMMENDED_END = "22:00"
@@ -62,8 +63,7 @@ def get_settings(db: Session) -> ComplianceSettings:
 
         org_id = current_org(db)
         new_settings_defaults(row, db.get(Org, org_id) if org_id else None)  # clinics: sensitive mode
-        db.add(row)
-        db.flush()
+        row = save_first(db, row)
     return row
 
 

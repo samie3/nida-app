@@ -39,6 +39,7 @@ from app.models import (
     SocialIdentity,
     SocialSettings,
 )
+from app.singleton import save_first
 from app.social.platforms import CAPABILITIES, Incoming, SocialError, get_client
 
 HARD_DAILY_MAX = 1000  # no company setting can go above this
@@ -122,8 +123,7 @@ def get_social_settings(db: Session) -> SocialSettings:
             daily_cap=200,
             webhook_verify_token=secrets.token_urlsafe(24),
         )
-        db.add(s)
-        db.flush()
+        s = save_first(db, s)
     return s
 
 

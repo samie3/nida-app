@@ -288,7 +288,7 @@ function TemplatesCard() {
   );
 }
 
-/** Settings → Channels: WhatsApp, email, SMS, the daily report and message templates. */
+/** Connections → WhatsApp, email & SMS: WhatsApp, email, SMS, the daily report and message templates. */
 export function ChannelsTab() {
   const t = useTranslations("channels");
   const tc = useTranslations("common");
