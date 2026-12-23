@@ -19,8 +19,8 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import UTC, datetime
+from typing import Any
 
 from app.net_guard import UnsafeURL, is_public_url, safe_urlopen
 
@@ -35,7 +35,7 @@ SUPPORTED_EVENTS = (
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def mask_secret(val: str) -> str:
@@ -47,10 +47,10 @@ def mask_secret(val: str) -> str:
     return s[:4] + "*" * (len(s) - 8) + s[-4:]
 
 
-def sign_payload(body_bytes: bytes, secret: str, timestamp: Optional[int] = None) -> Tuple[str, str]:
+def sign_payload(body_bytes: bytes, secret: str, timestamp: int | None = None) -> tuple[str, str]:
     """Compute X-EC25-Timestamp and X-EC25-Signature (sha256=<hex>)."""
     ts = str(int(timestamp if timestamp is not None else time.time()))
-    signed_input = f"{ts}.".encode("utf-8") + body_bytes
+    signed_input = f"{ts}.".encode() + body_bytes
     digest = hmac.new(str(secret or "").encode("utf-8"), signed_input, hashlib.sha256).hexdigest()
     return ts, f"sha256={digest}"
 
@@ -63,7 +63,7 @@ def verify_signature(body_bytes: bytes, secret: str, timestamp: str, signature_h
     return hmac.compare_digest(expected, str(signature_header).strip())
 
 
-def format_telegram_message(event_type: str, payload: Dict[str, Any]) -> str:
+def format_telegram_message(event_type: str, payload: dict[str, Any]) -> str:
     titles = {
         "incoming_sms": "📩 رسالة SMS واردة",
         "missed_call": "📵 مكالمة فائتة",
@@ -72,7 +72,15 @@ def format_telegram_message(event_type: str, payload: Dict[str, Any]) -> str:
     }
     header = titles.get(event_type, f"🔔 حدث: {event_type}")
     lines = [header]
-    for k in ("phone", "caller_number", "target_number", "status", "duration_sec", "summary", "message"):
+    for k in (
+        "phone",
+        "caller_number",
+        "target_number",
+        "status",
+        "duration_sec",
+        "summary",
+        "message",
+    ):
         if payload.get(k) not in (None, ""):
             lines.append(f"• {k}: {payload[k]}")
     lines.append(f"⏰ {_utc_now()}")
@@ -91,7 +99,7 @@ class EventAlertsWebhooks:
         self._init_db()
 
     @staticmethod
-    def _default_settings() -> Dict[str, Any]:
+    def _default_settings() -> dict[str, Any]:
         return {
             "telegram": {
                 "enabled": False,
@@ -150,7 +158,7 @@ class EventAlertsWebhooks:
             finally:
                 conn.close()
 
-    def _write_atomic(self, cfg: Dict[str, Any]) -> None:
+    def _write_atomic(self, cfg: dict[str, Any]) -> None:
         cfg["updated_at"] = _utc_now()
         tmp = self.settings_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -162,11 +170,11 @@ class EventAlertsWebhooks:
             if not os.path.isfile(self.settings_path):
                 self._write_atomic(self._default_settings())
 
-    def _load_raw_settings(self) -> Dict[str, Any]:
+    def _load_raw_settings(self) -> dict[str, Any]:
         with _LOCK:
             self._ensure_initialized()
             try:
-                with open(self.settings_path, "r", encoding="utf-8") as f:
+                with open(self.settings_path, encoding="utf-8") as f:
                     raw = json.load(f)
                 base = self._default_settings()
                 if isinstance(raw, dict):
@@ -192,7 +200,7 @@ class EventAlertsWebhooks:
             except Exception:
                 return self._default_settings()
 
-    def get_public_config(self) -> Dict[str, Any]:
+    def get_public_config(self) -> dict[str, Any]:
         """Return safe UI/API config with tokens & secrets masked."""
         cfg = self._load_raw_settings()
         tg = dict(cfg["telegram"])
@@ -213,7 +221,7 @@ class EventAlertsWebhooks:
             "updated_at": cfg.get("updated_at"),
         }
 
-    def save_settings(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def save_settings(self, payload: dict[str, Any]) -> dict[str, Any]:
         with _LOCK:
             cfg = self._load_raw_settings()
             if isinstance(payload.get("telegram"), dict):
@@ -261,7 +269,12 @@ class EventAlertsWebhooks:
             self._write_atomic(cfg)
             return self.get_public_config()
 
-    def test_sign(self, event_type: str = "call_completed", sample_payload: Optional[Dict[str, Any]] = None, secret_override: str = "") -> Dict[str, Any]:
+    def test_sign(
+        self,
+        event_type: str = "call_completed",
+        sample_payload: dict[str, Any] | None = None,
+        secret_override: str = "",
+    ) -> dict[str, Any]:
         """Verify HMAC-SHA256 signing & payload formatting without firing external HTTP traffic."""
         cfg = self._load_raw_settings()
         secret = secret_override or cfg["webhooks"].get("signing_secret") or "ec25-demo-signing-secret"
@@ -287,10 +300,10 @@ class EventAlertsWebhooks:
             "telegram_preview": format_telegram_message(event_type, envelope["data"]),
         }
 
-    def enqueue_event(self, event_type: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    def enqueue_event(self, event_type: str, data: dict[str, Any]) -> dict[str, Any]:
         """Enqueue deliveries for enabled channels matching event_type (does not send if disabled)."""
         cfg = self._load_raw_settings()
-        enqueued: List[int] = []
+        enqueued: list[int] = []
         now = time.time()
         now_iso = _utc_now()
 
@@ -316,21 +329,48 @@ class EventAlertsWebhooks:
                             (channel, target, event_type, payload_json, headers_json, status, attempts, max_retries, next_attempt_at, created_at, updated_at)
                             VALUES (?, ?, ?, ?, ?, 'pending', 0, ?, ?, ?, ?)
                             """,
-                            ("webhook", url, event_type, body_str, json.dumps(headers), int(wh.get("max_retries", 5)), now, now_iso, now_iso),
+                            (
+                                "webhook",
+                                url,
+                                event_type,
+                                body_str,
+                                json.dumps(headers),
+                                int(wh.get("max_retries", 5)),
+                                now,
+                                now_iso,
+                                now_iso,
+                            ),
                         )
                         enqueued.append(int(cur.lastrowid))
 
                 # Telegram
                 tg = cfg["telegram"]
-                if tg.get("enabled") and tg.get("events", {}).get(event_type, False) and tg.get("bot_token") and tg.get("chat_id"):
-                    msg_payload = {"chat_id": tg["chat_id"], "text": format_telegram_message(event_type, data)}
+                if (
+                    tg.get("enabled")
+                    and tg.get("events", {}).get(event_type, False)
+                    and tg.get("bot_token")
+                    and tg.get("chat_id")
+                ):
+                    msg_payload = {
+                        "chat_id": tg["chat_id"],
+                        "text": format_telegram_message(event_type, data),
+                    }
                     cur = conn.execute(
                         """
                         INSERT INTO delivery_queue
                         (channel, target, event_type, payload_json, headers_json, status, attempts, max_retries, next_attempt_at, created_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, 'pending', 0, 3, ?, ?, ?)
                         """,
-                        ("telegram", f"chat:{tg['chat_id']}", event_type, json.dumps(msg_payload, ensure_ascii=False), "{}", now, now_iso, now_iso),
+                        (
+                            "telegram",
+                            f"chat:{tg['chat_id']}",
+                            event_type,
+                            json.dumps(msg_payload, ensure_ascii=False),
+                            "{}",
+                            now,
+                            now_iso,
+                            now_iso,
+                        ),
                     )
                     enqueued.append(int(cur.lastrowid))
 
@@ -346,11 +386,13 @@ class EventAlertsWebhooks:
         success: bool,
         status_code: int = 0,
         error: str = "",
-        base_backoff_sec: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        base_backoff_sec: int | None = None,
+    ) -> dict[str, Any]:
         """Update delivery status with exponential backoff or dead-letter transition."""
         cfg = self._load_raw_settings()
-        base = int(base_backoff_sec if base_backoff_sec is not None else cfg["webhooks"].get("base_backoff_sec", 5))
+        base = int(
+            base_backoff_sec if base_backoff_sec is not None else cfg["webhooks"].get("base_backoff_sec", 5)
+        )
         now = time.time()
         now_iso = _utc_now()
 
@@ -384,7 +426,15 @@ class EventAlertsWebhooks:
                     SET status=?, attempts=?, next_attempt_at=?, last_error=?, last_status_code=?, updated_at=?
                     WHERE id=?
                     """,
-                    (status, attempts, next_at, error[:300], int(status_code), now_iso, delivery_id),
+                    (
+                        status,
+                        attempts,
+                        next_at,
+                        error[:300],
+                        int(status_code),
+                        now_iso,
+                        delivery_id,
+                    ),
                 )
                 conn.commit()
                 return {
@@ -398,11 +448,11 @@ class EventAlertsWebhooks:
             finally:
                 conn.close()
 
-    def process_due_deliveries(self, limit: int = 10) -> List[Dict[str, Any]]:
+    def process_due_deliveries(self, limit: int = 10) -> list[dict[str, Any]]:
         """Attempt delivery of due queued webhooks/Telegram alerts (only runs if items are queued)."""
         cfg = self._load_raw_settings()
         now = time.time()
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
 
         with _LOCK:
             conn = sqlite3.connect(self.db_path)
@@ -446,7 +496,7 @@ class EventAlertsWebhooks:
                 results.append(self.record_attempt(did, False, 0, str(e)))
         return results
 
-    def get_queue_stats(self) -> Dict[str, int]:
+    def get_queue_stats(self) -> dict[str, int]:
         stats = {"pending": 0, "retry": 0, "delivered": 0, "dead_letter": 0}
         with _LOCK:
             conn = sqlite3.connect(self.db_path)
@@ -457,7 +507,7 @@ class EventAlertsWebhooks:
                 conn.close()
         return stats
 
-    def list_deliveries(self, limit: int = 20) -> List[Dict[str, Any]]:
+    def list_deliveries(self, limit: int = 20) -> list[dict[str, Any]]:
         with _LOCK:
             conn = sqlite3.connect(self.db_path)
             conn.row_factory = sqlite3.Row

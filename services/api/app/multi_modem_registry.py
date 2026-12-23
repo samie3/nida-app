@@ -15,8 +15,8 @@ import re
 import subprocess
 import threading
 import time
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 _BIDI_RE = re.compile(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 _COM_RE = re.compile(r"\b(COM\d+)\b", re.IGNORECASE)
@@ -33,10 +33,10 @@ def _clean_text(val: Any) -> str:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
-def _classify_quectel_port(name: str, hwid: str) -> Dict[str, Any]:
+def _classify_quectel_port(name: str, hwid: str) -> dict[str, Any]:
     """Classify a detected serial port into role & priority without opening it."""
     n = _clean_text(name)
     h = _clean_text(hwid).upper()
@@ -74,9 +74,9 @@ def _classify_quectel_port(name: str, hwid: str) -> Dict[str, Any]:
     }
 
 
-def _discover_via_pyserial() -> List[Dict[str, Any]]:
+def _discover_via_pyserial() -> list[dict[str, Any]]:
     """Read-only port metadata via pyserial.tools.list_ports (never opens ports)."""
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
     try:
         from serial.tools import list_ports  # type: ignore
     except Exception:
@@ -107,9 +107,9 @@ def _discover_via_pyserial() -> List[Dict[str, Any]]:
     return results
 
 
-def _discover_windows_wmi() -> Dict[str, List[Dict[str, Any]]]:
+def _discover_windows_wmi() -> dict[str, list[dict[str, Any]]]:
     """Read-only Windows PnP & SoundDevice enumeration via PowerShell CIM."""
-    out: Dict[str, List[Dict[str, Any]]] = {"ports": [], "audio": []}
+    out: dict[str, list[dict[str, Any]]] = {"ports": [], "audio": []}
     if platform.system().lower() != "windows":
         return out
 
@@ -136,7 +136,7 @@ def _discover_windows_wmi() -> Dict[str, List[Dict[str, Any]]]:
     except Exception:
         return out
 
-    def _as_list(x: Any) -> List[Dict[str, Any]]:
+    def _as_list(x: Any) -> list[dict[str, Any]]:
         if not x:
             return []
         if isinstance(x, list):
@@ -145,7 +145,7 @@ def _discover_windows_wmi() -> Dict[str, List[Dict[str, Any]]]:
             return [x]
         return []
 
-    seen_ports: Dict[str, Dict[str, Any]] = {}
+    seen_ports: dict[str, dict[str, Any]] = {}
 
     for item in _as_list(data.get("pnp")):
         name = _clean_text(item.get("Name"))
@@ -190,7 +190,9 @@ def _discover_windows_wmi() -> Dict[str, List[Dict[str, Any]]]:
         name = _clean_text(item.get("Name"))
         dev_id = _clean_text(item.get("DeviceID"))
         status = _clean_text(item.get("Status")) or "OK"
-        is_ec25_audio = (_QUECTEL_VID in dev_id.upper()) or ("mi_05" in dev_id.lower() and "usb audio" in name.lower())
+        is_ec25_audio = (_QUECTEL_VID in dev_id.upper()) or (
+            "mi_05" in dev_id.lower() and "usb audio" in name.lower()
+        )
         out["audio"].append(
             {
                 "name": name,
@@ -204,9 +206,9 @@ def _discover_windows_wmi() -> Dict[str, List[Dict[str, Any]]]:
     return out
 
 
-def _discover_linux_sysfs() -> List[Dict[str, Any]]:
+def _discover_linux_sysfs() -> list[dict[str, Any]]:
     """Read-only Linux /sys/class/tty discovery (never opens /dev/ttyUSB*)."""
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
     if platform.system().lower() == "windows":
         return results
     tty_root = "/sys/class/tty"
@@ -225,7 +227,9 @@ def _discover_linux_sysfs() -> List[Dict[str, Any]]:
                 cur = iface_dir
                 for _ in range(4):
                     if not iface_num and os.path.isfile(os.path.join(cur, "bInterfaceNumber")):
-                        iface_num = open(os.path.join(cur, "bInterfaceNumber"), encoding="utf-8").read().strip()
+                        iface_num = (
+                            open(os.path.join(cur, "bInterfaceNumber"), encoding="utf-8").read().strip()
+                        )
                     if os.path.isfile(os.path.join(cur, "idVendor")):
                         vid = open(os.path.join(cur, "idVendor"), encoding="utf-8").read().strip().upper()
                         pid = open(os.path.join(cur, "idProduct"), encoding="utf-8").read().strip().upper()
@@ -251,20 +255,20 @@ def _discover_linux_sysfs() -> List[Dict[str, Any]]:
     return results
 
 
-_HW_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_HW_CACHE: dict[str, Any] = {"ts": 0.0, "data": None}
 
 
-def discover_ec25_hardware(force_refresh: bool = False) -> Dict[str, Any]:
+def discover_ec25_hardware(force_refresh: bool = False) -> dict[str, Any]:
     """Enumerate Quectel EC25 serial ports & audio devices read-only (zero port opens)."""
     now = time.time()
     if not force_refresh and _HW_CACHE["data"] is not None and (now - _HW_CACHE["ts"]) < 8.0:
         return dict(_HW_CACHE["data"])
-    by_port: Dict[str, Dict[str, Any]] = {}
+    by_port: dict[str, dict[str, Any]] = {}
 
     for item in _discover_via_pyserial():
         by_port[item["port"]] = item
 
-    audio_endpoints: List[Dict[str, Any]] = []
+    audio_endpoints: list[dict[str, Any]] = []
     if platform.system().lower() == "windows":
         wmi = _discover_windows_wmi()
         audio_endpoints = wmi["audio"]
@@ -278,7 +282,9 @@ def discover_ec25_hardware(force_refresh: bool = False) -> Dict[str, Any]:
 
     all_ports = sorted(by_port.values(), key=lambda x: (-int(x.get("priority", 0)), str(x.get("port", ""))))
     quectel_ports = [p for p in all_ports if p.get("is_quectel")]
-    at_ports = [p for p in quectel_ports if p.get("usable_for_at") and str(p.get("status", "OK")).upper() != "ERROR"]
+    at_ports = [
+        p for p in quectel_ports if p.get("usable_for_at") and str(p.get("status", "OK")).upper() != "ERROR"
+    ]
     ec25_audio = [a for a in audio_endpoints if a.get("is_ec25_audio")]
 
     auto_port = at_ports[0]["port"] if at_ports else ""
@@ -302,9 +308,9 @@ def discover_ec25_hardware(force_refresh: bool = False) -> Dict[str, Any]:
 
 
 def auto_select_ec25_at_port(
-    preferred_port: Optional[str] = None,
+    preferred_port: str | None = None,
     fallback_port: str = "",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Return the best live EC25 AT port without opening any serial port.
 
     If preferred_port is still present and usable as a Quectel AT/Modem port,
@@ -351,7 +357,7 @@ def auto_select_ec25_at_port(
     }
 
 
-def resolve_ec25_port(preferred_port: Optional[str] = None, default_port: str = "") -> str:
+def resolve_ec25_port(preferred_port: str | None = None, default_port: str = "") -> str:
     """Drop-in helper for any of the 5 systems to resolve the live EC25 AT port."""
     env_override = _clean_text(os.environ.get("EC25_AT_PORT") or os.environ.get("MODEM_PORT"))
     res = auto_select_ec25_at_port(preferred_port=preferred_port or env_override, fallback_port=default_port)
@@ -368,7 +374,7 @@ class MultiModemRegistry:
         os.makedirs(self.data_dir, exist_ok=True)
         self._ensure_initialized()
 
-    def _default_state(self) -> Dict[str, Any]:
+    def _default_state(self) -> dict[str, Any]:
         hw = discover_ec25_hardware()
         detected_port = hw.get("auto_selected_port") or ""
         detected_audio = hw.get("auto_selected_audio") or "USB Audio Device"
@@ -394,7 +400,7 @@ class MultiModemRegistry:
             ],
         }
 
-    def _write_atomic(self, state: Dict[str, Any]) -> None:
+    def _write_atomic(self, state: dict[str, Any]) -> None:
         state["updated_at"] = _utc_now()
         tmp = self.file_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -406,11 +412,11 @@ class MultiModemRegistry:
             if not os.path.isfile(self.file_path):
                 self._write_atomic(self._default_state())
 
-    def load_state(self) -> Dict[str, Any]:
+    def load_state(self) -> dict[str, Any]:
         with _LOCK:
             self._ensure_initialized()
             try:
-                with open(self.file_path, "r", encoding="utf-8") as f:
+                with open(self.file_path, encoding="utf-8") as f:
                     data = json.load(f)
                 if not isinstance(data, dict) or not isinstance(data.get("slots"), list):
                     raise ValueError("Invalid registry")
@@ -421,10 +427,10 @@ class MultiModemRegistry:
                 return state
 
     @staticmethod
-    def check_lock_conflicts(slots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def check_lock_conflicts(slots: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Enforce single-owner exclusivity: no two enabled slots may share one COM port."""
-        owners: Dict[str, Dict[str, Any]] = {}
-        conflicts: List[Dict[str, Any]] = []
+        owners: dict[str, dict[str, Any]] = {}
+        conflicts: list[dict[str, Any]] = []
         for slot in slots:
             if not slot.get("enabled", False):
                 continue
@@ -447,7 +453,7 @@ class MultiModemRegistry:
                 owners[port] = slot
         return conflicts
 
-    def get_state(self, include_discovery: bool = True) -> Dict[str, Any]:
+    def get_state(self, include_discovery: bool = True) -> dict[str, Any]:
         state = self.load_state()
         out = dict(state)
         out["conflicts"] = self.check_lock_conflicts(state.get("slots", []))
@@ -462,7 +468,7 @@ class MultiModemRegistry:
             }
         return out
 
-    def save_config(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def save_config(self, payload: dict[str, Any]) -> dict[str, Any]:
         with _LOCK:
             state = self.load_state()
             if "multi_modem_enabled" in payload:
@@ -474,7 +480,7 @@ class MultiModemRegistry:
                 raw_slots = payload["slots"]
                 if not isinstance(raw_slots, list):
                     raise ValueError("slots must be a list")
-                normalized: List[Dict[str, Any]] = []
+                normalized: list[dict[str, Any]] = []
                 seen_ids = set()
                 for idx, raw in enumerate(raw_slots):
                     if not isinstance(raw, dict):
@@ -530,7 +536,7 @@ class MultiModemRegistry:
             self._write_atomic(state)
             return self.get_state(include_discovery=True)
 
-    def discover(self) -> Dict[str, Any]:
+    def discover(self) -> dict[str, Any]:
         hw = discover_ec25_hardware()
         state = self.load_state()
         hw["registry_slots"] = state.get("slots", [])

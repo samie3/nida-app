@@ -5,6 +5,7 @@ Works across calls, WhatsApp, SMS, email, and social DMs/comments.
 Automatically promotes the highest-scoring attention & conversion variant
 (80% exploit winning variant / 20% explore challengers via Thompson Sampling).
 """
+
 from __future__ import annotations
 
 import json
@@ -15,7 +16,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Empty = the company's own data (app/addon_brand.py): name, website, first Agent Studio agent, products.
 DEFAULT_KB = {
@@ -29,7 +30,7 @@ DEFAULT_KB = {
 _GENERIC_OFFER_AR = "خدمات تناسب احتياجك"
 
 
-def _brand() -> Dict[str, str]:
+def _brand() -> dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
     try:
         from app.addon_brand import current_brand
@@ -39,14 +40,20 @@ def _brand() -> Dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
-def _kit() -> Dict[str, Any]:
+def _kit() -> dict[str, Any]:
     """The company's own products/agent/profile; neutral (empty) outside the API."""
     try:
         from app.addon_brand import safe_kit
 
         return safe_kit()
     except Exception:
-        return {"products": [], "has_products": False, "agent_name": "", "offer_ar": "", "has_agent": False}
+        return {
+            "products": [],
+            "has_products": False,
+            "agent_name": "",
+            "offer_ar": "",
+            "has_agent": False,
+        }
 
 
 def _own(value: Any) -> str:
@@ -59,7 +66,7 @@ def _own(value: Any) -> str:
     return "" if is_legacy_sample(v) else v
 
 
-def _clean_kb(kb: Any) -> Dict[str, str]:
+def _clean_kb(kb: Any) -> dict[str, str]:
     src = kb if isinstance(kb, dict) else {}
     return {k: _own(src.get(k)) for k in DEFAULT_KB}
 
@@ -75,7 +82,7 @@ DEFAULT_SETTINGS = {
 
 # Natural, warm, everyday spoken Saudi Arabic hooks (strictly ريال never ريالاً, zero robotic/AI phrasing).
 # No business-specific claim: {company}/{agent}/{offer} come from the company's own data.
-BUILTIN_VARIANTS: List[Dict[str, Any]] = [
+BUILTIN_VARIANTS: list[dict[str, Any]] = [
     {
         "id": "hormozi_pattern_interrupt",
         "name": "خطف الانتباه بالمشكلة",
@@ -136,7 +143,7 @@ BUILTIN_VARIANTS: List[Dict[str, Any]] = [
 # Fingerprints (app.addon_brand.fingerprint) of the built-in call/message texts shipped before 2026-12-23,
 # which pitched another business's offer. A company whose built-in row still holds one of them, unedited,
 # gets the neutral text above on start-up; a row the company edited is left alone.
-_LEGACY_BUILTINS: Dict[str, tuple] = {
+_LEGACY_BUILTINS: dict[str, tuple] = {
     "hormozi_pattern_interrupt": ("25e4256fc2e828eb5dc2385e", "e05061ee6a6ac38e2eac7fbb"),
     "hormozi_grand_slam": ("12fc01bca17508784325576f", "557cc71575a9c4928830edf8"),
     "hormozi_zero_risk": ("cf2b722e8c21f7421840dd4d", "03eea6d050d4b5d79eb56ce6"),
@@ -159,7 +166,7 @@ def _normalize_saudi_text(text: str) -> str:
     return re.sub(r"\s{2,}", " ", t).strip()
 
 
-def _atomic_write_json(path: str, data: Dict[str, Any]) -> None:
+def _atomic_write_json(path: str, data: dict[str, Any]) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -288,12 +295,12 @@ class ABHormoziEngine:
                 ),
             )
 
-    def _discover_host_kb(self) -> Dict[str, str]:
+    def _discover_host_kb(self) -> dict[str, str]:
         kb = dict(DEFAULT_KB)
         host_settings = os.path.join(self.data_dir, "settings.json")
         if os.path.isfile(host_settings):
             try:
-                with open(host_settings, "r", encoding="utf-8", errors="ignore") as f:
+                with open(host_settings, encoding="utf-8", errors="ignore") as f:
                     s = json.load(f)
                 if isinstance(s, dict):
                     if s.get("company"):
@@ -308,11 +315,11 @@ class ABHormoziEngine:
                 pass
         return kb
 
-    def _load_or_init_settings(self) -> Dict[str, Any]:
+    def _load_or_init_settings(self) -> dict[str, Any]:
         with self._lock:
             if os.path.isfile(self.settings_path):
                 try:
-                    with open(self.settings_path, "r", encoding="utf-8") as f:
+                    with open(self.settings_path, encoding="utf-8") as f:
                         data = json.load(f)
                     if isinstance(data, dict):
                         merged = dict(DEFAULT_SETTINGS)
@@ -327,10 +334,10 @@ class ABHormoziEngine:
             _atomic_write_json(self.settings_path, s)
             return s
 
-    def get_settings(self) -> Dict[str, Any]:
+    def get_settings(self) -> dict[str, Any]:
         return self._load_or_init_settings()
 
-    def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             s = self._load_or_init_settings()
             if "enabled" in patch:
@@ -357,7 +364,7 @@ class ABHormoziEngine:
             return s
 
     @staticmethod
-    def _compute_metrics(row: Dict[str, Any]) -> Dict[str, Any]:
+    def _compute_metrics(row: dict[str, Any]) -> dict[str, Any]:
         imp = int(row.get("impressions") or 0)
         ans = int(row.get("answered") or 0)
         h15 = int(row.get("held_15s") or 0)
@@ -412,11 +419,14 @@ class ABHormoziEngine:
             "_beta": round(failures, 2),
         }
 
-    def list_variants(self, channel: Optional[str] = None) -> List[Dict[str, Any]]:
+    def list_variants(self, channel: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
             conn = self._connect()
             try:
-                rows = [dict(r) for r in conn.execute("SELECT * FROM variants ORDER BY builtin DESC, id ASC").fetchall()]
+                rows = [
+                    dict(r)
+                    for r in conn.execute("SELECT * FROM variants ORDER BY builtin DESC, id ASC").fetchall()
+                ]
             finally:
                 conn.close()
         out = [self._compute_metrics(r) for r in rows]
@@ -424,7 +434,9 @@ class ABHormoziEngine:
             out = [v for v in out if channel in v["channels"] or "all" in v["channels"]]
         return out
 
-    def _determine_winner(self, variants: List[Dict[str, Any]], settings: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    def _determine_winner(
+        self, variants: list[dict[str, Any]], settings: dict[str, Any]
+    ) -> dict[str, Any] | None:
         active = [v for v in variants if v["active"]]
         if not active:
             return None
@@ -436,9 +448,17 @@ class ABHormoziEngine:
         # Highest score among tested variants (or highest score overall)
         tested = [v for v in active if v["impressions"] > 0]
         pool = tested if tested else active
-        return max(pool, key=lambda v: (v["score"], v["conversion_pct"], v["attention_hold_pct"], v["impressions"]))
+        return max(
+            pool,
+            key=lambda v: (
+                v["score"],
+                v["conversion_pct"],
+                v["attention_hold_pct"],
+                v["impressions"],
+            ),
+        )
 
-    def company_values(self, context: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    def company_values(self, context: dict[str, Any] | None = None) -> dict[str, str]:
         """What {agent}/{company}/{product}/{offer} become: request context, then what the company typed
         in this add-on, then the company's own data (agent, name, website, products), then neutral words."""
         s = self._load_or_init_settings()
@@ -453,7 +473,9 @@ class ABHormoziEngine:
             "offer": str(ctx.get("offer") or kb["offer"] or kit.get("offer_ar") or _GENERIC_OFFER_AR).strip(),
         }
 
-    def render_script(self, variant: Dict[str, Any], channel: str = "call", context: Optional[Dict[str, Any]] = None) -> str:
+    def render_script(
+        self, variant: dict[str, Any], channel: str = "call", context: dict[str, Any] | None = None
+    ) -> str:
         ctx = context or {}
         name_raw = str(ctx.get("lead_name") or ctx.get("name") or "").strip()
         vals = {"name": name_raw if name_raw else "يا غالي", **self.company_values(ctx)}
@@ -470,9 +492,9 @@ class ABHormoziEngine:
     def pick_variant(
         self,
         channel: str = "call",
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
         count_impression: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         with self._lock:
             settings = self._load_or_init_settings()
             variants = [v for v in self.list_variants(channel=channel) if v["active"]]
@@ -547,7 +569,7 @@ class ABHormoziEngine:
                 "script": script,
             }
 
-    def record_outcome(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def record_outcome(self, payload: dict[str, Any]) -> dict[str, Any]:
         variant_id = str(payload.get("variant_id") or "").strip()
         if not variant_id:
             return {"ok": False, "error": "variant_id is required"}
@@ -562,7 +584,20 @@ class ABHormoziEngine:
         positive_reply = 1 if payload.get("positive_reply") else 0
         callback = 1 if payload.get("callback") else 0
         meeting_booked = 1 if payload.get("meeting_booked") else 0
-        quick_hangup = 1 if (payload.get("quick_hangup") or (answered and 0 < duration_sec < 10.0 and not positive_reply and not callback and not meeting_booked)) else 0
+        quick_hangup = (
+            1
+            if (
+                payload.get("quick_hangup")
+                or (
+                    answered
+                    and 0 < duration_sec < 10.0
+                    and not positive_reply
+                    and not callback
+                    and not meeting_booked
+                )
+            )
+            else 0
+        )
         outcome = str(payload.get("outcome") or ("answered" if answered else "no_answer")).strip()[:40]
         voice_used = str(payload.get("voice_used") or "").strip()[:80]
         notes = str(payload.get("notes") or "").strip()[:240]
@@ -650,7 +685,7 @@ class ABHormoziEngine:
             "winner": st["winner"],
         }
 
-    def upsert_variant(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def upsert_variant(self, payload: dict[str, Any]) -> dict[str, Any]:
         action = str(payload.get("action") or "upsert").strip().lower()
         vid = str(payload.get("id") or "").strip()
 
@@ -662,7 +697,10 @@ class ABHormoziEngine:
                     if not row:
                         return {"ok": False, "error": "Variant not found"}
                     if row["builtin"]:
-                        conn.execute("UPDATE variants SET active = 0, updated_at = ? WHERE id = ?", (time.time(), vid))
+                        conn.execute(
+                            "UPDATE variants SET active = 0, updated_at = ? WHERE id = ?",
+                            (time.time(), vid),
+                        )
                     else:
                         conn.execute("DELETE FROM variants WHERE id = ?", (vid,))
                     conn.commit()
@@ -670,13 +708,18 @@ class ABHormoziEngine:
 
                 if action == "toggle_active" and vid:
                     active = 1 if payload.get("active", True) else 0
-                    conn.execute("UPDATE variants SET active = ?, updated_at = ? WHERE id = ?", (active, time.time(), vid))
+                    conn.execute(
+                        "UPDATE variants SET active = ?, updated_at = ? WHERE id = ?",
+                        (active, time.time(), vid),
+                    )
                     conn.commit()
                     return {"ok": True, "id": vid, "active": bool(active)}
 
                 name = str(payload.get("name") or "").strip()[:80]
                 call_script = _normalize_saudi_text(str(payload.get("call_script") or "").strip()[:500])
-                msg_script = _normalize_saudi_text(str(payload.get("msg_script") or call_script).strip()[:500])
+                msg_script = _normalize_saudi_text(
+                    str(payload.get("msg_script") or call_script).strip()[:500]
+                )
                 if not name or not call_script:
                     return {"ok": False, "error": "name and call_script are required"}
 
@@ -684,7 +727,14 @@ class ABHormoziEngine:
                     vid = "custom_" + uuid.uuid4().hex[:8]
                 angle = str(payload.get("angle") or "custom").strip()[:40]
                 label_en = str(payload.get("label_en") or name).strip()[:80]
-                channels = payload.get("channels") or ["call", "whatsapp", "sms", "email", "social_dm", "social_comment"]
+                channels = payload.get("channels") or [
+                    "call",
+                    "whatsapp",
+                    "sms",
+                    "email",
+                    "social_dm",
+                    "social_comment",
+                ]
                 if not isinstance(channels, list):
                     channels = ["call"]
                 active = 1 if payload.get("active", True) else 0
@@ -697,7 +747,17 @@ class ABHormoziEngine:
                         UPDATE variants SET name=?, angle=?, label_en=?, call_script=?, msg_script=?,
                         channels_json=?, active=?, updated_at=? WHERE id=?
                         """,
-                        (name, angle, label_en, call_script, msg_script, json.dumps(channels), active, now, vid),
+                        (
+                            name,
+                            angle,
+                            label_en,
+                            call_script,
+                            msg_script,
+                            json.dumps(channels),
+                            active,
+                            now,
+                            vid,
+                        ),
                     )
                 else:
                     conn.execute(
@@ -706,14 +766,24 @@ class ABHormoziEngine:
                         (id, name, angle, label_en, call_script, msg_script, channels_json, active, builtin, updated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
                         """,
-                        (vid, name, angle, label_en, call_script, msg_script, json.dumps(channels), active, now),
+                        (
+                            vid,
+                            name,
+                            angle,
+                            label_en,
+                            call_script,
+                            msg_script,
+                            json.dumps(channels),
+                            active,
+                            now,
+                        ),
                     )
                 conn.commit()
             finally:
                 conn.close()
         return {"ok": True, "id": vid, "status": self.get_status()}
 
-    def reset_metrics(self, variant_id: Optional[str] = None) -> Dict[str, Any]:
+    def reset_metrics(self, variant_id: str | None = None) -> dict[str, Any]:
         with self._lock:
             conn = self._connect()
             try:
@@ -742,7 +812,7 @@ class ABHormoziEngine:
                 conn.close()
         return {"ok": True, "status": self.get_status()}
 
-    def _company_status(self) -> Dict[str, Any]:
+    def _company_status(self) -> dict[str, Any]:
         """What the scripts use when the A/B settings are left empty, and where to fill what is missing."""
         kit = _kit()
         vals = self.company_values()
@@ -754,7 +824,7 @@ class ABHormoziEngine:
             "effective": vals,
         }
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         settings = self._load_or_init_settings()
         variants = self.list_variants()
         winner = self._determine_winner(variants, settings)
@@ -762,7 +832,12 @@ class ABHormoziEngine:
 
         ranked = sorted(
             variants,
-            key=lambda v: (1 if v["id"] == winner_id else 0, v["active"], v["score"], v["impressions"]),
+            key=lambda v: (
+                1 if v["id"] == winner_id else 0,
+                v["active"],
+                v["score"],
+                v["impressions"],
+            ),
             reverse=True,
         )
         total_impressions = sum(v["impressions"] for v in variants)
@@ -770,8 +845,8 @@ class ABHormoziEngine:
         total_conversions = sum(v["positive_reply"] + v["callback"] + v["meeting_booked"] for v in variants)
 
         for v in ranked:
-            v["is_winner"] = (v["id"] == winner_id)
-            v["is_locked"] = (v["id"] == (settings.get("locked_variant_id") or ""))
+            v["is_winner"] = v["id"] == winner_id
+            v["is_locked"] = v["id"] == (settings.get("locked_variant_id") or "")
             v.pop("_alpha", None)
             v.pop("_beta", None)
 
@@ -804,7 +879,9 @@ class ABHormoziEngine:
                 "attention_hold_pct": winner["attention_hold_pct"],
                 "conversion_pct": winner["conversion_pct"],
                 "locked": bool(settings.get("locked_variant_id") == winner["id"]),
-            } if winner else None,
+            }
+            if winner
+            else None,
             "totals": {
                 "impressions": total_impressions,
                 "answered": total_answered,

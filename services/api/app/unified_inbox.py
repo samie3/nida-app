@@ -9,22 +9,22 @@ Safety defaults:
 - auto_fill_crm = True
 - Never sends real outbound messages/emails/posts automatically over the network without explicit action.
 """
+
 from __future__ import annotations
 
-from contextlib import contextmanager
 import hashlib
 import importlib
 import json
 import os
 import re
 import smtplib
-import socket
 import sqlite3
 import ssl
 import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -156,27 +156,116 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 }
 
 _INTENT_RULES: list[tuple[str, tuple[str, ...]]] = [
-    ("not_interested", (
-        "غير مهتم", "لا شكرا", "لا شكراً", "ما احتاج", "ما أحتاج", "توقف", "الغاء", "إلغاء",
-        "not interested", "no thanks", "unsubscribe", "stop messaging", "remove me",
-    )),
-    ("ready_to_pay", (
-        "جاهز للدفع", "ابغى ادفع", "أبغى أدفع", "حول", "تحويل", "فاتورة", "رابط الدفع",
-        "نبدا", "نبدأ", "ابدا", "أبدأ", "موافق", "توكلنا على الله", "احجز", "أحجز",
-        "ready to pay", "send invoice", "payment link", "let's start", "lets start", "sign me up", "i'll pay", "ill pay",
-    )),
-    ("callback", (
-        "اتصل", "كلمني", "دق علي", "اتصال", "مكالمة", "تواصل معي", "بكرة", "بكرا", "غدا", "غداً", "بعد الظهر",
-        "call me", "call back", "callback", "ring me", "talk later", "tomorrow",
-    )),
-    ("price_inquiry", (
-        "كم السعر", "بكم", "الاسعار", "الأسعار", "الباقات", "عرض سعر", "سعر", "تكلفة", "التكلفة",
-        "price", "pricing", "cost", "quote", "quotation", "how much", "package", "packages", "rate",
-    )),
-    ("interested", (
-        "مهتم", "حلو", "جميل", "ممتاز", "ابغى تفاصيل", "أبغى تفاصيل", "تفاصيل", "تجربة",
-        "interested", "details", "trial", "tell me more", "sounds good", "info",
-    )),
+    (
+        "not_interested",
+        (
+            "غير مهتم",
+            "لا شكرا",
+            "لا شكراً",
+            "ما احتاج",
+            "ما أحتاج",
+            "توقف",
+            "الغاء",
+            "إلغاء",
+            "not interested",
+            "no thanks",
+            "unsubscribe",
+            "stop messaging",
+            "remove me",
+        ),
+    ),
+    (
+        "ready_to_pay",
+        (
+            "جاهز للدفع",
+            "ابغى ادفع",
+            "أبغى أدفع",
+            "حول",
+            "تحويل",
+            "فاتورة",
+            "رابط الدفع",
+            "نبدا",
+            "نبدأ",
+            "ابدا",
+            "أبدأ",
+            "موافق",
+            "توكلنا على الله",
+            "احجز",
+            "أحجز",
+            "ready to pay",
+            "send invoice",
+            "payment link",
+            "let's start",
+            "lets start",
+            "sign me up",
+            "i'll pay",
+            "ill pay",
+        ),
+    ),
+    (
+        "callback",
+        (
+            "اتصل",
+            "كلمني",
+            "دق علي",
+            "اتصال",
+            "مكالمة",
+            "تواصل معي",
+            "بكرة",
+            "بكرا",
+            "غدا",
+            "غداً",
+            "بعد الظهر",
+            "call me",
+            "call back",
+            "callback",
+            "ring me",
+            "talk later",
+            "tomorrow",
+        ),
+    ),
+    (
+        "price_inquiry",
+        (
+            "كم السعر",
+            "بكم",
+            "الاسعار",
+            "الأسعار",
+            "الباقات",
+            "عرض سعر",
+            "سعر",
+            "تكلفة",
+            "التكلفة",
+            "price",
+            "pricing",
+            "cost",
+            "quote",
+            "quotation",
+            "how much",
+            "package",
+            "packages",
+            "rate",
+        ),
+    ),
+    (
+        "interested",
+        (
+            "مهتم",
+            "حلو",
+            "جميل",
+            "ممتاز",
+            "ابغى تفاصيل",
+            "أبغى تفاصيل",
+            "تفاصيل",
+            "تجربة",
+            "interested",
+            "details",
+            "trial",
+            "tell me more",
+            "sounds good",
+            "info",
+        ),
+    ),
 ]
 
 _PHONE_RE = re.compile(r"(?:\+?966|00966|0)?5\d{8}|\+\d{8,15}")
@@ -209,7 +298,9 @@ def _detect_arabic(text: str) -> bool:
     return bool(_ARABIC_RE.search(text or ""))
 
 
-def _extract_contacts(text: str, sender: str = "", phone: str = "", email: str = "", handle: str = "") -> dict[str, str]:
+def _extract_contacts(
+    text: str, sender: str = "", phone: str = "", email: str = "", handle: str = ""
+) -> dict[str, str]:
     blob = f"{sender} {text}"
     found_phone = (phone or "").strip()
     if not found_phone:
@@ -264,7 +355,12 @@ def _company_keywords() -> list[str]:
 
 
 def _load_lead_scorer():
-    for mod_name in (".lead_scorer", "lead_scorer", "app.lead_scorer", "sales_connector.lead_scorer"):
+    for mod_name in (
+        ".lead_scorer",
+        "lead_scorer",
+        "app.lead_scorer",
+        "sales_connector.lead_scorer",
+    ):
         try:
             if mod_name.startswith("."):
                 pkg = __package__
@@ -280,7 +376,9 @@ def _load_lead_scorer():
     return None
 
 
-def _score_contact(contact_name: str, text: str, phone: str, email: str, channel: str, intent: str, data_dir: Path) -> tuple[int, str]:
+def _score_contact(
+    contact_name: str, text: str, phone: str, email: str, channel: str, intent: str, data_dir: Path
+) -> tuple[int, str]:
     scorer = _load_lead_scorer()
     if scorer is not None:
         try:
@@ -353,14 +451,15 @@ def _suggest_followup_days(intent: str, default_days: int = 3) -> int:
     return 0
 
 
-
 def _load_smart_key_detect():
     try:
         from . import smart_key_detect as _skd
+
         return _skd
     except Exception:
         try:
             import smart_key_detect as _skd
+
             return _skd
         except Exception:
             return None
@@ -369,10 +468,12 @@ def _load_smart_key_detect():
 def _load_human_kb_tone():
     try:
         from . import human_kb_tone as _hkt
+
         return _hkt
     except Exception:
         try:
             import human_kb_tone as _hkt
+
             return _hkt
         except Exception:
             return None
@@ -412,7 +513,11 @@ def _collect_llm_keys(data_dir: Path) -> list[tuple[str, str]]:
                 continue
             for k, v in obj.items():
                 kl = k.lower()
-                prov = "groq" if "groq" in kl else ("gemini" if "gemini" in kl else ("openrouter" if "openrouter" in kl else ""))
+                prov = (
+                    "groq"
+                    if "groq" in kl
+                    else ("gemini" if "gemini" in kl else ("openrouter" if "openrouter" in kl else ""))
+                )
                 if not prov:
                     continue
                 if isinstance(v, str):
@@ -702,14 +807,21 @@ class UnifiedInboxStore:
         preset = str(ec.get("preset") or "custom_smtp")
 
         if not host:
-            return {"ok": False, "preset": preset, "error": "missing_smtp_host", "message": "Enter SMTP host first."}
+            return {
+                "ok": False,
+                "preset": preset,
+                "error": "missing_smtp_host",
+                "message": "Enter SMTP host first.",
+            }
         if preset == "gmail_oauth":
             return {
                 "ok": bool(ec.get("oauth_connected")),
                 "preset": preset,
                 "host": host,
                 "port": port,
-                "message": "Gmail OAuth ready." if ec.get("oauth_connected") else "Connect Gmail OAuth to activate.",
+                "message": "Gmail OAuth ready."
+                if ec.get("oauth_connected")
+                else "Connect Gmail OAuth to activate.",
             }
 
         t0 = time.monotonic()
@@ -736,12 +848,28 @@ class UnifiedInboxStore:
                 "port": port,
                 "auth_tested": auth_tested,
                 "latency_ms": ms,
-                "message": f"Connected & authenticated ({ms}ms)" if auth_tested else f"SMTP reachable ({ms}ms) — add credentials to verify login.",
+                "message": f"Connected & authenticated ({ms}ms)"
+                if auth_tested
+                else f"SMTP reachable ({ms}ms) — add credentials to verify login.",
             }
         except smtplib.SMTPAuthenticationError:
-            return {"ok": False, "preset": preset, "host": host, "port": port, "error": "auth_failed", "message": "Login rejected — check email & App Password."}
-        except (socket.timeout, TimeoutError, OSError, smtplib.SMTPException) as e:
-            return {"ok": False, "preset": preset, "host": host, "port": port, "error": "connect_failed", "message": str(e)[:180]}
+            return {
+                "ok": False,
+                "preset": preset,
+                "host": host,
+                "port": port,
+                "error": "auth_failed",
+                "message": "Login rejected — check email & App Password.",
+            }
+        except (TimeoutError, OSError, smtplib.SMTPException) as e:
+            return {
+                "ok": False,
+                "preset": preset,
+                "host": host,
+                "port": port,
+                "error": "connect_failed",
+                "message": str(e)[:180],
+            }
 
     # ------------------------------------------------------------------ Daily Cap Counters
     def _count_today(self, con: sqlite3.Connection, table: str, statuses: tuple[str, ...]) -> int:
@@ -764,25 +892,38 @@ class UnifiedInboxStore:
             prov, key = keys[(self._rr_idx + attempt) % n]
             try:
                 if _skd is not None:
-                    txt = _skd.call_provider_chat(prov, key, prompt, system_prompt, temperature=0.65, max_tokens=160, timeout=6.0)
+                    txt = _skd.call_provider_chat(
+                        prov,
+                        key,
+                        prompt,
+                        system_prompt,
+                        temperature=0.65,
+                        max_tokens=160,
+                        timeout=6.0,
+                    )
                     if txt:
                         self._rr_idx = (self._rr_idx + attempt + 1) % n
                         return txt
                     continue
                 if prov == "groq":
-                    req_body = json.dumps({
-                        "model": "llama-3.3-70b-versatile",
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": 0.65,
-                        "max_tokens": 160,
-                    }).encode("utf-8")
+                    req_body = json.dumps(
+                        {
+                            "model": "llama-3.3-70b-versatile",
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": prompt},
+                            ],
+                            "temperature": 0.65,
+                            "max_tokens": 160,
+                        }
+                    ).encode("utf-8")
                     req = urllib.request.Request(
                         "https://api.groq.com/openai/v1/chat/completions",
                         data=req_body,
-                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "Content-Type": "application/json",
+                        },
                     )
                     with urllib.request.urlopen(req, timeout=6) as resp:
                         obj = json.loads(resp.read().decode("utf-8"))
@@ -791,19 +932,24 @@ class UnifiedInboxStore:
                             self._rr_idx = (self._rr_idx + attempt + 1) % n
                             return txt
                 elif prov == "openrouter":
-                    req_body = json.dumps({
-                        "model": "meta-llama/llama-3.3-70b-instruct:free",
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": 0.65,
-                        "max_tokens": 160,
-                    }).encode("utf-8")
+                    req_body = json.dumps(
+                        {
+                            "model": "meta-llama/llama-3.3-70b-instruct:free",
+                            "messages": [
+                                {"role": "system", "content": system_prompt},
+                                {"role": "user", "content": prompt},
+                            ],
+                            "temperature": 0.65,
+                            "max_tokens": 160,
+                        }
+                    ).encode("utf-8")
                     req = urllib.request.Request(
                         "https://openrouter.ai/api/v1/chat/completions",
                         data=req_body,
-                        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "Content-Type": "application/json",
+                        },
                     )
                     with urllib.request.urlopen(req, timeout=6) as resp:
                         obj = json.loads(resp.read().decode("utf-8"))
@@ -812,12 +958,16 @@ class UnifiedInboxStore:
                             self._rr_idx = (self._rr_idx + attempt + 1) % n
                             return txt
                 elif prov == "gemini":
-                    req_body = json.dumps({
-                        "contents": [{"parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}],
-                        "generationConfig": {"temperature": 0.65, "maxOutputTokens": 160},
-                    }).encode("utf-8")
+                    req_body = json.dumps(
+                        {
+                            "contents": [{"parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}],
+                            "generationConfig": {"temperature": 0.65, "maxOutputTokens": 160},
+                        }
+                    ).encode("utf-8")
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
-                    req = urllib.request.Request(url, data=req_body, headers={"Content-Type": "application/json"})
+                    req = urllib.request.Request(
+                        url, data=req_body, headers={"Content-Type": "application/json"}
+                    )
                     with urllib.request.urlopen(req, timeout=6) as resp:
                         obj = json.loads(resp.read().decode("utf-8"))
                         txt = obj["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -860,12 +1010,25 @@ class UnifiedInboxStore:
             prompt = f"Channel: {th['channel']}\nContact: {name or 'Customer'}\nIntent: {intent}\nConversation:\n{conv_lines}\n\nWrite the next human reply only:"
             _hkt = _load_human_kb_tone()
             if _hkt is not None:
-                sys_p = _hkt.build_kb_system_prompt(kb, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm"))
+                sys_p = _hkt.build_kb_system_prompt(
+                    kb, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm")
+                )
             llm_reply = self._call_llm(prompt, sys_p)
             if llm_reply:
                 if _hkt is not None:
-                    llm_reply = _hkt.normalize_human_tone(llm_reply, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm"), kb=kb)
-                return {"ok": True, "reply": llm_reply, "source": "llm", "intent": intent, "lang": "ar" if is_ar else "en"}
+                    llm_reply = _hkt.normalize_human_tone(
+                        llm_reply,
+                        lang="ar" if is_ar else "en",
+                        channel=str(th["channel"] or "dm"),
+                        kb=kb,
+                    )
+                return {
+                    "ok": True,
+                    "reply": llm_reply,
+                    "source": "llm",
+                    "intent": intent,
+                    "lang": "ar" if is_ar else "en",
+                }
 
         # Warm, context-aware human fallback (never stiff voicemail), from the company's own data only.
         greet_ar = f"هلا والله {name}، " if name else "هلا والله، "
@@ -915,8 +1078,16 @@ class UnifiedInboxStore:
 
         _hkt = _load_human_kb_tone()
         if _hkt is not None:
-            reply = _hkt.normalize_human_tone(reply, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm"), kb=kb)
-        return {"ok": True, "reply": reply, "source": "human_fallback", "intent": intent, "lang": "ar" if is_ar else "en"}
+            reply = _hkt.normalize_human_tone(
+                reply, lang="ar" if is_ar else "en", channel=str(th["channel"] or "dm"), kb=kb
+            )
+        return {
+            "ok": True,
+            "reply": reply,
+            "source": "human_fallback",
+            "intent": intent,
+            "lang": "ar" if is_ar else "en",
+        }
 
     # ------------------------------------------------------------------ Multi-Channel Ingest + Auto-CRM + Auto-Reply
     def ingest_message(
@@ -975,8 +1146,19 @@ class UnifiedInboxStore:
                     WHERE id=?
                     """,
                     (
-                        eff_name, eff_handle, eff_phone, eff_email, subject,
-                        text[:240], direction, new_unread, new_intent, new_score, new_stage, now, thread_id,
+                        eff_name,
+                        eff_handle,
+                        eff_phone,
+                        eff_email,
+                        subject,
+                        text[:240],
+                        direction,
+                        new_unread,
+                        new_intent,
+                        new_score,
+                        new_stage,
+                        now,
+                        thread_id,
                     ),
                 )
             else:
@@ -990,9 +1172,22 @@ class UnifiedInboxStore:
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?)
                     """,
                     (
-                        ch, grp, ext_id, eff_name, eff_handle, eff_phone, eff_email, subject,
-                        text[:240], direction, 1 if direction == "inbound" else 0,
-                        intent, score, new_stage, now, now,
+                        ch,
+                        grp,
+                        ext_id,
+                        eff_name,
+                        eff_handle,
+                        eff_phone,
+                        eff_email,
+                        subject,
+                        text[:240],
+                        direction,
+                        1 if direction == "inbound" else 0,
+                        intent,
+                        score,
+                        new_stage,
+                        now,
+                        now,
                     ),
                 )
                 thread_id = int(cur.lastrowid)
@@ -1033,12 +1228,18 @@ class UnifiedInboxStore:
         auto_reply_result = None
         if direction == "inbound" and cfg.get("auto_reply", False) and intent != "not_interested":
             with self._lock, self._conn() as con:
-                used_today = self._count_today(con, "messages", ("pending_approval", "queued", "approved", "sent_local"))
+                used_today = self._count_today(
+                    con, "messages", ("pending_approval", "queued", "approved", "sent_local")
+                )
             cap = int(cfg.get("daily_reply_cap", 20))
             if used_today < cap:
                 gen = self.generate_reply(thread_id, use_llm=use_llm)
                 if gen.get("ok"):
-                    status = "pending_approval" if cfg.get("mode", "approve_first") == "approve_first" else "queued"
+                    status = (
+                        "pending_approval"
+                        if cfg.get("mode", "approve_first") == "approve_first"
+                        else "queued"
+                    )
                     with self._lock, self._conn() as con:
                         rc = con.execute(
                             "INSERT INTO messages (thread_id, direction, sender, body, status, meta_json, created_at) VALUES (?, 'draft', 'auto_reply', ?, ?, ?, ?)",
@@ -1057,7 +1258,11 @@ class UnifiedInboxStore:
                             "source": gen.get("source"),
                         }
             else:
-                auto_reply_result = {"skipped": True, "reason": "daily_reply_cap_reached", "cap": cap}
+                auto_reply_result = {
+                    "skipped": True,
+                    "reason": "daily_reply_cap_reached",
+                    "cap": cap,
+                }
 
         return {
             "ok": True,
@@ -1114,9 +1319,22 @@ class UnifiedInboxStore:
                 WHERE thread_id=?
                 """,
                 (
-                    contact_name, phone, email, handle, channel, company,
-                    merged_intent, merged_score, merged_tier, stage,
-                    fu_days, fu_days, fu_at, fu_at, now, thread_id,
+                    contact_name,
+                    phone,
+                    email,
+                    handle,
+                    channel,
+                    company,
+                    merged_intent,
+                    merged_score,
+                    merged_tier,
+                    stage,
+                    fu_days,
+                    fu_days,
+                    fu_at,
+                    fu_at,
+                    now,
+                    thread_id,
                 ),
             )
         else:
@@ -1130,8 +1348,21 @@ class UnifiedInboxStore:
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, ?)
                 """,
                 (
-                    thread_id, contact_name, phone, email, handle, channel, company,
-                    intent, score, tier, stage, fu_days, fu_at, now, now,
+                    thread_id,
+                    contact_name,
+                    phone,
+                    email,
+                    handle,
+                    channel,
+                    company,
+                    intent,
+                    score,
+                    tier,
+                    stage,
+                    fu_days,
+                    fu_at,
+                    now,
+                    now,
                 ),
             )
         row = con.execute("SELECT * FROM crm_cards WHERE thread_id=?", (thread_id,)).fetchone()
@@ -1172,9 +1403,19 @@ class UnifiedInboxStore:
             if not th:
                 return {"ok": False, "error": "thread_not_found"}
             con.execute("UPDATE threads SET unread_count=0 WHERE id=?", (thread_id,))
-            msgs = [dict(r) for r in con.execute("SELECT * FROM messages WHERE thread_id=? ORDER BY id ASC", (thread_id,)).fetchall()]
+            msgs = [
+                dict(r)
+                for r in con.execute(
+                    "SELECT * FROM messages WHERE thread_id=? ORDER BY id ASC", (thread_id,)
+                ).fetchall()
+            ]
             crm = con.execute("SELECT * FROM crm_cards WHERE thread_id=?", (thread_id,)).fetchone()
-            return {"ok": True, "thread": dict(th), "messages": msgs, "crm_card": dict(crm) if crm else None}
+            return {
+                "ok": True,
+                "thread": dict(th),
+                "messages": msgs,
+                "crm_card": dict(crm) if crm else None,
+            }
 
     def reply_to_thread(
         self,
@@ -1190,22 +1431,41 @@ class UnifiedInboxStore:
         now = _iso_now()
         with self._lock, self._conn() as con:
             if dismiss_message_id:
-                con.execute("UPDATE messages SET status='dismissed' WHERE id=? AND thread_id=?", (dismiss_message_id, thread_id))
+                con.execute(
+                    "UPDATE messages SET status='dismissed' WHERE id=? AND thread_id=?",
+                    (dismiss_message_id, thread_id),
+                )
                 return {"ok": True, "dismissed": dismiss_message_id}
             if approve_message_id:
-                row = con.execute("SELECT * FROM messages WHERE id=? AND thread_id=?", (approve_message_id, thread_id)).fetchone()
+                row = con.execute(
+                    "SELECT * FROM messages WHERE id=? AND thread_id=?",
+                    (approve_message_id, thread_id),
+                ).fetchone()
                 if not row:
                     return {"ok": False, "error": "message_not_found"}
                 final_body = (body or row["body"]).strip()
-                con.execute("UPDATE messages SET direction='outbound', body=?, status='approved' WHERE id=?", (final_body, approve_message_id))
-                con.execute("UPDATE threads SET last_message=?, last_direction='outbound', unread_count=0, updated_at=? WHERE id=?", (final_body[:240], now, thread_id))
-                return {"ok": True, "message_id": approve_message_id, "status": "approved", "body": final_body}
+                con.execute(
+                    "UPDATE messages SET direction='outbound', body=?, status='approved' WHERE id=?",
+                    (final_body, approve_message_id),
+                )
+                con.execute(
+                    "UPDATE threads SET last_message=?, last_direction='outbound', unread_count=0, updated_at=? WHERE id=?",
+                    (final_body[:240], now, thread_id),
+                )
+                return {
+                    "ok": True,
+                    "message_id": approve_message_id,
+                    "status": "approved",
+                    "body": final_body,
+                }
 
             text = (body or "").strip()
             if not text:
                 return {"ok": False, "error": "empty_reply"}
             cfg = self._read_settings_raw()
-            used = self._count_today(con, "messages", ("pending_approval", "queued", "approved", "sent_local"))
+            used = self._count_today(
+                con, "messages", ("pending_approval", "queued", "approved", "sent_local")
+            )
             cap = int(cfg.get("daily_reply_cap", 20))
             if used >= cap:
                 return {"ok": False, "error": "daily_reply_cap_reached", "cap": cap, "used": used}
@@ -1214,7 +1474,10 @@ class UnifiedInboxStore:
                 "INSERT INTO messages (thread_id, direction, sender, body, status, meta_json, created_at) VALUES (?, 'outbound', 'agent', ?, ?, '{}', ?)",
                 (thread_id, text, status, now),
             )
-            con.execute("UPDATE threads SET last_message=?, last_direction='outbound', unread_count=0, updated_at=? WHERE id=?", (text[:240], now, thread_id))
+            con.execute(
+                "UPDATE threads SET last_message=?, last_direction='outbound', unread_count=0, updated_at=? WHERE id=?",
+                (text[:240], now, thread_id),
+            )
             return {"ok": True, "message_id": int(cur.lastrowid), "status": status, "body": text}
 
     def list_crm_cards(self, stage: str = "all", limit: int = 100) -> list[dict[str, Any]]:
@@ -1229,7 +1492,17 @@ class UnifiedInboxStore:
             return [dict(r) for r in con.execute(sql, params).fetchall()]
 
     def update_crm_card(self, thread_id: int, patch: dict[str, Any]) -> dict[str, Any]:
-        allowed = {"contact_name", "phone", "email", "handle", "company", "intent", "deal_stage", "next_followup_days", "notes"}
+        allowed = {
+            "contact_name",
+            "phone",
+            "email",
+            "handle",
+            "company",
+            "intent",
+            "deal_stage",
+            "next_followup_days",
+            "notes",
+        }
         updates = {k: v for k, v in (patch or {}).items() if k in allowed}
         if "deal_stage" in updates and updates["deal_stage"] not in STAGE_ORDER:
             return {"ok": False, "error": "invalid_deal_stage", "allowed": list(DEAL_STAGES)}
@@ -1239,18 +1512,28 @@ class UnifiedInboxStore:
         if "next_followup_days" in updates:
             days = max(0, min(60, int(updates["next_followup_days"] or 0)))
             updates["next_followup_days"] = days
-            updates["next_followup_at"] = (_now_ast() + timedelta(days=days)).isoformat(timespec="seconds") if days > 0 else ""
+            updates["next_followup_at"] = (
+                (_now_ast() + timedelta(days=days)).isoformat(timespec="seconds") if days > 0 else ""
+            )
         updates["updated_at"] = now
         set_clause = ", ".join(f"{k}=?" for k in updates)
         with self._lock, self._conn() as con:
-            con.execute(f"UPDATE crm_cards SET {set_clause} WHERE thread_id=?", (*updates.values(), thread_id))
+            con.execute(
+                f"UPDATE crm_cards SET {set_clause} WHERE thread_id=?",
+                (*updates.values(), thread_id),
+            )
             if "deal_stage" in updates:
-                con.execute("UPDATE threads SET deal_stage=?, updated_at=? WHERE id=?", (updates["deal_stage"], now, thread_id))
+                con.execute(
+                    "UPDATE threads SET deal_stage=?, updated_at=? WHERE id=?",
+                    (updates["deal_stage"], now, thread_id),
+                )
             row = con.execute("SELECT * FROM crm_cards WHERE thread_id=?", (thread_id,)).fetchone()
             return {"ok": bool(row), "crm_card": dict(row) if row else None}
 
     # ------------------------------------------------------------------ Auto-Post Queue (Cap + Duplicate Guard)
-    def enqueue_post(self, *, platform: str, content: str, media_url: str = "", scheduled_at: str = "") -> dict[str, Any]:
+    def enqueue_post(
+        self, *, platform: str, content: str, media_url: str = "", scheduled_at: str = ""
+    ) -> dict[str, Any]:
         text = (content or "").strip()
         if not text:
             return {"ok": False, "error": "empty_content"}
@@ -1271,12 +1554,21 @@ class UnifiedInboxStore:
             used = self._count_today(con, "post_queue", ("pending_approval", "scheduled", "published_local"))
             if used >= cap:
                 return {"ok": False, "error": "daily_post_cap_reached", "cap": cap, "used": used}
-            status = "pending_approval" if cfg.get("mode", "approve_first") == "approve_first" else "scheduled"
+            status = (
+                "pending_approval" if cfg.get("mode", "approve_first") == "approve_first" else "scheduled"
+            )
             cur = con.execute(
                 "INSERT INTO post_queue (platform, content, content_hash, media_url, scheduled_at, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (plat, text, chash, media_url, scheduled_at or now, status, now, now),
             )
-            return {"ok": True, "post_id": int(cur.lastrowid), "platform": plat, "status": status, "used_today": used + 1, "cap": cap}
+            return {
+                "ok": True,
+                "post_id": int(cur.lastrowid),
+                "platform": plat,
+                "status": status,
+                "used_today": used + 1,
+                "cap": cap,
+            }
 
     def list_posts(self, status: str = "all", limit: int = 50) -> list[dict[str, Any]]:
         sql = "SELECT * FROM post_queue WHERE 1=1"
@@ -1293,7 +1585,10 @@ class UnifiedInboxStore:
         if status not in ("pending_approval", "scheduled", "published_local", "dismissed"):
             return {"ok": False, "error": "invalid_status"}
         with self._lock, self._conn() as con:
-            con.execute("UPDATE post_queue SET status=?, updated_at=? WHERE id=?", (status, _iso_now(), post_id))
+            con.execute(
+                "UPDATE post_queue SET status=?, updated_at=? WHERE id=?",
+                (status, _iso_now(), post_id),
+            )
             row = con.execute("SELECT * FROM post_queue WHERE id=?", (post_id,)).fetchone()
             return {"ok": bool(row), "post": dict(row) if row else None}
 
@@ -1302,14 +1597,30 @@ class UnifiedInboxStore:
         cfg = self.get_settings(include_secret=False)
         with self._lock, self._conn() as con:
             total_threads = int(con.execute("SELECT COUNT(*) FROM threads").fetchone()[0])
-            unread_threads = int(con.execute("SELECT COUNT(*) FROM threads WHERE unread_count > 0").fetchone()[0])
-            pending_approvals = int(con.execute("SELECT COUNT(*) FROM messages WHERE status='pending_approval'").fetchone()[0])
+            unread_threads = int(
+                con.execute("SELECT COUNT(*) FROM threads WHERE unread_count > 0").fetchone()[0]
+            )
+            pending_approvals = int(
+                con.execute("SELECT COUNT(*) FROM messages WHERE status='pending_approval'").fetchone()[0]
+            )
             crm_total = int(con.execute("SELECT COUNT(*) FROM crm_cards").fetchone()[0])
-            hot_leads = int(con.execute("SELECT COUNT(*) FROM crm_cards WHERE lead_score >= 70 OR intent IN ('ready_to_pay','interested')").fetchone()[0])
-            ch_rows = con.execute("SELECT channel_group, COUNT(*) AS c FROM threads GROUP BY channel_group").fetchall()
-            st_rows = con.execute("SELECT deal_stage, COUNT(*) AS c FROM crm_cards GROUP BY deal_stage").fetchall()
-            posts_today = self._count_today(con, "post_queue", ("pending_approval", "scheduled", "published_local"))
-            replies_today = self._count_today(con, "messages", ("pending_approval", "queued", "approved", "sent_local"))
+            hot_leads = int(
+                con.execute(
+                    "SELECT COUNT(*) FROM crm_cards WHERE lead_score >= 70 OR intent IN ('ready_to_pay','interested')"
+                ).fetchone()[0]
+            )
+            ch_rows = con.execute(
+                "SELECT channel_group, COUNT(*) AS c FROM threads GROUP BY channel_group"
+            ).fetchall()
+            st_rows = con.execute(
+                "SELECT deal_stage, COUNT(*) AS c FROM crm_cards GROUP BY deal_stage"
+            ).fetchall()
+            posts_today = self._count_today(
+                con, "post_queue", ("pending_approval", "scheduled", "published_local")
+            )
+            replies_today = self._count_today(
+                con, "messages", ("pending_approval", "queued", "approved", "sent_local")
+            )
         channel_counts = {k: 0 for k in ("sms", "whatsapp", "telegram", "email", "dm")}
         for r in ch_rows:
             channel_counts[r["channel_group"]] = int(r["c"])

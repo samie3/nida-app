@@ -2,6 +2,7 @@
 Works across all 5 systems (AI Caller, Hark Call, Noura, Nida AI, AI Sales OS)
 with zero paid APIs and pure Python stdlib.
 """
+
 from __future__ import annotations
 
 import json
@@ -10,10 +11,11 @@ import re
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any
 
-DEFAULT_SETTINGS: Dict[str, Any] = {
+DEFAULT_SETTINGS: dict[str, Any] = {
     "live_listen_enabled": False,
     "human_handoff_enabled": True,
     "manager_number": "",
@@ -62,7 +64,7 @@ def normalize_dial_number(raw: str) -> str:
     return s
 
 
-def build_transfer_commands(target_number: str) -> List[str]:
+def build_transfer_commands(target_number: str) -> list[str]:
     """Build GSM AT explicit call transfer (ECT) sequence:
     1. AT+CHLD=2  -> hold active call
     2. ATD<num>;  -> dial human agent / manager
@@ -74,7 +76,7 @@ def build_transfer_commands(target_number: str) -> List[str]:
     return ["AT+CHLD=2", f"ATD{num};", "AT+CHLD=4"]
 
 
-def build_merge_commands(target_number: str) -> List[str]:
+def build_merge_commands(target_number: str) -> list[str]:
     """Build GSM AT 3-way multiparty conference merge sequence:
     1. AT+CHLD=2  -> hold active call
     2. ATD<num>;  -> dial manager / secondary contact
@@ -100,12 +102,12 @@ class LiveCallController:
         self,
         data_dir: str | Path,
         *,
-        send_at: Optional[Callable[[str], Tuple[bool, str]]] = None,
-        hangup_fn: Optional[Callable[[], Any]] = None,
-        skip_next_fn: Optional[Callable[[], Any]] = None,
-        listen_toggle_fn: Optional[Callable[[bool], Any]] = None,
-        signal_reader_fn: Optional[Callable[[], Dict[str, Any]]] = None,
-        callback_enqueue_fn: Optional[Callable[[str, str, Dict[str, Any]], Any]] = None,
+        send_at: Callable[[str], tuple[bool, str]] | None = None,
+        hangup_fn: Callable[[], Any] | None = None,
+        skip_next_fn: Callable[[], Any] | None = None,
+        listen_toggle_fn: Callable[[bool], Any] | None = None,
+        signal_reader_fn: Callable[[], dict[str, Any]] | None = None,
+        callback_enqueue_fn: Callable[[str, str, dict[str, Any]], Any] | None = None,
     ) -> None:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -120,14 +122,14 @@ class LiveCallController:
         self.signal_reader_fn = signal_reader_fn
         self.callback_enqueue_fn = callback_enqueue_fn
 
-        self.settings: Dict[str, Any] = dict(DEFAULT_SETTINGS)
+        self.settings: dict[str, Any] = dict(DEFAULT_SETTINGS)
         self._load_settings()
 
-        self.active_call: Optional[Dict[str, Any]] = None
+        self.active_call: dict[str, Any] | None = None
         self.skip_event = threading.Event()
         self.skip_seq: int = 0
-        self.events: List[Dict[str, Any]] = []
-        self.at_chld_supported: Optional[bool] = None
+        self.events: list[dict[str, Any]] = []
+        self.at_chld_supported: bool | None = None
 
     def _load_settings(self) -> None:
         if self.settings_path.exists():
@@ -143,7 +145,7 @@ class LiveCallController:
         tmp.write_text(json.dumps(self.settings, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, self.settings_path)
 
-    def _log_event(self, kind: str, detail: Dict[str, Any]) -> Dict[str, Any]:
+    def _log_event(self, kind: str, detail: dict[str, Any]) -> dict[str, Any]:
         ev = {
             "id": uuid.uuid4().hex[:10],
             "ts": round(time.time(), 3),
@@ -156,7 +158,7 @@ class LiveCallController:
         return ev
 
     # ---- Active call lifecycle hooks ----
-    def set_active_call(self, phone: str, call_id: str = "", campaign_id: str = "") -> Dict[str, Any]:
+    def set_active_call(self, phone: str, call_id: str = "", campaign_id: str = "") -> dict[str, Any]:
         with self._lock:
             self.skip_event.clear()
             self.active_call = {
@@ -169,7 +171,10 @@ class LiveCallController:
                 "merged_with": "",
                 "listen_active": bool(self.settings.get("live_listen_enabled", False)),
             }
-            self._log_event("call_started", {"call_id": self.active_call["call_id"], "phone": self.active_call["phone"]})
+            self._log_event(
+                "call_started",
+                {"call_id": self.active_call["call_id"], "phone": self.active_call["phone"]},
+            )
             return dict(self.active_call)
 
     def clear_active_call(self, reason: str = "ended") -> None:
@@ -184,7 +189,7 @@ class LiveCallController:
             return self.active_call is not None
 
     # ---- Settings ----
-    def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             for k in DEFAULT_SETTINGS:
                 if k in patch:
@@ -199,9 +204,11 @@ class LiveCallController:
             return {"ok": True, "settings": dict(self.settings)}
 
     # ---- Live Listen ON/OFF ----
-    def toggle_listen(self, enabled: Optional[bool] = None) -> Dict[str, Any]:
+    def toggle_listen(self, enabled: bool | None = None) -> dict[str, Any]:
         with self._lock:
-            new_val = (not bool(self.settings.get("live_listen_enabled"))) if enabled is None else bool(enabled)
+            new_val = (
+                (not bool(self.settings.get("live_listen_enabled"))) if enabled is None else bool(enabled)
+            )
             self.settings["live_listen_enabled"] = new_val
             if self.active_call is not None:
                 self.active_call["listen_active"] = new_val
@@ -224,7 +231,7 @@ class LiveCallController:
             }
 
     # ---- Warm Callback / Bridge Fallback ----
-    def _enqueue_warm_callback(self, target: str, mode: str, reason: str, note: str = "") -> Dict[str, Any]:
+    def _enqueue_warm_callback(self, target: str, mode: str, reason: str, note: str = "") -> dict[str, Any]:
         record = {
             "id": uuid.uuid4().hex[:10],
             "ts": round(time.time(), 3),
@@ -249,18 +256,22 @@ class LiveCallController:
         self._log_event("warm_callback_queued", {"target": target, "mode": mode, "reason": reason})
         return record
 
-    def _run_at_sequence(self, cmds: List[str], step_delay_s: float = 0.35) -> Tuple[bool, List[Dict[str, Any]]]:
+    def _run_at_sequence(
+        self, cmds: list[str], step_delay_s: float = 0.35
+    ) -> tuple[bool, list[dict[str, Any]]]:
         """Run GSM AT multiparty commands safely via send_at."""
         if not self.send_at:
             return False, [{"cmd": c, "ok": False, "resp": "no_modem_hook"} for c in cmds]
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         for idx, cmd in enumerate(cmds):
             try:
                 ok, resp = self.send_at(cmd)
             except Exception as exc:
                 ok, resp = False, f"exception:{type(exc).__name__}"
             resp_s = str(resp or "").strip()
-            rejected = (not ok) or any(tok in resp_s.upper() for tok in ("ERROR", "NO CARRIER", "BUSY", "NO ANSWER"))
+            rejected = (not ok) or any(
+                tok in resp_s.upper() for tok in ("ERROR", "NO CARRIER", "BUSY", "NO ANSWER")
+            )
             results.append({"cmd": cmd, "ok": not rejected, "resp": resp_s[:160]})
             if rejected:
                 if "CHLD" in cmd:
@@ -274,14 +285,18 @@ class LiveCallController:
     # ---- Transfer ----
     def transfer_call(
         self,
-        target_number: Optional[str] = None,
+        target_number: str | None = None,
         *,
         note: str = "",
         dry_run: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         with self._lock:
             if not self.settings.get("human_handoff_enabled", True):
-                return {"ok": False, "error": "human_handoff_disabled", "message": "التحويل للموظف مطفي الحين"}
+                return {
+                    "ok": False,
+                    "error": "human_handoff_disabled",
+                    "message": "التحويل للموظف مطفي الحين",
+                }
             target = normalize_dial_number(
                 target_number
                 or self.settings.get("manager_number")
@@ -289,7 +304,11 @@ class LiveCallController:
                 or ""
             )
             if not target:
-                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الموظف أول"}
+                return {
+                    "ok": False,
+                    "error": "missing_target_number",
+                    "message": "أضف رقم المدير أو الموظف أول",
+                }
 
             cmds = build_transfer_commands(target)
             if dry_run:
@@ -325,16 +344,20 @@ class LiveCallController:
     # ---- 3-Way Call Merge ----
     def merge_call(
         self,
-        target_number: Optional[str] = None,
+        target_number: str | None = None,
         *,
         fallback_to_secondary: bool = True,
         note: str = "",
         dry_run: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         with self._lock:
             if not self.settings.get("human_handoff_enabled", True):
-                return {"ok": False, "error": "human_handoff_disabled", "message": "دمج المكالمة مع الموظف مطفي الحين"}
-            candidates: List[str] = []
+                return {
+                    "ok": False,
+                    "error": "human_handoff_disabled",
+                    "message": "دمج المكالمة مع الموظف مطفي الحين",
+                }
+            candidates: list[str] = []
             for raw in (
                 target_number,
                 self.settings.get("manager_number"),
@@ -344,15 +367,25 @@ class LiveCallController:
                 if n and n not in candidates:
                     candidates.append(n)
             if not candidates:
-                return {"ok": False, "error": "missing_target_number", "message": "أضف رقم المدير أو الرقم البديل أول"}
+                return {
+                    "ok": False,
+                    "error": "missing_target_number",
+                    "message": "أضف رقم المدير أو الرقم البديل أول",
+                }
 
             primary = candidates[0]
             cmds = build_merge_commands(primary)
             if dry_run:
-                return {"ok": True, "mode": "dry_run_merge", "target": primary, "candidates": candidates, "commands": cmds}
+                return {
+                    "ok": True,
+                    "mode": "dry_run_merge",
+                    "target": primary,
+                    "candidates": candidates,
+                    "commands": cmds,
+                }
 
             if self.send_at and self.active_call:
-                all_traces: List[Dict[str, Any]] = []
+                all_traces: list[dict[str, Any]] = []
                 for cand in candidates:
                     c_cmds = build_merge_commands(cand)
                     ok, trace = self._run_at_sequence(c_cmds)
@@ -361,7 +394,12 @@ class LiveCallController:
                         self.active_call["state"] = "merged_3way"
                         self.active_call["merged_with"] = cand
                         self._log_event("call_merged_3way", {"target": cand, "method": "at_chld_3"})
-                        return {"ok": True, "method": "at_chld_3", "target": cand, "attempts": all_traces}
+                        return {
+                            "ok": True,
+                            "method": "at_chld_3",
+                            "target": cand,
+                            "attempts": all_traces,
+                        }
                 fb = self._enqueue_warm_callback(primary, "merge_3way", "carrier_chld_rejected", note)
                 return {
                     "ok": True,
@@ -382,7 +420,7 @@ class LiveCallController:
                 "message": "تم جدولة الدمج/الربط الفوري مع المدير",
             }
 
-    def maybe_auto_handoff(self, caller_text: str) -> Optional[Dict[str, Any]]:
+    def maybe_auto_handoff(self, caller_text: str) -> dict[str, Any] | None:
         """Auto-merge or queue warm handoff if caller asks for a human and setting is ON."""
         if not self.settings.get("human_handoff_enabled", True):
             return None
@@ -393,7 +431,7 @@ class LiveCallController:
         return self.merge_call(note=f"auto_human_request:{caller_text[:120]}")
 
     # ---- Fast-Forward / Skip Next ----
-    def skip_next(self, reason: str = "user_fast_forward") -> Dict[str, Any]:
+    def skip_next(self, reason: str = "user_fast_forward") -> dict[str, Any]:
         with self._lock:
             self.skip_seq += 1
             self.skip_event.set()
@@ -432,9 +470,15 @@ class LiveCallController:
             }
 
     # ---- Status ----
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         with self._lock:
-            sig: Dict[str, Any] = {"bars": 0, "dbm": None, "operator": "", "rat": "", "quality": "unknown"}
+            sig: dict[str, Any] = {
+                "bars": 0,
+                "dbm": None,
+                "operator": "",
+                "rat": "",
+                "quality": "unknown",
+            }
             if self.signal_reader_fn:
                 try:
                     s = self.signal_reader_fn()
@@ -458,7 +502,9 @@ class LiveCallController:
             }
 
 
-def register_call_controls_routes(app: Any, controller: LiveCallController, prefix: str = "/api/call-controls") -> None:
+def register_call_controls_routes(
+    app: Any, controller: LiveCallController, prefix: str = "/api/call-controls"
+) -> None:
     """Register all /api/call-controls/* routes on a FastAPI app or APIRouter."""
 
     @app.get(f"{prefix}/status")
@@ -470,13 +516,13 @@ def register_call_controls_routes(app: Any, controller: LiveCallController, pref
         return controller.update_settings(body or {})
 
     @app.post(f"{prefix}/listen-toggle")
-    def _cc_listen_toggle(body: Optional[dict] = None):
+    def _cc_listen_toggle(body: dict | None = None):
         b = body or {}
         enabled = b.get("enabled") if "enabled" in b else None
         return controller.toggle_listen(enabled=enabled)
 
     @app.post(f"{prefix}/transfer")
-    def _cc_transfer(body: Optional[dict] = None):
+    def _cc_transfer(body: dict | None = None):
         b = body or {}
         return controller.transfer_call(
             target_number=b.get("target_number") or b.get("number"),
@@ -485,7 +531,7 @@ def register_call_controls_routes(app: Any, controller: LiveCallController, pref
         )
 
     @app.post(f"{prefix}/merge")
-    def _cc_merge(body: Optional[dict] = None):
+    def _cc_merge(body: dict | None = None):
         b = body or {}
         return controller.merge_call(
             target_number=b.get("target_number") or b.get("number"),
@@ -495,6 +541,6 @@ def register_call_controls_routes(app: Any, controller: LiveCallController, pref
         )
 
     @app.post(f"{prefix}/skip-next")
-    def _cc_skip_next(body: Optional[dict] = None):
+    def _cc_skip_next(body: dict | None = None):
         b = body or {}
         return controller.skip_next(reason=str(b.get("reason") or "user_fast_forward"))

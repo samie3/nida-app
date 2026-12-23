@@ -1,4 +1,3 @@
-
 """Everyday spoken Saudi Arabic cleanup for text that a voice will read aloud.
 
 Removes formal (MSA) tanween endings so voices say the everyday Saudi form:
@@ -6,6 +5,7 @@ Removes formal (MSA) tanween endings so voices say the everyday Saudi form:
 and writes currency the spoken way: SAR / ر.س / ﷼ -> ريال.  Pure functions, no I/O, microseconds per line.
 Controlled by the setting saudi_pronunciation_norm (default on).
 """
+
 import re
 
 _TANWEEN = "\u064b\u064c\u064d"
@@ -17,13 +17,87 @@ _BEFORE = "(?<![" + _LETTER + "])"
 # Words whose final alef belongs to the word (شكراً -> شكرا, not شكر).
 _PREFIXES = {"و", "ف", "ب", "ل", "ك", "وب", "ول", "ال", "وال", "فال", "بال", "لل", "ولل"}
 _KEEP_ALEF = {
-    "شكرا", "اهلا", "أهلا", "مرحبا", "عفوا", "ايضا", "أيضا", "جدا", "هلا", "سهلا",
-    "احيانا", "أحيانا", "دائما", "غالبا", "تقريبا", "حالا", "فورا", "ابدا", "أبدا", "قطعا", "اخيرا", "أخيرا",
-    "اولا", "أولا", "ثانيا", "ثالثا", "حاليا", "سابقا", "لاحقا", "مؤخرا", "فعلا", "حقا", "طبعا",
-    "اصلا", "أصلا", "مثلا", "خصوصا", "عموما", "تماما", "مطلقا", "معا", "جميعا", "اهلين",
-    "رجاء", "مساء", "صباحا", "نساء", "سماء", "هواء", "دواء", "غداء", "عشاء", "شتاء", "لقاء", "بناء", "انشاء",
-    "انتهاء", "ابتداء", "اثناء", "أثناء", "وراء", "سواء", "دعاء", "نداء", "استثناء",
-    "انا", "أنا", "هنا", "لذا", "اذا", "إذا", "كذا", "ماذا", "لماذا", "كما", "بما", "لما", "مما", "يا", "ما", "لا",
+    "شكرا",
+    "اهلا",
+    "أهلا",
+    "مرحبا",
+    "عفوا",
+    "ايضا",
+    "أيضا",
+    "جدا",
+    "هلا",
+    "سهلا",
+    "احيانا",
+    "أحيانا",
+    "دائما",
+    "غالبا",
+    "تقريبا",
+    "حالا",
+    "فورا",
+    "ابدا",
+    "أبدا",
+    "قطعا",
+    "اخيرا",
+    "أخيرا",
+    "اولا",
+    "أولا",
+    "ثانيا",
+    "ثالثا",
+    "حاليا",
+    "سابقا",
+    "لاحقا",
+    "مؤخرا",
+    "فعلا",
+    "حقا",
+    "طبعا",
+    "اصلا",
+    "أصلا",
+    "مثلا",
+    "خصوصا",
+    "عموما",
+    "تماما",
+    "مطلقا",
+    "معا",
+    "جميعا",
+    "اهلين",
+    "رجاء",
+    "مساء",
+    "صباحا",
+    "نساء",
+    "سماء",
+    "هواء",
+    "دواء",
+    "غداء",
+    "عشاء",
+    "شتاء",
+    "لقاء",
+    "بناء",
+    "انشاء",
+    "انتهاء",
+    "ابتداء",
+    "اثناء",
+    "أثناء",
+    "وراء",
+    "سواء",
+    "دعاء",
+    "نداء",
+    "استثناء",
+    "انا",
+    "أنا",
+    "هنا",
+    "لذا",
+    "اذا",
+    "إذا",
+    "كذا",
+    "ماذا",
+    "لماذا",
+    "كما",
+    "بما",
+    "لما",
+    "مما",
+    "يا",
+    "ما",
+    "لا",
 }
 _WORDS = [
     ("ريال(?:ا\u064b|\u064bا|\u064b)", "ريال"),
@@ -54,11 +128,13 @@ def _fix_alef_tanween(m):
     stem = m.group(1)
     full = stem + "ا"
     bf = _bare(full)
-    if bf in _KEEP_ALEF or any(len(bf) > len(k) and bf.endswith(k) and bf[:-len(k)] in _PREFIXES for k in _KEEP_ALEF):
-        return full            # شكراً -> شكرا (the alef is part of the word)
+    if bf in _KEEP_ALEF or any(
+        len(bf) > len(k) and bf.endswith(k) and bf[: -len(k)] in _PREFIXES for k in _KEEP_ALEF
+    ):
+        return full  # شكراً -> شكرا (the alef is part of the word)
     if stem.endswith("\u0621") or stem.endswith("\u0627"):
-        return full            # مساءً -> مساء
-    return stem                # ريالاً -> ريال, أياماً -> أيام
+        return full  # مساءً -> مساء
+    return stem  # ريالاً -> ريال, أياماً -> أيام
 
 
 def normalize(text):
@@ -83,6 +159,7 @@ def enabled(settings=None):
     if settings is None:
         try:
             from . import db
+
             settings = db.get_settings()
         except Exception:
             return True
@@ -90,6 +167,7 @@ def enabled(settings=None):
     return v not in (False, 0, "0", "false", "False", "off")
 
 
-PROMPT_RULE = ("انطقي دائماً (ريال) بدون تنوين أبداً—لا تقولين (ريالاً) ولا تستخدمين تنوين الفصحى في أي كلمة. "
-               "تكلمي مثل ما يتكلم الناس يومياً: ريال، شكرا، أهلا، أيام، دقيقة، مرة.")
-
+PROMPT_RULE = (
+    "انطقي دائماً (ريال) بدون تنوين أبداً—لا تقولين (ريالاً) ولا تستخدمين تنوين الفصحى في أي كلمة. "
+    "تكلمي مثل ما يتكلم الناس يومياً: ريال، شكرا، أهلا، أيام، دقيقة، مرة."
+)

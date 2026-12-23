@@ -32,15 +32,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
-
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # 12-Platform Canonical Catalog
 # ---------------------------------------------------------------------------
 
-PLATFORM_ORDER: Tuple[str, ...] = (
+PLATFORM_ORDER: tuple[str, ...] = (
     "instagram",
     "tiktok",
     "linkedin",
@@ -55,7 +55,7 @@ PLATFORM_ORDER: Tuple[str, ...] = (
     "quora",
 )
 
-PLATFORM_CATALOG: Dict[str, Dict[str, Any]] = {
+PLATFORM_CATALOG: dict[str, dict[str, Any]] = {
     "instagram": {
         "id": "instagram",
         "label_en": "Instagram",
@@ -231,12 +231,13 @@ PLATFORM_CATALOG: Dict[str, Dict[str, Any]] = {
 # Helpers: Time, Normalization, Similarity, Retry with Backoff
 # ---------------------------------------------------------------------------
 
+
 def _now_ast(tz_offset_hours: int = 3) -> datetime.datetime:
     tz = datetime.timezone(datetime.timedelta(hours=tz_offset_hours))
     return datetime.datetime.now(tz)
 
 
-def _today_key(tz_offset_hours: int = 3, now_dt: Optional[datetime.datetime] = None) -> str:
+def _today_key(tz_offset_hours: int = 3, now_dt: datetime.datetime | None = None) -> str:
     dt = now_dt or _now_ast(tz_offset_hours)
     return dt.strftime("%Y-%m-%d")
 
@@ -267,7 +268,7 @@ def _message_hash(text: str) -> str:
     return hashlib.sha256(_normalize_text(text).encode("utf-8")).hexdigest()
 
 
-def _text_shingles(text: str) -> List[str]:
+def _text_shingles(text: str) -> list[str]:
     norm = _normalize_text(text)
     if not norm:
         return []
@@ -279,7 +280,7 @@ def _text_shingles(text: str) -> List[str]:
     return sorted(tokens)
 
 
-def _jaccard_similarity(tokens_a: List[str], tokens_b: List[str]) -> float:
+def _jaccard_similarity(tokens_a: list[str], tokens_b: list[str]) -> float:
     if not tokens_a or not tokens_b:
         return 0.0
     sa, sb = set(tokens_a), set(tokens_b)
@@ -294,21 +295,21 @@ def _retry_with_backoff(
     base_delay: float = 0.4,
     max_delay: float = 4.0,
 ) -> Any:
-    last_err: Optional[Exception] = None
+    last_err: Exception | None = None
     for attempt in range(max(1, retries)):
         try:
             return fn()
         except Exception as exc:
             last_err = exc
             if attempt + 1 < retries:
-                delay = min(max_delay, base_delay * (2 ** attempt)) + random.uniform(0.0, 0.2)
+                delay = min(max_delay, base_delay * (2**attempt)) + random.uniform(0.0, 0.2)
                 time.sleep(delay)
     if last_err:
         raise last_err
     return None
 
 
-def _detect_system_browser() -> Optional[str]:
+def _detect_system_browser() -> str | None:
     candidates = [
         shutil.which("msedge"),
         shutil.which("chrome"),
@@ -328,6 +329,7 @@ def _detect_system_browser() -> Optional[str]:
 def _playwright_available() -> bool:
     try:
         import importlib.util
+
         return importlib.util.find_spec("playwright") is not None
     except Exception:
         return False
@@ -424,7 +426,7 @@ _EN_COMMENT_TEMPLATES = [
 ]
 
 
-def _kit() -> Dict[str, Any]:
+def _kit() -> dict[str, Any]:
     """The company's own products/profile; neutral (empty) outside the API."""
     try:
         from app.addon_brand import safe_kit
@@ -457,16 +459,18 @@ def _tidy(text: str) -> str:
 def _load_human_kb_tone():
     try:
         from . import human_kb_tone as _hkt
+
         return _hkt
     except Exception:
         try:
             import human_kb_tone as _hkt
+
             return _hkt
         except Exception:
             return None
 
 
-def _brand() -> Dict[str, str]:
+def _brand() -> dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
     try:
         from app.addon_brand import current_brand
@@ -570,8 +574,8 @@ class SocialOutreachStore:
                 conn.close()
 
     # ------------------------------------------------------------ Settings
-    def _default_settings(self) -> Dict[str, Any]:
-        platforms: Dict[str, Dict[str, Any]] = {}
+    def _default_settings(self) -> dict[str, Any]:
+        platforms: dict[str, dict[str, Any]] = {}
         for pid in PLATFORM_ORDER:
             meta = PLATFORM_CATALOG[pid]
             prof_dir = os.path.join(self.sessions_root, pid)
@@ -623,7 +627,7 @@ class SocialOutreachStore:
             "updated_at": _now_ast().isoformat(),
         }
 
-    def _atomic_write_json(self, path: str, data: Dict[str, Any]) -> None:
+    def _atomic_write_json(self, path: str, data: dict[str, Any]) -> None:
         tmp = f"{path}.{uuid.uuid4().hex}.tmp"
         payload = json.dumps(data, ensure_ascii=False, indent=2)
         with open(tmp, "w", encoding="utf-8") as f:
@@ -637,11 +641,11 @@ class SocialOutreachStore:
                 pass
         os.replace(tmp, path)
 
-    def _load_raw_settings(self) -> Dict[str, Any]:
+    def _load_raw_settings(self) -> dict[str, Any]:
         for candidate in (self.settings_path, self.settings_bak_path):
             if os.path.exists(candidate):
                 try:
-                    with open(candidate, "r", encoding="utf-8") as f:
+                    with open(candidate, encoding="utf-8") as f:
                         loaded = json.load(f)
                     if isinstance(loaded, dict):
                         return loaded
@@ -649,7 +653,7 @@ class SocialOutreachStore:
                     continue
         return {}
 
-    def _merge_with_defaults(self, loaded: Dict[str, Any]) -> Dict[str, Any]:
+    def _merge_with_defaults(self, loaded: dict[str, Any]) -> dict[str, Any]:
         base = self._default_settings()
         for k, v in loaded.items():
             if k == "platforms" and isinstance(v, dict):
@@ -703,11 +707,11 @@ class SocialOutreachStore:
             if not os.path.exists(self.settings_path):
                 self._atomic_write_json(self.settings_path, merged)
 
-    def get_settings(self) -> Dict[str, Any]:
+    def get_settings(self) -> dict[str, Any]:
         with self._lock:
             return self._merge_with_defaults(self._load_raw_settings())
 
-    def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(patch, dict):
             return self.get_settings()
         with self._lock:
@@ -736,8 +740,8 @@ class SocialOutreachStore:
         self,
         platform: str,
         launch: bool = False,
-        mark_connected: Optional[bool] = None,
-    ) -> Dict[str, Any]:
+        mark_connected: bool | None = None,
+    ) -> dict[str, Any]:
         pid = (platform or "").strip().lower()
         if pid not in PLATFORM_CATALOG:
             return {"ok": False, "error": f"unknown_platform:{pid}"}
@@ -789,12 +793,17 @@ class SocialOutreachStore:
             if mark_connected is True:
                 marker = Path(prof_path) / "session_connected.json"
                 marker.write_text(
-                    json.dumps({"platform": pid, "connected_at": _now_ast().isoformat()}, ensure_ascii=False),
+                    json.dumps(
+                        {"platform": pid, "connected_at": _now_ast().isoformat()},
+                        ensure_ascii=False,
+                    ),
                     encoding="utf-8",
                 )
                 pconf["connected"] = True
                 pconf["connected_at"] = _now_ast().isoformat()
-                self.update_settings({"platforms": {pid: {"connected": True, "connected_at": pconf["connected_at"]}}})
+                self.update_settings(
+                    {"platforms": {pid: {"connected": True, "connected_at": pconf["connected_at"]}}}
+                )
             elif mark_connected is False:
                 marker = Path(prof_path) / "session_connected.json"
                 if marker.exists():
@@ -827,7 +836,7 @@ class SocialOutreachStore:
             }
 
     # ------------------------------------------ Self-Paced Google Dorking
-    def _dork_usage_today(self, conn: sqlite3.Connection, day_key: str) -> Tuple[int, float]:
+    def _dork_usage_today(self, conn: sqlite3.Connection, day_key: str) -> tuple[int, float]:
         row = conn.execute(
             "SELECT COALESCE(SUM(dork_queries), 0) AS total, COALESCE(MAX(last_dork_ts), 0) AS last_ts "
             "FROM daily_counters WHERE day_key = ?",
@@ -837,12 +846,12 @@ class SocialOutreachStore:
 
     def build_dork_plan(
         self,
-        platforms: Optional[List[str]] = None,
-        keywords: Optional[List[str]] = None,
-        locations: Optional[List[str]] = None,
-        niche: Optional[str] = None,
+        platforms: list[str] | None = None,
+        keywords: list[str] | None = None,
+        locations: list[str] | None = None,
+        niche: str | None = None,
         limit: int = 20,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         st = self.get_settings()
         dk = st["dorking"]
         min_d = int(dk.get("min_delay_sec", 20))
@@ -855,10 +864,16 @@ class SocialOutreachStore:
 
         kit = _kit()
         own_kws = [p.get("name") for p in (kit.get("products") or [])[:5] if p.get("name")]
-        kws = keywords if keywords else (
-            st.get("keywords") or own_kws or ([st["niche"]] if st.get("niche") else []) or ["خدمات"]
+        kws = (
+            keywords
+            if keywords
+            else (st.get("keywords") or own_kws or ([st["niche"]] if st.get("niche") else []) or ["خدمات"])
         )
-        locs = locations if locations else (st.get("locations") or list(kit.get("locations") or [])[:5] or ["السعودية"])
+        locs = (
+            locations
+            if locations
+            else (st.get("locations") or list(kit.get("locations") or [])[:5] or ["السعودية"])
+        )
         niche_val = (niche if niche is not None else st.get("niche") or "").strip()
 
         day_key = _today_key(st.get("timezone_offset_hours", 3))
@@ -871,7 +886,7 @@ class SocialOutreachStore:
         remaining = max(0, max_q - used_today)
         plan_cap = min(max(1, int(limit)), remaining) if remaining > 0 else 0
 
-        queries: List[Dict[str, Any]] = []
+        queries: list[dict[str, Any]] = []
         cumulative_delay = 0
         for pid in target_plats:
             site_op = PLATFORM_CATALOG[pid]["dork_site"]
@@ -917,8 +932,8 @@ class SocialOutreachStore:
         query: str,
         results_count: int = 0,
         source: str = "searxng",
-        now_ts: Optional[float] = None,
-    ) -> Dict[str, Any]:
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
         pid = (platform or "").strip().lower()
         if pid not in PLATFORM_CATALOG:
             return {"ok": False, "allowed": False, "error": f"unknown_platform:{pid}"}
@@ -966,7 +981,15 @@ class SocialOutreachStore:
                     INSERT INTO dork_log(id, day_key, platform, query, executed_at, results_count, source)
                     VALUES(?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (uuid.uuid4().hex[:12], day_key, pid, query, _now_ast().isoformat(), int(results_count), source),
+                    (
+                        uuid.uuid4().hex[:12],
+                        day_key,
+                        pid,
+                        query,
+                        _now_ast().isoformat(),
+                        int(results_count),
+                        source,
+                    ),
                 )
                 conn.commit()
                 return {
@@ -983,8 +1006,8 @@ class SocialOutreachStore:
         platform: str,
         query: str,
         dry_run: bool = True,
-        now_ts: Optional[float] = None,
-    ) -> Dict[str, Any]:
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
         """Self-paced lead discovery via local SearXNG with retry+backoff and safe fallback."""
         st = self.get_settings()
         if dry_run or not st.get("google_dorking_enabled"):
@@ -1004,7 +1027,7 @@ class SocialOutreachStore:
         base_url = (st["dorking"].get("searxng_url") or "http://127.0.0.1:8080").rstrip("/")
         url = f"{base_url}/search?format=json&q={urllib.parse.quote_plus(query)}"
 
-        def _fetch() -> Dict[str, Any]:
+        def _fetch() -> dict[str, Any]:
             req = urllib.request.Request(url, headers={"User-Agent": "SocialOutreachLeadFinder/1.0"})
             with urllib.request.urlopen(req, timeout=8) as resp:
                 return json.loads(resp.read().decode("utf-8"))
@@ -1012,7 +1035,7 @@ class SocialOutreachStore:
         try:
             data = _retry_with_backoff(_fetch, retries=2, base_delay=0.5)
             results = data.get("results") or []
-            added: List[Dict[str, Any]] = []
+            added: list[dict[str, Any]] = []
             for item in results[:10]:
                 res_url = item.get("url") or ""
                 title = item.get("title") or ""
@@ -1027,7 +1050,13 @@ class SocialOutreachStore:
                 )
                 if lead.get("added"):
                     added.append(lead["lead"])
-            return {"ok": True, "dry_run": False, "found": len(results), "new_unique_leads": len(added), "leads": added}
+            return {
+                "ok": True,
+                "dry_run": False,
+                "found": len(results),
+                "new_unique_leads": len(added),
+                "leads": added,
+            }
         except Exception as exc:
             return {
                 "ok": False,
@@ -1045,7 +1074,7 @@ class SocialOutreachStore:
         name: str = "",
         bio: str = "",
         source: str = "manual",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         pid = (platform or "").strip().lower()
         if pid not in PLATFORM_CATALOG:
             return {"ok": False, "added": False, "error": f"unknown_platform:{pid}"}
@@ -1075,7 +1104,17 @@ class SocialOutreachStore:
                     INSERT INTO leads(id, platform, handle_norm, handle, url, name, bio, source, status, first_seen_at)
                     VALUES(?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)
                     """,
-                    (lid, pid, h_norm, clean_handle, url.strip(), name.strip(), bio.strip(), source, now_iso),
+                    (
+                        lid,
+                        pid,
+                        h_norm,
+                        clean_handle,
+                        url.strip(),
+                        name.strip(),
+                        bio.strip(),
+                        source,
+                        now_iso,
+                    ),
                 )
                 conn.commit()
                 row = conn.execute("SELECT * FROM leads WHERE id = ?", (lid,)).fetchone()
@@ -1084,7 +1123,7 @@ class SocialOutreachStore:
                 conn.close()
 
     # ----------------------------------------- Message Uniqueness & Caps
-    def is_quiet_hours(self, now_dt: Optional[datetime.datetime] = None) -> bool:
+    def is_quiet_hours(self, now_dt: datetime.datetime | None = None) -> bool:
         st = self.get_settings()
         dt = now_dt or _now_ast(st.get("timezone_offset_hours", 3))
         start_s = st.get("quiet_hours_start", "22:00")
@@ -1104,13 +1143,15 @@ class SocialOutreachStore:
     def check_message_uniqueness(
         self,
         body: str,
-        similarity_threshold: Optional[float] = None,
-    ) -> Dict[str, Any]:
+        similarity_threshold: float | None = None,
+    ) -> dict[str, Any]:
         norm = _normalize_text(body)
         if len(norm) < 8:
             return {"unique": False, "reason": "message_too_short", "max_similarity": 1.0}
         st = self.get_settings()
-        thresh = float(similarity_threshold if similarity_threshold is not None else st.get("similarity_threshold", 0.78))
+        thresh = float(
+            similarity_threshold if similarity_threshold is not None else st.get("similarity_threshold", 0.78)
+        )
         h = _message_hash(body)
         toks = _text_shingles(body)
 
@@ -1121,7 +1162,12 @@ class SocialOutreachStore:
                 (h,),
             ).fetchone()
             if exact:
-                return {"unique": False, "reason": "exact_duplicate_message", "max_similarity": 1.0, "matched_id": exact["id"]}
+                return {
+                    "unique": False,
+                    "reason": "exact_duplicate_message",
+                    "max_similarity": 1.0,
+                    "matched_id": exact["id"],
+                }
 
             rows = conn.execute(
                 "SELECT id, tokens_json FROM messages WHERE status != 'rejected' ORDER BY created_at DESC LIMIT 300"
@@ -1145,7 +1191,12 @@ class SocialOutreachStore:
                         "threshold": thresh,
                         "matched_id": r["id"],
                     }
-            return {"unique": True, "reason": "ok", "max_similarity": round(max_sim, 3), "matched_id": matched_id}
+            return {
+                "unique": True,
+                "reason": "ok",
+                "max_similarity": round(max_sim, 3),
+                "matched_id": matched_id,
+            }
         finally:
             conn.close()
 
@@ -1195,9 +1246,14 @@ class SocialOutreachStore:
                 candidate = candidate + suffix
             _hkt = _load_human_kb_tone()
             if _hkt is not None:
-                _kb = _hkt.load_active_kb(self.data_dir, {"domain": cta.replace("https://", "").replace("http://", "").strip("/")})
+                _kb = _hkt.load_active_kb(
+                    self.data_dir,
+                    {"domain": cta.replace("https://", "").replace("http://", "").strip("/")},
+                )
                 if attempt in (0, 2) and action_type == "comment":
-                    candidate = _hkt.generate_kb_fallback(_kb, lang=lang, channel="comment", contact_name=name_val, topic=topic_val)
+                    candidate = _hkt.generate_kb_fallback(
+                        _kb, lang=lang, channel="comment", contact_name=name_val, topic=topic_val
+                    )
                 candidate = _hkt.normalize_human_tone(
                     candidate,
                     lang=lang,
@@ -1208,10 +1264,12 @@ class SocialOutreachStore:
                 return candidate
         _hkt = _load_human_kb_tone()
         if _hkt is not None:
-            candidate = _hkt.normalize_human_tone(candidate, lang=lang, channel="comment" if action_type == "comment" else "dm")
+            candidate = _hkt.normalize_human_tone(
+                candidate, lang=lang, channel="comment" if action_type == "comment" else "dm"
+            )
         return candidate
 
-    def _daily_counts(self, conn: sqlite3.Connection, day_key: str, platform: str) -> Tuple[int, int]:
+    def _daily_counts(self, conn: sqlite3.Connection, day_key: str, platform: str) -> tuple[int, int]:
         row = conn.execute(
             "SELECT dm_count, comment_count FROM daily_counters WHERE day_key = ? AND platform = ?",
             (day_key, platform),
@@ -1230,8 +1288,8 @@ class SocialOutreachStore:
         target_url: str = "",
         topic: str = "",
         lang: str = "",
-        day_key: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        day_key: str | None = None,
+    ) -> dict[str, Any]:
         """
         Safely enqueue a unique DM or auto-comment with full guards:
         1. Valid platform & action_type ('dm' | 'comment')
@@ -1254,7 +1312,11 @@ class SocialOutreachStore:
             return {"ok": False, "error": "missing_handle_or_url"}
 
         # For comments on distinct posts of the same creator, deduplicate by (platform, target_url) if given, else handle_norm
-        dedupe_key = f"{pid}:url:{target_url.strip().lower()}" if (atype == "comment" and target_url.strip()) else h_norm
+        dedupe_key = (
+            f"{pid}:url:{target_url.strip().lower()}"
+            if (atype == "comment" and target_url.strip())
+            else h_norm
+        )
 
         with self._lock:
             conn = self._connect_db()
@@ -1314,7 +1376,9 @@ class SocialOutreachStore:
                 self.register_lead(pid, handle, url=target_url, name=lead_name, bio=topic, source="outreach")
                 mid = uuid.uuid4().hex[:12]
                 now_iso = _now_ast(st.get("timezone_offset_hours", 3)).isoformat()
-                status = "pending_approval" if st.get("mode", "approve_first") == "approve_first" else "approved"
+                status = (
+                    "pending_approval" if st.get("mode", "approve_first") == "approve_first" else "approved"
+                )
 
                 conn.execute(
                     """
@@ -1376,11 +1440,13 @@ class SocialOutreachStore:
             finally:
                 conn.close()
 
-    def get_queue(self, status: Optional[str] = None, platform: Optional[str] = None, limit: int = 100) -> Dict[str, Any]:
+    def get_queue(
+        self, status: str | None = None, platform: str | None = None, limit: int = 100
+    ) -> dict[str, Any]:
         conn = self._connect_db()
         try:
             sql = "SELECT id, platform, action_type, lead_handle, lead_name, target_url, body, status, day_key, created_at, sent_at, error FROM messages WHERE 1=1"
-            params: List[Any] = []
+            params: list[Any] = []
             if status:
                 sql += " AND status = ?"
                 params.append(status)
@@ -1394,12 +1460,12 @@ class SocialOutreachStore:
         finally:
             conn.close()
 
-    def get_stats(self) -> Dict[str, Any]:
+    def get_stats(self) -> dict[str, Any]:
         st = self.get_settings()
         dk = _today_key(st.get("timezone_offset_hours", 3))
         conn = self._connect_db()
         try:
-            per_platform: Dict[str, Dict[str, Any]] = {}
+            per_platform: dict[str, dict[str, Any]] = {}
             total_dm_today = 0
             total_cm_today = 0
             for pid in PLATFORM_ORDER:

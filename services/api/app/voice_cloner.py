@@ -24,7 +24,7 @@ import time
 import uuid
 import wave
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 try:
     import numpy as np  # type: ignore
@@ -60,14 +60,70 @@ REJECTED_VOICE_TOKENS = (
     "chirp_3_hd",
 )
 
-APPROVED_BUILTIN_VOICES: List[Dict[str, Any]] = [
-    {"id": "nabra7m", "name": "نبرة سعودي (أوفلاين سريع)", "provider": "offline_onnx", "dialect": "saudi", "gender": "f", "offline": True, "sample_file": "nabra7m.mp3"},
-    {"id": "cartesia_alia", "name": "عليا (سعودي)", "provider": "cartesia", "dialect": "saudi", "gender": "f", "offline": False, "sample_file": "cartesia_alia.mp3"},
-    {"id": "cartesia_layan", "name": "ليان (سعودي)", "provider": "cartesia", "dialect": "saudi", "gender": "f", "offline": False, "sample_file": "cartesia_layan.mp3"},
-    {"id": "gemini_sulafat", "name": "سلافات (عربي)", "provider": "gemini", "dialect": "arabic", "gender": "f", "offline": False, "sample_file": "gemini_sulafat.mp3"},
-    {"id": "groq_aisha", "name": "عائشة (عربي)", "provider": "groq", "dialect": "arabic", "gender": "f", "offline": False, "sample_file": "groq_aisha.mp3"},
-    {"id": "groq_lulwa", "name": "لولوة (خليجي)", "provider": "groq", "dialect": "gulf", "gender": "f", "offline": False, "sample_file": "groq_lulwa.mp3"},
-    {"id": "tvn_saudi_female", "name": "صوت سعودي طبيعي", "provider": "local_lib", "dialect": "saudi", "gender": "f", "offline": True, "sample_file": "tvn_saudi_female.mp3"},
+APPROVED_BUILTIN_VOICES: list[dict[str, Any]] = [
+    {
+        "id": "nabra7m",
+        "name": "نبرة سعودي (أوفلاين سريع)",
+        "provider": "offline_onnx",
+        "dialect": "saudi",
+        "gender": "f",
+        "offline": True,
+        "sample_file": "nabra7m.mp3",
+    },
+    {
+        "id": "cartesia_alia",
+        "name": "عليا (سعودي)",
+        "provider": "cartesia",
+        "dialect": "saudi",
+        "gender": "f",
+        "offline": False,
+        "sample_file": "cartesia_alia.mp3",
+    },
+    {
+        "id": "cartesia_layan",
+        "name": "ليان (سعودي)",
+        "provider": "cartesia",
+        "dialect": "saudi",
+        "gender": "f",
+        "offline": False,
+        "sample_file": "cartesia_layan.mp3",
+    },
+    {
+        "id": "gemini_sulafat",
+        "name": "سلافات (عربي)",
+        "provider": "gemini",
+        "dialect": "arabic",
+        "gender": "f",
+        "offline": False,
+        "sample_file": "gemini_sulafat.mp3",
+    },
+    {
+        "id": "groq_aisha",
+        "name": "عائشة (عربي)",
+        "provider": "groq",
+        "dialect": "arabic",
+        "gender": "f",
+        "offline": False,
+        "sample_file": "groq_aisha.mp3",
+    },
+    {
+        "id": "groq_lulwa",
+        "name": "لولوة (خليجي)",
+        "provider": "groq",
+        "dialect": "gulf",
+        "gender": "f",
+        "offline": False,
+        "sample_file": "groq_lulwa.mp3",
+    },
+    {
+        "id": "tvn_saudi_female",
+        "name": "صوت سعودي طبيعي",
+        "provider": "local_lib",
+        "dialect": "saudi",
+        "gender": "f",
+        "offline": True,
+        "sample_file": "tvn_saudi_female.mp3",
+    },
 ]
 
 
@@ -79,7 +135,9 @@ def is_voice_allowed(voice_id: str) -> bool:
     return not any(tok in low for tok in REJECTED_VOICE_TOKENS)
 
 
-def _decode_audio_to_mono_pcm(audio_bytes: bytes, filename: str = "sample.wav", target_sr: int = 22050) -> Tuple[List[float], int]:
+def _decode_audio_to_mono_pcm(
+    audio_bytes: bytes, filename: str = "sample.wav", target_sr: int = 22050
+) -> tuple[list[float], int]:
     """Decode WAV/MP3/M4A/OGG bytes to normalized mono float samples [-1, 1]."""
     # 1. Try native stdlib wave first (fast path for WAV)
     if audio_bytes[:4] == b"RIFF" and audio_bytes[8:12] == b"WAVE":
@@ -102,6 +160,7 @@ def _decode_audio_to_mono_pcm(audio_bytes: bytes, filename: str = "sample.wav", 
     # 2. Try soundfile if installed
     try:
         import soundfile as sf  # type: ignore
+
         data, sr = sf.read(io.BytesIO(audio_bytes), dtype="float32", always_2d=False)
         if np is not None and hasattr(data, "ndim") and data.ndim > 1:
             data = data.mean(axis=1)
@@ -118,7 +177,19 @@ def _decode_audio_to_mono_pcm(audio_bytes: bytes, filename: str = "sample.wav", 
             out_p = Path(td) / "out.wav"
             in_p.write_bytes(audio_bytes)
             proc = subprocess.run(
-                [ffmpeg_bin, "-y", "-i", str(in_p), "-ac", "1", "-ar", str(target_sr), "-f", "wav", str(out_p)],
+                [
+                    ffmpeg_bin,
+                    "-y",
+                    "-i",
+                    str(in_p),
+                    "-ac",
+                    "1",
+                    "-ar",
+                    str(target_sr),
+                    "-f",
+                    "wav",
+                    str(out_p),
+                ],
                 capture_output=True,
                 timeout=20,
             )
@@ -128,7 +199,7 @@ def _decode_audio_to_mono_pcm(audio_bytes: bytes, filename: str = "sample.wav", 
     raise ValueError("Unsupported or unreadable audio format (please upload WAV, MP3, or M4A)")
 
 
-def _encode_pcm_to_wav(samples: List[float], sr: int) -> bytes:
+def _encode_pcm_to_wav(samples: list[float], sr: int) -> bytes:
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf:
         wf.setnchannels(1)
@@ -139,7 +210,7 @@ def _encode_pcm_to_wav(samples: List[float], sr: int) -> bytes:
     return buf.getvalue()
 
 
-def _trim_and_normalize(samples: List[float], sr: int, target_rms: float = 0.14) -> List[float]:
+def _trim_and_normalize(samples: list[float], sr: int, target_rms: float = 0.14) -> list[float]:
     if not samples:
         return samples
     # Trim leading/trailing near-silence
@@ -163,7 +234,7 @@ def _trim_and_normalize(samples: List[float], sr: int, target_rms: float = 0.14)
     return trimmed
 
 
-def _extract_speaker_profile(samples: List[float], sr: int) -> Dict[str, Any]:
+def _extract_speaker_profile(samples: list[float], sr: int) -> dict[str, Any]:
     """Extract lightweight offline acoustic speaker profile (F0 pitch, centroid, energy, tempo)."""
     n = len(samples)
     duration_s = round(n / max(1, sr), 2)
@@ -182,7 +253,7 @@ def _extract_speaker_profile(samples: List[float], sr: int) -> Dict[str, Any]:
         hop = int(sr * 0.02)
         min_lag = max(1, int(sr / 360.0))
         max_lag = min(win - 1, int(sr / 75.0))
-        f0s: List[float] = []
+        f0s: list[float] = []
         for off in range(0, min(n - win, sr * 8), hop):
             frame = arr[off : off + win]
             if float(np.sqrt(np.mean(frame * frame))) < 0.025:
@@ -224,7 +295,9 @@ def _extract_speaker_profile(samples: List[float], sr: int) -> Dict[str, Any]:
     }
 
 
-def _apply_speaker_adaptation(samples: List[float], sr: int, profile: Dict[str, Any], speed: float = 1.0) -> List[float]:
+def _apply_speaker_adaptation(
+    samples: list[float], sr: int, profile: dict[str, Any], speed: float = 1.0
+) -> list[float]:
     """Fast pure-numpy speaker pitch & warmth adaptation (zero scipy)."""
     if np is None or not samples:
         return samples
@@ -248,7 +321,9 @@ def _apply_speaker_adaptation(samples: List[float], sr: int, profile: Dict[str, 
     return arr.tolist()
 
 
-def _generate_offline_tone_fallback(profile: Dict[str, Any], sr: int = 22050, duration_s: float = 1.6) -> List[float]:
+def _generate_offline_tone_fallback(
+    profile: dict[str, Any], sr: int = 22050, duration_s: float = 1.6
+) -> list[float]:
     """Last-resort clean acoustic confirmation signal if no sample/model exists."""
     f0 = max(110.0, min(320.0, float(profile.get("f0_hz", 195.0))))
     n = int(sr * duration_s)
@@ -264,7 +339,7 @@ def _generate_offline_tone_fallback(profile: Dict[str, Any], sr: int = 22050, du
 class VoiceCloner:
     """Manages approved built-in voices + offline fast cloned voice profiles."""
 
-    def __init__(self, data_dir: str | Path, voice_library_dirs: Optional[List[str | Path]] = None) -> None:
+    def __init__(self, data_dir: str | Path, voice_library_dirs: list[str | Path] | None = None) -> None:
         self.data_dir = Path(data_dir)
         self.voices_dir = self.data_dir / "cloned_voices"
         self.voices_dir.mkdir(parents=True, exist_ok=True)
@@ -276,7 +351,7 @@ class VoiceCloner:
             Path(os.environ.get("LOCALAPPDATA", "")) / "HarkCall" / "voice_library",
         ]
         self.voice_library_dirs = [Path(d) for d in (voice_library_dirs or default_lib_dirs) if str(d)]
-        self.profiles: Dict[str, Dict[str, Any]] = {}
+        self.profiles: dict[str, dict[str, Any]] = {}
         self._load_profiles()
 
     def _load_profiles(self) -> None:
@@ -293,7 +368,7 @@ class VoiceCloner:
         tmp.write_text(json.dumps(self.profiles, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, self.profiles_path)
 
-    def _find_builtin_sample(self, sample_file: str) -> Optional[Path]:
+    def _find_builtin_sample(self, sample_file: str) -> Path | None:
         if not sample_file:
             return None
         for d in self.voice_library_dirs:
@@ -302,37 +377,41 @@ class VoiceCloner:
                 return p
         return None
 
-    def list_voices(self, include_builtin: bool = True) -> List[Dict[str, Any]]:
-        out: List[Dict[str, Any]] = []
+    def list_voices(self, include_builtin: bool = True) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
         if include_builtin:
             for v in APPROVED_BUILTIN_VOICES:
                 if not is_voice_allowed(v["id"]):
                     continue
                 sample_p = self._find_builtin_sample(v.get("sample_file", ""))
-                out.append({
-                    **v,
-                    "cloned": False,
-                    "has_sample": sample_p is not None,
-                    "audio_url": f"/api/voice-clone/audio/{v['id']}",
-                })
+                out.append(
+                    {
+                        **v,
+                        "cloned": False,
+                        "has_sample": sample_p is not None,
+                        "audio_url": f"/api/voice-clone/audio/{v['id']}",
+                    }
+                )
         with self._lock:
             for vid, prof in self.profiles.items():
                 if not is_voice_allowed(vid):
                     continue
-                out.append({
-                    "id": vid,
-                    "name": prof.get("name", vid),
-                    "provider": "offline_clone",
-                    "dialect": prof.get("dialect", "saudi"),
-                    "gender": prof.get("gender", "f"),
-                    "offline": True,
-                    "cloned": True,
-                    "has_sample": True,
-                    "created_at": prof.get("created_at"),
-                    "acoustic": prof.get("acoustic", {}),
-                    "cartesia_voice_id": prof.get("cartesia_voice_id", ""),
-                    "audio_url": f"/api/voice-clone/audio/{vid}",
-                })
+                out.append(
+                    {
+                        "id": vid,
+                        "name": prof.get("name", vid),
+                        "provider": "offline_clone",
+                        "dialect": prof.get("dialect", "saudi"),
+                        "gender": prof.get("gender", "f"),
+                        "offline": True,
+                        "cloned": True,
+                        "has_sample": True,
+                        "created_at": prof.get("created_at"),
+                        "acoustic": prof.get("acoustic", {}),
+                        "cartesia_voice_id": prof.get("cartesia_voice_id", ""),
+                        "audio_url": f"/api/voice-clone/audio/{vid}",
+                    }
+                )
         return out
 
     def upload_sample(
@@ -345,7 +424,7 @@ class VoiceCloner:
         gender: str = "f",
         notes: str = "",
         cartesia_sync: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         clean_name = str(name or "").strip()[:60]
         if not clean_name:
             raise ValueError("Voice profile name is required")
@@ -380,7 +459,9 @@ class VoiceCloner:
             "acoustic": acoustic,
             "offline": True,
             "cartesia_voice_id": "",
-            "duration_hint": "optimal_6_15s" if 6.0 <= duration_s <= 15.0 else ("short_usable" if duration_s < 6.0 else "long_trimmed"),
+            "duration_hint": "optimal_6_15s"
+            if 6.0 <= duration_s <= 15.0
+            else ("short_usable" if duration_s < 6.0 else "long_trimmed"),
         }
 
         # Optional online Cartesia instant voice clone hook (strictly opt-in, never required)
@@ -398,7 +479,7 @@ class VoiceCloner:
             "audio_url": f"/api/voice-clone/audio/{voice_id}",
         }
 
-    def delete_voice(self, voice_id: str) -> Dict[str, Any]:
+    def delete_voice(self, voice_id: str) -> dict[str, Any]:
         with self._lock:
             if voice_id not in self.profiles:
                 return {"ok": False, "error": "voice_not_found"}
@@ -409,7 +490,7 @@ class VoiceCloner:
                 shutil.rmtree(vdir, ignore_errors=True)
             return {"ok": True, "deleted": voice_id}
 
-    def get_audio_bytes(self, voice_id: str) -> Tuple[bytes, str]:
+    def get_audio_bytes(self, voice_id: str) -> tuple[bytes, str]:
         """Return (audio_bytes, mime_type) for any approved built-in or cloned voice."""
         if not is_voice_allowed(voice_id):
             raise ValueError(f"Voice '{voice_id}' is blocked by policy")
@@ -443,10 +524,14 @@ class VoiceCloner:
         *,
         text: str = "حياك الله، معك فريقنا، بس ثانية وحدة وأعطيك الفكرة.",
         speed: float = 1.0,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Generate or retrieve fast offline preview audio for a cloned or approved voice."""
         if not is_voice_allowed(voice_id):
-            return {"ok": False, "error": "blocked_voice", "message": f"Voice '{voice_id}' is rejected by policy"}
+            return {
+                "ok": False,
+                "error": "blocked_voice",
+                "message": f"Voice '{voice_id}' is rejected by policy",
+            }
 
         with self._lock:
             prof = self.profiles.get(voice_id)
@@ -481,7 +566,7 @@ class VoiceCloner:
             "text": text,
         }
 
-    def compare_voices(self, voice_ids: Optional[List[str]] = None, text: str = "") -> Dict[str, Any]:
+    def compare_voices(self, voice_ids: list[str] | None = None, text: str = "") -> dict[str, Any]:
         """Return side-by-side audition entries for rapid multi-voice comparison."""
         all_voices = {v["id"]: v for v in self.list_voices(include_builtin=True)}
         requested = voice_ids or list(all_voices.keys())
@@ -493,12 +578,17 @@ class VoiceCloner:
                 continue
             if vid in all_voices:
                 items.append(all_voices[vid])
-        return {"ok": True, "count": len(items), "voices": items, "blocked_rejected": blocked, "text": text}
+        return {
+            "ok": True,
+            "count": len(items),
+            "voices": items,
+            "blocked_rejected": blocked,
+            "text": text,
+        }
 
 
 def register_voice_clone_routes(app: Any, cloner: VoiceCloner, prefix: str = "/api/voice-clone") -> None:
     """Register all /api/voice-clone/* endpoints on a FastAPI app or APIRouter."""
-    from fastapi import Request
     from fastapi.responses import JSONResponse, Response
 
     @app.get(f"{prefix}/voices")
@@ -547,7 +637,9 @@ def register_voice_clone_routes(app: Any, cloner: VoiceCloner, prefix: str = "/a
         except ValueError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
         except Exception as exc:
-            return JSONResponse({"ok": False, "error": f"upload_failed:{type(exc).__name__}"}, status_code=500)
+            return JSONResponse(
+                {"ok": False, "error": f"upload_failed:{type(exc).__name__}"}, status_code=500
+            )
 
     @app.post(f"{prefix}/preview")
     def _vc_preview(body: dict):
@@ -573,7 +665,7 @@ def register_voice_clone_routes(app: Any, cloner: VoiceCloner, prefix: str = "/a
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=404)
 
     @app.post(f"{prefix}/compare")
-    def _vc_compare(body: Optional[dict] = None):
+    def _vc_compare(body: dict | None = None):
         b = body or {}
         return cloner.compare_voices(b.get("voice_ids"), text=str(b.get("text") or ""))
 

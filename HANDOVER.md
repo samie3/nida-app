@@ -2,7 +2,20 @@
 
 _Last updated: 2026-12-23 (Riyadh time). Written in plain words for the owner and for the next AI._
 
-## 2026-12-23: add-ons speak for the signed-in company (branch `fD23`, not pushed, not merged)
+## 2026-12-23 13:55: where things stand (read this first, any AI)
+- GitHub `main` has everything Hark built up to 2026-12-23 01:00 +03: per-company add-on settings, URL guards, real Quick Launch,
+  the "ماذا تقدّم" magic fill, the Social tab (DMs + auto-comment), add-on defaults from each company's own products/agent.
+  All suites green (API, voice-worker, jobs, simbox, web lint/tsc/tests/build). Public mirror `samie3/nida-app` = Render.
+- **2026-12-23 16:50 audit progress (branch fE23):** (a) API auth probe: every one of the 325 API paths answers 401/403 without a login except health, public config/plans/sectors, compliance cities, login/signup/verify flows, simbox pairing (token) and billing webhooks (signature) — all expected. (b) The 17 add-on modules are now linted and formatted with the normal ruff config (the exclude list is gone; add-on files get a small per-file ignore list in pyproject.toml). (c) The 4 unused copies in `apps/web/public/*_ui.js` were removed (the API serves its own copies of the A/B, live-call and add-on scripts). **Still to do:** web UI click-through ar+en desktop/mobile (Playwright), voice-worker/jobs/simbox error-path review, alembic down/up, docker smoke, EC25/installer scripts check.
+- **Next job: full deep audit & fix (areas below; items above already done).** Areas: (1) API security + tenant isolation on every router incl. add-ons;
+  (2) every web page ar+en, desktop + mobile: console errors, broken links, raw i18n keys, mixed language, RTL, empty states
+  linking to fixes; (3) voice-worker / simbox / jobs error handling; (4) migrations up/down, Docker build + `scripts/smoke.sh`,
+  `.env.example`, Windows installer scripts; (5) lint in the 17 ruff-excluded add-on modules, wire or remove the 4 unwired
+  `apps/web/public/*.js`. Finish with commit message "Finalized: Full Audit & Fix Complete".
+- Known open items: old shared add-on settings are not copied per company (each starts from defaults); Instant-Skip on by
+  default (12 s); X DMs poll by button only; Maps links give name + address only; nothing tested on real accounts/keys/EC25.
+
+## 2026-12-23: add-ons speak for the signed-in company (branch `fD23`, merged, on main 6c7961f)
 - **No more sample sales text.** The add-ons (A/B scripts, customer care quotes, KB tone, inbox replies, social
   outreach, lead scoring, call relevance guard, keypad menu) shipped another business's offer, price, agent name
   and keywords as defaults. Now every default comes from the company itself (`app/addon_brand.py`,
@@ -28,7 +41,7 @@ _Last updated: 2026-12-23 (Riyadh time). Written in plain words for the owner an
   keywords/quotes/replies, no leaks, neutral when empty, typed values win, old samples dropped, no sample words
   left in API / voice worker / public JS.
 
-## 2026-12-22 (later): add-on follow-ups finished (branch `fA22`, not pushed, not merged)
+## 2026-12-22 (later): add-on follow-ups finished (branch `fA22`, merged, on main c2c7ef1)
 Everything listed as "still open" in the verification below, except where noted:
 - **Add-on settings are per company now.** Call rules (Instant-Skip, One-Ring, smart hang-up), call controls,
   customer care, inbox, A/B tests, social outreach, EC25 add-ons (MCP, keypad menu, alerts/webhooks, modems),
@@ -54,13 +67,12 @@ Everything listed as "still open" in the verification below, except where noted:
   `services/voice-worker/voice_worker/{customer_care,saudi_norm}.py` (nothing used them). Lint warnings: 0.
 - **Still open:** (1) settings saved before this change in the old shared folders are not copied to companies:
   every company starts from the defaults once (re-enter them once). (2) ~~The add-ons still carry sample sales
-  text as defaults~~: done 2026-12-23 (`fD23`), defaults come from the company's products/agent. (3) `apps/web/public/{ab_hormozi_ui,customer_care_ui,live_call_controls_ui,smart_dock_ui}.js`
-  are kept: no React screen does their job yet, and no page loads them. (4) Instant-Skip ON by default (12 s) is
+  text as defaults~~: done 2026-12-23 (`fD23`), defaults come from the company's products/agent. (3) the four unused `apps/web/public/*_ui.js` copies were removed 2026-12-23. (4) Instant-Skip ON by default (12 s) is
   unchanged. (5) The per-company engines are cached per API process (the API runs one process; with more
   processes, a change shows in the others after a restart).
 - Tests: `services/api/tests/test_addon_settings_per_company.py`, `tests/test_net_guard.py`, new cases in
   `test_call_intelligence.py` and voice-worker `test_call_intelligence_worker.py`.
-## 2026-12-22: Magic fill for the business profile (branch `fB22`, not pushed, not merged)
+## 2026-12-22: Magic fill for the business profile (branch `fB22`, merged, on main c2c7ef1)
 - **What the owner sees:** on **Workspace → Profile** and in **onboarding step 2** there is one box + one
   "عبّي / Fill" button. Paste a Google Maps link (also `maps.app.goo.gl` short links), a website, an
   Instagram/TikTok/X link, or type a few words. Nida reads it and fills: what you offer, business name, phone
@@ -87,7 +99,7 @@ Everything listed as "still open" in the verification below, except where noted:
 - Tests: API full suite passed (incl. 68 new in `tests/test_magic_fill.py`), ruff clean; web lint (0 errors),
   typecheck, 48 tests (6 new in `tests/magic-fill.test.ts`), production build. Screenshots checked: ar + en,
   desktop 1440×900 + mobile 390×844, profile and onboarding (empty, loading, filled, error).
-## 2026-12-22 — Social DMs & auto-commenting (branch `fC22`, not pushed, not merged)
+## 2026-12-22 — Social DMs & auto-commenting (branch `fC22`, merged, on main c2c7ef1)
 New **Social** screen in the sidebar (`/social`) and **Settings → Social**. In plain words:
 - **One place for DMs** from Instagram, X, TikTok and WhatsApp. They are saved in the same message list as the
   Inbox, so the Inbox shows them too (with the platform icon) and offers "Open in Social" to reply. Reply box,
@@ -134,7 +146,7 @@ Checked on branch `m22` (not pushed, not merged). Nothing from that push was rem
 - **Fixed — checks:** web lint error in `call-intelligence-panel.tsx`; ruff (904 API + 65 voice-worker errors):
   the 17 large add-on modules are listed in `extend-exclude` in each `pyproject.toml` (left as written so later
   pushes merge cleanly; lint them when next changed); the small routers/edited files were fixed.
-- **Still open (not fixed, needs a decision):** the add-on stores are global files/SQLite under
+- ~~**Still open:**~~ fixed 2026-12-22 (`fA22`, per-company `org_addon_settings`). Was: the add-on stores are global files/SQLite under
   `/data/uploads/*` (or `/tmp/nida_*`), **not per company** — on a multi-company server one admin's settings
   (e.g. Instant-Skip, One-Ring) apply to every company. `smart_keys` router is imported but never mounted.
   `apps/web/public/{ab_hormozi_ui,call_intelligence_ui,customer_care_ui,live_call_controls_ui,smart_dock_ui}.js`
@@ -246,7 +258,7 @@ Developer details (commands, test setup): `docs/DEVELOPMENT.md`. Design of the s
 - Not yet tried with real AI keys, a real modem/SIM, real payments, a real WhatsApp/email account, or on a real internet server with your domain (owner items above).
 - Voicemail thresholds, the modem restart and busy-vs-no-answer have only run on the pretend line; tune them on the real EC25.
 - Transfer to a human (and warm handoff) needs a second modem line: the API picks the person, the call is not bridged yet.
-- Social DMs (Phase 6) are not built.
+- Social DMs (Phase 6): built 2026-12-22 (`fC22`); needs owner Meta/X keys to go live.
 - See `docs/MASTER_CHECKLIST.md` → "Next items to build" for the short list.
 
 ## Where the code is (2026-12-19)

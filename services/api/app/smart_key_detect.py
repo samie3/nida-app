@@ -5,6 +5,7 @@ the provider by prefix + lightweight live probe (never logging raw secrets),
 append working keys to the active auto-rotation pool (never deleting existing
 keys), and return clean masked summaries only.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -15,9 +16,10 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any
 
 _AST = timezone(timedelta(hours=3))
 
@@ -37,7 +39,7 @@ def key_hash(raw_key: str) -> str:
     return hashlib.sha256((raw_key or "").strip().encode("utf-8")).hexdigest()[:16]
 
 
-PROVIDER_META: Dict[str, Dict[str, Any]] = {
+PROVIDER_META: dict[str, dict[str, Any]] = {
     "gemini": {
         "name": "Google Gemini",
         "badge": "LLM",
@@ -124,7 +126,7 @@ PROVIDER_META: Dict[str, Dict[str, Any]] = {
     },
 }
 
-AMBIGUOUS_SK_ORDER: Tuple[str, ...] = (
+AMBIGUOUS_SK_ORDER: tuple[str, ...] = (
     "deepseek",
     "openai",
     "minimax",
@@ -134,7 +136,7 @@ AMBIGUOUS_SK_ORDER: Tuple[str, ...] = (
     "cerebras",
 )
 
-_HINT_KEYWORDS: Tuple[Tuple[str, str], ...] = (
+_HINT_KEYWORDS: tuple[tuple[str, str], ...] = (
     ("deepseek", "deepseek"),
     ("minimax", "minimax"),
     ("openai", "openai"),
@@ -172,7 +174,7 @@ _KEY_TOKEN_RE = re.compile(
 )
 
 
-def _line_hint(line: str) -> Optional[str]:
+def _line_hint(line: str) -> str | None:
     low = (line or "").lower()
     for kw, prov in _HINT_KEYWORDS:
         if kw in low:
@@ -180,7 +182,7 @@ def _line_hint(line: str) -> Optional[str]:
     return None
 
 
-def classify_key_format(raw_key: str, hint: Optional[str] = None) -> Tuple[str, List[str]]:
+def classify_key_format(raw_key: str, hint: str | None = None) -> tuple[str, list[str]]:
     """Return (primary_provider_or_'ambiguous', probe_candidates) purely from format."""
     k = (raw_key or "").strip()
     if not k:
@@ -214,9 +216,9 @@ def classify_key_format(raw_key: str, hint: Optional[str] = None) -> Tuple[str, 
     return ("unknown", [])
 
 
-def extract_raw_keys(text: str) -> List[Tuple[str, Optional[str]]]:
+def extract_raw_keys(text: str) -> list[tuple[str, str | None]]:
     """Extract unique (raw_key, optional_provider_hint) pairs from pasted text."""
-    results: List[Tuple[str, Optional[str]]] = []
+    results: list[tuple[str, str | None]] = []
     seen: set[str] = set()
     for line in (text or "").splitlines():
         hint = _line_hint(line)
@@ -231,7 +233,7 @@ def extract_raw_keys(text: str) -> List[Tuple[str, Optional[str]]]:
             if hint and len(stripped) >= 24 and " " not in stripped and stripped.isascii():
                 found_in_line = [stripped]
         for tok in found_in_line:
-            t = tok.strip().rstrip(',;"\'')
+            t = tok.strip().rstrip(",;\"'")
             h = key_hash(t)
             if h in seen:
                 continue
@@ -240,7 +242,7 @@ def extract_raw_keys(text: str) -> List[Tuple[str, Optional[str]]]:
     return results
 
 
-def _http_probe(url: str, headers: Dict[str, str], timeout: float = 4.5) -> Tuple[int, int]:
+def _http_probe(url: str, headers: dict[str, str], timeout: float = 4.5) -> tuple[int, int]:
     """Perform a lightweight GET probe. Returns (http_status, latency_ms). 0 = network error."""
     t0 = time.monotonic()
     req = urllib.request.Request(url, headers={"User-Agent": "NidaKeyCheck/1.0", **headers}, method="GET")
@@ -254,9 +256,9 @@ def _http_probe(url: str, headers: Dict[str, str], timeout: float = 4.5) -> Tupl
         return (0, int((time.monotonic() - t0) * 1000))
 
 
-def _probe_single_provider(provider: str, raw_key: str, timeout: float = 4.5) -> Tuple[str, int, int]:
+def _probe_single_provider(provider: str, raw_key: str, timeout: float = 4.5) -> tuple[str, int, int]:
     """Probe one provider endpoint. Returns (status_label, http_code, latency_ms)."""
-    endpoints: List[Tuple[str, Dict[str, str]]] = []
+    endpoints: list[tuple[str, dict[str, str]]] = []
     if provider == "gemini":
         endpoints.append((f"https://generativelanguage.googleapis.com/v1beta/models?key={raw_key}", {}))
     elif provider == "groq":
@@ -264,11 +266,21 @@ def _probe_single_provider(provider: str, raw_key: str, timeout: float = 4.5) ->
     elif provider == "openrouter":
         endpoints.append(("https://openrouter.ai/api/v1/models", {"Authorization": f"Bearer {raw_key}"}))
     elif provider == "cartesia":
-        endpoints.append(("https://api.cartesia.ai/voices", {"X-API-Key": raw_key, "Cartesia-Version": "2024-06-10"}))
+        endpoints.append(
+            (
+                "https://api.cartesia.ai/voices",
+                {"X-API-Key": raw_key, "Cartesia-Version": "2024-06-10"},
+            )
+        )
     elif provider == "elevenlabs":
         endpoints.append(("https://api.elevenlabs.io/v1/user", {"xi-api-key": raw_key}))
     elif provider == "anthropic":
-        endpoints.append(("https://api.anthropic.com/v1/models", {"x-api-key": raw_key, "anthropic-version": "2023-06-01"}))
+        endpoints.append(
+            (
+                "https://api.anthropic.com/v1/models",
+                {"x-api-key": raw_key, "anthropic-version": "2023-06-01"},
+            )
+        )
     elif provider == "xai":
         endpoints.append(("https://api.x.ai/v1/models", {"Authorization": f"Bearer {raw_key}"}))
     elif provider == "deepseek":
@@ -281,7 +293,9 @@ def _probe_single_provider(provider: str, raw_key: str, timeout: float = 4.5) ->
     elif provider == "together":
         endpoints.append(("https://api.together.xyz/v1/models", {"Authorization": f"Bearer {raw_key}"}))
     elif provider == "fireworks":
-        endpoints.append(("https://api.fireworks.ai/inference/v1/models", {"Authorization": f"Bearer {raw_key}"}))
+        endpoints.append(
+            ("https://api.fireworks.ai/inference/v1/models", {"Authorization": f"Bearer {raw_key}"})
+        )
     elif provider == "mistral":
         endpoints.append(("https://api.mistral.ai/v1/models", {"Authorization": f"Bearer {raw_key}"}))
     elif provider == "cerebras":
@@ -309,10 +323,10 @@ def _probe_single_provider(provider: str, raw_key: str, timeout: float = 4.5) ->
 
 def detect_and_probe_key(
     raw_key: str,
-    hint: Optional[str] = None,
+    hint: str | None = None,
     probe: bool = True,
     timeout: float = 4.5,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Classify and optionally live-probe a single key. NEVER returns raw_key."""
     primary, candidates = classify_key_format(raw_key, hint=hint)
     masked = mask_key(raw_key)
@@ -345,8 +359,8 @@ def detect_and_probe_key(
             "probed": False,
         }
 
-    best_unverified: Optional[Dict[str, Any]] = None
-    last_result: Optional[Dict[str, Any]] = None
+    best_unverified: dict[str, Any] | None = None
+    last_result: dict[str, Any] | None = None
     for prov in candidates:
         st, code, ms = _probe_single_provider(prov, raw_key, timeout=timeout)
         meta = PROVIDER_META.get(prov, {"name": prov, "badge": "API"})
@@ -401,7 +415,7 @@ class SmartKeyStore:
         self.path = self.data_dir / "smart_keys.json"
         self._lock = threading.RLock()
 
-    def _load(self) -> Dict[str, Any]:
+    def _load(self) -> dict[str, Any]:
         if not self.path.exists():
             return {"version": 1, "keys": [], "updated_at": _iso_now()}
         try:
@@ -412,13 +426,13 @@ class SmartKeyStore:
             pass
         return {"version": 1, "keys": [], "updated_at": _iso_now()}
 
-    def _save(self, data: Dict[str, Any]) -> None:
+    def _save(self, data: dict[str, Any]) -> None:
         data["updated_at"] = _iso_now()
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
 
-    def _public_record(self, rec: Dict[str, Any]) -> Dict[str, Any]:
+    def _public_record(self, rec: dict[str, Any]) -> dict[str, Any]:
         prov = rec.get("provider", "unknown")
         meta = PROVIDER_META.get(prov, {"name": prov, "badge": "API", "color": "#64748B"})
         return {
@@ -434,12 +448,12 @@ class SmartKeyStore:
             "last_tested_at": rec.get("last_tested_at", ""),
         }
 
-    def list_summary(self) -> Dict[str, Any]:
+    def list_summary(self) -> dict[str, Any]:
         """Return masked keys + provider counts for UI pills (never raw keys)."""
         with self._lock:
             data = self._load()
             pub_keys = [self._public_record(r) for r in data.get("keys", [])]
-        counts: Dict[str, Dict[str, Any]] = {}
+        counts: dict[str, dict[str, Any]] = {}
         for k in pub_keys:
             p = k["provider"]
             if p not in counts:
@@ -476,8 +490,8 @@ class SmartKeyStore:
         *,
         probe: bool = True,
         timeout: float = 4.5,
-        on_key_added: Optional[Callable[[str, str, Dict[str, Any]], None]] = None,
-    ) -> Dict[str, Any]:
+        on_key_added: Callable[[str, str, dict[str, Any]], None] | None = None,
+    ) -> dict[str, Any]:
         """Parse pasted text, auto-detect & probe every key, append valid keys to pool."""
         extracted = extract_raw_keys(raw_text)
         if not extracted:
@@ -492,7 +506,7 @@ class SmartKeyStore:
                 "summary": self.list_summary(),
             }
 
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         added = 0
         duplicates = 0
         invalid = 0
@@ -550,12 +564,12 @@ class SmartKeyStore:
             "summary": self.list_summary(),
         }
 
-    def get_rotation_keys(self, providers: Optional[Tuple[str, ...]] = None) -> List[Tuple[str, str]]:
+    def get_rotation_keys(self, providers: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
         """Internal helper for LLM/voice modules to pull active/cooling keys for rotation."""
         with self._lock:
             data = self._load()
             keys = data.get("keys", [])
-        out: List[Tuple[str, str]] = []
+        out: list[tuple[str, str]] = []
         for r in keys:
             if not isinstance(r, dict):
                 continue
@@ -571,15 +585,24 @@ class SmartKeyStore:
 
 
 # OpenAI-compatible chat endpoints & default fast models for universal rotation
-_OPENAI_COMPAT_CHAT: Dict[str, Tuple[str, str]] = {
+_OPENAI_COMPAT_CHAT: dict[str, tuple[str, str]] = {
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"),
-    "openrouter": ("https://openrouter.ai/api/v1/chat/completions", "meta-llama/llama-3.3-70b-instruct:free"),
+    "openrouter": (
+        "https://openrouter.ai/api/v1/chat/completions",
+        "meta-llama/llama-3.3-70b-instruct:free",
+    ),
     "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-chat"),
     "openai": ("https://api.openai.com/v1/chat/completions", "gpt-4o-mini"),
     "minimax": ("https://api.minimax.chat/v1/text/chatcompletion_v2", "MiniMax-Text-01"),
     "xai": ("https://api.x.ai/v1/chat/completions", "grok-2-latest"),
-    "together": ("https://api.together.xyz/v1/chat/completions", "meta-llama/Llama-3.3-70B-Instruct-Turbo"),
-    "fireworks": ("https://api.fireworks.ai/inference/v1/chat/completions", "accounts/fireworks/models/llama-v3p3-70b-instruct"),
+    "together": (
+        "https://api.together.xyz/v1/chat/completions",
+        "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    ),
+    "fireworks": (
+        "https://api.fireworks.ai/inference/v1/chat/completions",
+        "accounts/fireworks/models/llama-v3p3-70b-instruct",
+    ),
     "mistral": ("https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"),
     "cerebras": ("https://api.cerebras.ai/v1/chat/completions", "llama-3.3-70b"),
 }
@@ -594,13 +617,15 @@ def call_provider_chat(
     temperature: float = 0.65,
     max_tokens: int = 160,
     timeout: float = 6.5,
-) -> Optional[str]:
+) -> str | None:
     """Call any supported LLM provider with a clean unified interface."""
     if provider == "gemini":
-        body = json.dumps({
-            "contents": [{"parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}],
-            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
-        }).encode("utf-8")
+        body = json.dumps(
+            {
+                "contents": [{"parts": [{"text": f"{system_prompt}\n\n{prompt}"}]}],
+                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+            }
+        ).encode("utf-8")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -609,12 +634,14 @@ def call_provider_chat(
             return txt or None
 
     if provider == "anthropic":
-        body = json.dumps({
-            "model": "claude-3-5-haiku-latest",
-            "max_tokens": max_tokens,
-            "system": system_prompt,
-            "messages": [{"role": "user", "content": prompt}],
-        }).encode("utf-8")
+        body = json.dumps(
+            {
+                "model": "claude-3-5-haiku-latest",
+                "max_tokens": max_tokens,
+                "system": system_prompt,
+                "messages": [{"role": "user", "content": prompt}],
+            }
+        ).encode("utf-8")
         req = urllib.request.Request(
             "https://api.anthropic.com/v1/messages",
             data=body,
@@ -632,15 +659,17 @@ def call_provider_chat(
 
     if provider in _OPENAI_COMPAT_CHAT:
         url, model = _OPENAI_COMPAT_CHAT[provider]
-        body = json.dumps({
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        }).encode("utf-8")
+        body = json.dumps(
+            {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+        ).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=body,

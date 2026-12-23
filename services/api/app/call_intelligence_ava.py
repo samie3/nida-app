@@ -16,6 +16,7 @@ Features:
   6. Smart Disqualification Auto-Hangup (Not-Interested, 30s Silence, Off-Topic / Emotional / Hostile).
   7. Quick 3-Step Onboarding Readiness Status & Dismiss persistence.
 """
+
 from __future__ import annotations
 
 import json
@@ -23,9 +24,10 @@ import os
 import re
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from collections.abc import Callable
+from typing import Any
 
-DEFAULT_SETTINGS: Dict[str, Any] = {
+DEFAULT_SETTINGS: dict[str, Any] = {
     # Core AVA + EC25
     "auto_hangup_enabled": True,
     "graceful_farewell_drain_s": 3.5,
@@ -165,7 +167,7 @@ BUSINESS_RELEVANT_RE = re.compile(
 )
 
 
-def _company_terms(cfg: Dict[str, Any]) -> List[str]:
+def _company_terms(cfg: dict[str, Any]) -> list[str]:
     """The company's own product words: `business_keywords` in the settings, else its products."""
     terms = cfg.get("business_keywords")
     if not isinstance(terms, list) or not terms:
@@ -178,14 +180,14 @@ def _company_terms(cfg: Dict[str, Any]) -> List[str]:
     return [t for t in (_normalize_text(str(x)).lower() for x in terms) if len(t) >= 3]
 
 
-def is_business_relevant(text: str, cfg: Optional[Dict[str, Any]] = None) -> bool:
+def is_business_relevant(text: str, cfg: dict[str, Any] | None = None) -> bool:
     if BUSINESS_RELEVANT_RE.search(text):
         return True
     low = text.lower()
     return any(t in low for t in _company_terms(cfg or {}))
 
 
-FAREWELL_LINES: Dict[str, str] = {
+FAREWELL_LINES: dict[str, str] = {
     "ar-SA": "يعطيك العافية، تشرفت بتواصلك وفي أمان الله.",
     "ar": "شكرا لتواصلك معنا، يومك سعيد ومع السلامة.",
     "en": "Thank you for your time. Have a wonderful day, goodbye!",
@@ -194,7 +196,7 @@ FAREWELL_LINES: Dict[str, str] = {
     "tl": "Salamat sa inyong oras, paalam po!",
 }
 
-NOT_INTERESTED_EXIT_LINES: Dict[str, str] = {
+NOT_INTERESTED_EXIT_LINES: dict[str, str] = {
     "ar-SA": "ولا يهمك، شكرا على وقتك وبالتوفيق إن شاء الله، في أمان الله.",
     "ar": "ولا يهمك، شكرا على وقتك وبالتوفيق، مع السلامة.",
     "en": "No problem at all, thank you for your time and have a great day. Goodbye.",
@@ -203,7 +205,7 @@ NOT_INTERESTED_EXIT_LINES: Dict[str, str] = {
     "tl": "Walang problema po, salamat sa oras ninyo. Paalam!",
 }
 
-OFFTOPIC_EXIT_LINES: Dict[str, str] = {
+OFFTOPIC_EXIT_LINES: dict[str, str] = {
     "ar-SA": "اعذرني، شكله الوقت مو مناسب الحين، شكرا لك وفي أمان الله.",
     "ar": "اعذرني، شكله الوقت مو مناسب الحين، شكرا لك ومع السلامة.",
     "en": "Thank you for your time, it seems now isn't a good fit. Have a good day, goodbye.",
@@ -212,7 +214,7 @@ OFFTOPIC_EXIT_LINES: Dict[str, str] = {
     "tl": "Pasensya na po, mukhang hindi po ito ang tamang oras. Paalam!",
 }
 
-LANGUAGE_PROFILES: Dict[str, Dict[str, str]] = {
+LANGUAGE_PROFILES: dict[str, dict[str, str]] = {
     "ar-SA": {
         "name": "Saudi Arabic",
         "voice": "noura",
@@ -249,12 +251,19 @@ SAUDI_MARKERS_RE = re.compile(
     r"(?:وش|ايش|إيش|أبغى|ابغى|أبي|ابي|يعطيك\s*العافي|هلا|والله|تمام|ريال|السعودي|الرياض|جدة|الدمام|ودي|عشان|الحين|زين|طيب)",
     re.IGNORECASE,
 )
-URDU_SCRIPT_RE = re.compile(r"[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06CC\u06D2]")
+URDU_SCRIPT_RE = re.compile(
+    r"[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1\u06CC\u06D2]"
+)
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 ARABIC_SCRIPT_RE = re.compile(r"[\u0600-\u06FF]")
 LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
-TAGALOG_WORDS_RE = re.compile(r"\b(?:po|opo|salamat|kumusta|magandang|hindi|oo|pwede|magkano|saan|kailangan)\b", re.IGNORECASE)
-ROMAN_URDU_HI_RE = re.compile(r"\b(?:kya|hai|nahi|shukriya|kaise|kitna|chahiye|theek|acha|bhai|ji|dhanyavaad|namaste)\b", re.IGNORECASE)
+TAGALOG_WORDS_RE = re.compile(
+    r"\b(?:po|opo|salamat|kumusta|magandang|hindi|oo|pwede|magkano|saan|kailangan)\b", re.IGNORECASE
+)
+ROMAN_URDU_HI_RE = re.compile(
+    r"\b(?:kya|hai|nahi|shukriya|kaise|kitna|chahiye|theek|acha|bhai|ji|dhanyavaad|namaste)\b",
+    re.IGNORECASE,
+)
 
 CLCC_STATES = {
     0: "active",
@@ -267,7 +276,10 @@ CLCC_STATES = {
 }
 
 CEND_RE = re.compile(r"[\^+]CEND:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?", re.IGNORECASE)
-CLCC_RE = re.compile(r"\+CLCC:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*\"([^\"]*)\")?", re.IGNORECASE)
+CLCC_RE = re.compile(
+    r"\+CLCC:\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*\"([^\"]*)\")?",
+    re.IGNORECASE,
+)
 
 
 def _normalize_text(text: str) -> str:
@@ -277,8 +289,8 @@ def _normalize_text(text: str) -> str:
 def detect_caller_language(
     text: str,
     current_lang: str = "ar-SA",
-    supported: Optional[List[str]] = None,
-) -> Dict[str, Any]:
+    supported: list[str] | None = None,
+) -> dict[str, Any]:
     """Fast (<1ms), zero-API caller language detector."""
     cleaned = _normalize_text(text)
     allowed = set(supported or DEFAULT_SETTINGS["supported_languages"])
@@ -327,8 +339,8 @@ def evaluate_dial_skip(
     modem_event: str = "",
     ring_elapsed_s: float = 0.0,
     is_voicemail: bool = False,
-    settings: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """
     Instant-Skip Mode evaluator:
     Immediately skip voicemail, busy, no-carrier, or dead rings and move to the next number.
@@ -352,7 +364,11 @@ def evaluate_dial_skip(
         if "NO DIALTONE" in ev:
             return {"skip": True, "reason": "instant_skip_no_dialtone", "next_delay_s": next_delay}
         if "REJECT" in ev or "VOICEMAIL" in ev:
-            return {"skip": True, "reason": "instant_skip_voicemail_or_rejected", "next_delay_s": next_delay}
+            return {
+                "skip": True,
+                "reason": "instant_skip_voicemail_or_rejected",
+                "next_delay_s": next_delay,
+            }
         if CEND_RE.search(ev):
             return {"skip": True, "reason": "instant_skip_cend", "next_delay_s": next_delay}
 
@@ -366,9 +382,9 @@ def evaluate_dial_skip(
 def evaluate_one_ring_cutoff(
     dial_elapsed_s: float,
     clcc_state: Any = None,
-    settings: Optional[Dict[str, Any]] = None,
-    alert_elapsed_s: Optional[float] = None,
-) -> Dict[str, Any]:
+    settings: dict[str, Any] | None = None,
+    alert_elapsed_s: float | None = None,
+) -> dict[str, Any]:
     """
     One-Ring Missed-Call Mode evaluator (DEFAULT OFF):
     When ON, sends AT+CHUP right after 1 ring before answer so SIM balance cost is 0 SAR.
@@ -376,7 +392,12 @@ def evaluate_one_ring_cutoff(
     cfg = {**DEFAULT_SETTINGS, **(settings or {})}
     next_delay = float(cfg.get("inter_call_delay_s", 0.5))
     if not cfg.get("one_ring_hangup_enabled", False):
-        return {"hangup_now": False, "reason": "disabled", "log_outcome": "", "next_delay_s": next_delay}
+        return {
+            "hangup_now": False,
+            "reason": "disabled",
+            "log_outcome": "",
+            "next_delay_s": next_delay,
+        }
 
     # Normalize clcc_state (int 0..6 or string)
     state_str = ""
@@ -411,7 +432,12 @@ def evaluate_one_ring_cutoff(
             "log_outcome": "one_ring_ping",
             "next_delay_s": next_delay,
         }
-    return {"hangup_now": False, "reason": "waiting_one_ring", "log_outcome": "", "next_delay_s": next_delay}
+    return {
+        "hangup_now": False,
+        "reason": "waiting_one_ring",
+        "log_outcome": "",
+        "next_delay_s": next_delay,
+    }
 
 
 def evaluate_smart_disqualification(
@@ -420,8 +446,8 @@ def evaluate_smart_disqualification(
     turn_index: int = 1,
     offtopic_strikes: int = 0,
     current_lang: str = "ar-SA",
-    settings: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """
     Smart Disqualification Auto-Hangup:
       - Not-Interested / Refusal (hangup_on_not_interested)
@@ -518,8 +544,8 @@ def evaluate_turn_hangup(
     turn_index: int = 1,
     current_lang: str = "ar-SA",
     offtopic_strikes: int = 0,
-    settings: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """
     Decide whether the current call turn should cleanly end the call.
     Combines AVA goodbye/LLM signals + Smart Disqualification (Not-Interested / Off-Topic / Hostile).
@@ -650,8 +676,8 @@ def evaluate_dead_air(
     silence_seconds: float,
     *,
     after_goodbye: bool = False,
-    settings: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Safety guard: 30s silence auto-hangup (configurable) so no call stays stuck on dead air."""
     cfg = {**DEFAULT_SETTINGS, **(settings or {})}
     if not cfg.get("auto_hangup_enabled", True):
@@ -667,7 +693,7 @@ def evaluate_dead_air(
     return {"should_hangup": False, "reason": "within_limit", "threshold_s": threshold}
 
 
-def parse_ec25_disconnect_state(raw_line: str) -> Dict[str, Any]:
+def parse_ec25_disconnect_state(raw_line: str) -> dict[str, Any]:
     """Parse Quectel EC25 AT/URC disconnect and call-state lines (asterisk-chan-quectel)."""
     line = (raw_line or "").strip()
     upper = line.upper()
@@ -675,11 +701,29 @@ def parse_ec25_disconnect_state(raw_line: str) -> Dict[str, Any]:
         return {"recognized": False, "disconnected": False, "state": "unknown", "needs_chup": False}
 
     if "NO CARRIER" in upper:
-        return {"recognized": True, "disconnected": True, "state": "released", "cause": "no_carrier", "needs_chup": False}
+        return {
+            "recognized": True,
+            "disconnected": True,
+            "state": "released",
+            "cause": "no_carrier",
+            "needs_chup": False,
+        }
     if re.search(r"\bBUSY\b", upper):
-        return {"recognized": True, "disconnected": True, "state": "released", "cause": "busy", "needs_chup": False}
+        return {
+            "recognized": True,
+            "disconnected": True,
+            "state": "released",
+            "cause": "busy",
+            "needs_chup": False,
+        }
     if "NO ANSWER" in upper:
-        return {"recognized": True, "disconnected": True, "state": "released", "cause": "no_answer", "needs_chup": False}
+        return {
+            "recognized": True,
+            "disconnected": True,
+            "state": "released",
+            "cause": "no_answer",
+            "needs_chup": False,
+        }
 
     m_cend = CEND_RE.search(line)
     if m_cend:
@@ -715,9 +759,9 @@ def parse_ec25_disconnect_state(raw_line: str) -> Dict[str, Any]:
 
 def clean_ec25_hangup(
     send_at_fn: Callable[[str], str],
-    wait_drain_fn: Optional[Callable[[float], None]] = None,
+    wait_drain_fn: Callable[[float], None] | None = None,
     drain_s: float = 3.5,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Gracefully drain farewell TTS audio, issue AT+CHUP, and verify via AT+CLCC."""
     if wait_drain_fn is not None and drain_s > 0:
         try:
@@ -746,7 +790,7 @@ def clean_ec25_hangup(
     }
 
 
-def settings_from_saved(raw: Any) -> Dict[str, Any]:
+def settings_from_saved(raw: Any) -> dict[str, Any]:
     """Live settings from a saved state file (defaults + saved values), as `CallIntelligenceStore` loads them."""
     merged = dict(DEFAULT_SETTINGS)
     s = raw.get("settings") if isinstance(raw, dict) else None
@@ -767,7 +811,7 @@ class CallIntelligenceStore:
         self.app_name = app_name
         self.path = os.path.join(data_dir, "call_intelligence_ava.json")
         self._lock = threading.Lock()
-        self._state: Dict[str, Any] = {
+        self._state: dict[str, Any] = {
             "settings": dict(DEFAULT_SETTINGS),
             "onboarding_dismissed": False,
             "metrics": {
@@ -787,7 +831,7 @@ class CallIntelligenceStore:
     def _load(self) -> None:
         try:
             if os.path.exists(self.path):
-                with open(self.path, "r", encoding="utf-8") as fh:
+                with open(self.path, encoding="utf-8") as fh:
                     raw = json.load(fh)
                 if isinstance(raw, dict):
                     if isinstance(raw.get("settings"), dict):
@@ -810,11 +854,11 @@ class CallIntelligenceStore:
         except Exception:
             pass
 
-    def get_settings(self) -> Dict[str, Any]:
+    def get_settings(self) -> dict[str, Any]:
         with self._lock:
             return dict(self._state["settings"])
 
-    def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             cur = dict(self._state["settings"])
             bool_keys = (
@@ -833,9 +877,13 @@ class CallIntelligenceStore:
                     cur[k] = bool(patch[k])
 
             if "graceful_farewell_drain_s" in patch:
-                cur["graceful_farewell_drain_s"] = round(max(1.0, min(8.0, float(patch["graceful_farewell_drain_s"]))), 1)
+                cur["graceful_farewell_drain_s"] = round(
+                    max(1.0, min(8.0, float(patch["graceful_farewell_drain_s"]))), 1
+                )
             if "silence_after_goodbye_s" in patch:
-                cur["silence_after_goodbye_s"] = round(max(0.5, min(6.0, float(patch["silence_after_goodbye_s"]))), 1)
+                cur["silence_after_goodbye_s"] = round(
+                    max(0.5, min(6.0, float(patch["silence_after_goodbye_s"]))), 1
+                )
             if "dead_air_timeout_s" in patch:
                 val = round(max(8.0, min(90.0, float(patch["dead_air_timeout_s"]))), 1)
                 cur["dead_air_timeout_s"] = val
@@ -845,13 +893,17 @@ class CallIntelligenceStore:
                 cur["dead_air_timeout_s"] = val
                 cur["max_dead_air_disconnect_s"] = val
             if "fast_ring_timeout_s" in patch:
-                cur["fast_ring_timeout_s"] = round(max(6.0, min(30.0, float(patch["fast_ring_timeout_s"]))), 1)
+                cur["fast_ring_timeout_s"] = round(
+                    max(6.0, min(30.0, float(patch["fast_ring_timeout_s"]))), 1
+                )
             if "inter_call_delay_s" in patch:
                 cur["inter_call_delay_s"] = round(max(0.0, min(5.0, float(patch["inter_call_delay_s"]))), 1)
             if "one_ring_duration_s" in patch:
                 cur["one_ring_duration_s"] = round(max(3.0, min(6.5, float(patch["one_ring_duration_s"]))), 1)
             if "one_ring_alert_hold_s" in patch:
-                cur["one_ring_alert_hold_s"] = round(max(0.8, min(3.5, float(patch["one_ring_alert_hold_s"]))), 1)
+                cur["one_ring_alert_hold_s"] = round(
+                    max(0.8, min(3.5, float(patch["one_ring_alert_hold_s"]))), 1
+                )
             if "offtopic_strike_limit" in patch:
                 cur["offtopic_strike_limit"] = max(1, min(5, int(patch["offtopic_strike_limit"])))
             if "default_language" in patch and str(patch["default_language"]) in LANGUAGE_PROFILES:
@@ -873,7 +925,7 @@ class CallIntelligenceStore:
             self._save()
             return bool(self._state["onboarding_dismissed"])
 
-    def get_onboarding_status(self, checks: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def get_onboarding_status(self, checks: dict[str, Any] | None = None) -> dict[str, Any]:
         c = checks or {}
         hw_ok = bool(c.get("hardware_ready", True))
         hw_detail = str(c.get("hardware_detail") or ("EC25 Ready" if hw_ok else "Connect EC25 Modem"))
@@ -883,9 +935,27 @@ class CallIntelligenceStore:
         kb_detail = str(c.get("kb_detail") or ("KB & Leads Ready" if kb_ok else "Add Business KB / Leads"))
 
         steps = [
-            {"id": "hardware", "step": 1, "title": "المودم والخط", "done": hw_ok, "detail": hw_detail},
-            {"id": "ai_voice", "step": 2, "title": "مفاتيح AI والصوت (نورة)", "done": ai_ok, "detail": ai_detail},
-            {"id": "kb_leads", "step": 3, "title": "بيانات النشاط والأرقام", "done": kb_ok, "detail": kb_detail},
+            {
+                "id": "hardware",
+                "step": 1,
+                "title": "المودم والخط",
+                "done": hw_ok,
+                "detail": hw_detail,
+            },
+            {
+                "id": "ai_voice",
+                "step": 2,
+                "title": "مفاتيح AI والصوت (نورة)",
+                "done": ai_ok,
+                "detail": ai_detail,
+            },
+            {
+                "id": "kb_leads",
+                "step": 3,
+                "title": "بيانات النشاط والأرقام",
+                "done": kb_ok,
+                "detail": kb_detail,
+            },
         ]
         # `ready` (what the web reads) mirrors `done`; `href` is the page that fixes a step that is not ready.
         links = c.get("links") or {}
@@ -939,7 +1009,7 @@ class CallIntelligenceStore:
         turn_index: int = 1,
         current_lang: str = "ar-SA",
         offtopic_strikes: int = 0,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings()
         if cfg.get("auto_language_detect", True):
             lang_info = detect_caller_language(user_text, current_lang, cfg.get("supported_languages"))
@@ -970,7 +1040,7 @@ class CallIntelligenceStore:
             "settings": cfg,
         }
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         with self._lock:
             return {
                 "ok": True,

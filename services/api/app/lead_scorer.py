@@ -2,6 +2,7 @@
 
 Pure Python, zero external dependencies, editable per-client Knowledge Base (empty name/domain = the company's own).
 """
+
 from __future__ import annotations
 
 import json
@@ -18,28 +19,124 @@ DEFAULT_KB: dict[str, Any] = {
     "keywords": [],
     "categories": [],
     "exclude_keywords": [
-        "حساب شخصي", "personal blog", "fan page", "meme", "ميمز", "نكت",
-        "spam", "giveaway", "free followers", "رشق", "زيادة متابعين",
-        "حساب وهمي", "fake", "bot account", "18+", "adult",
+        "حساب شخصي",
+        "personal blog",
+        "fan page",
+        "meme",
+        "ميمز",
+        "نكت",
+        "spam",
+        "giveaway",
+        "free followers",
+        "رشق",
+        "زيادة متابعين",
+        "حساب وهمي",
+        "fake",
+        "bot account",
+        "18+",
+        "adult",
     ],
 }
 
 _KSA_TOKENS = (
-    "saudi", "ksa", "riyadh", "jeddah", "dammam", "khobar", "makkah", "mecca",
-    "madinah", "medina", "taif", "abha", "qassim", "tabuk", "jubail", ".sa", "+966", "00966",
-    "السعودية", "السعوديه", "الرياض", "جدة", "جده", "الدمام", "الخبر", "مكة", "مكه",
-    "المدينة", "المدينه", "الطائف", "أبها", "ابها", "القصيم", "تبوك", "الجبيل", "المملكة",
+    "saudi",
+    "ksa",
+    "riyadh",
+    "jeddah",
+    "dammam",
+    "khobar",
+    "makkah",
+    "mecca",
+    "madinah",
+    "medina",
+    "taif",
+    "abha",
+    "qassim",
+    "tabuk",
+    "jubail",
+    ".sa",
+    "+966",
+    "00966",
+    "السعودية",
+    "السعوديه",
+    "الرياض",
+    "جدة",
+    "جده",
+    "الدمام",
+    "الخبر",
+    "مكة",
+    "مكه",
+    "المدينة",
+    "المدينه",
+    "الطائف",
+    "أبها",
+    "ابها",
+    "القصيم",
+    "تبوك",
+    "الجبيل",
+    "المملكة",
 )
 _GCC_TOKENS = (
-    "uae", "dubai", "abu dhabi", "kuwait", "qatar", "doha", "bahrain", "oman", "muscat",
-    "+971", "+965", "+974", "+973", "+968",
-    "الإمارات", "الامارات", "دبي", "الكويت", "قطر", "الدوحة", "البحرين", "عمان", "مسقط", "الخليج",
+    "uae",
+    "dubai",
+    "abu dhabi",
+    "kuwait",
+    "qatar",
+    "doha",
+    "bahrain",
+    "oman",
+    "muscat",
+    "+971",
+    "+965",
+    "+974",
+    "+973",
+    "+968",
+    "الإمارات",
+    "الامارات",
+    "دبي",
+    "الكويت",
+    "قطر",
+    "الدوحة",
+    "البحرين",
+    "عمان",
+    "مسقط",
+    "الخليج",
 )
-_ECOM_STORE_TOKENS = ("salla.sa", "salla.com", "zid.store", "zid.sa", "shopify", "woocommerce", "متجر", "store", "shop")
+_ECOM_STORE_TOKENS = (
+    "salla.sa",
+    "salla.com",
+    "zid.store",
+    "zid.sa",
+    "shopify",
+    "woocommerce",
+    "متجر",
+    "store",
+    "shop",
+)
 _BUYER_INTENT_TOKENS = (
-    "whatsapp", "واتساب", "واتس", "للطلب", "اطلب", "order", "dm for", "للإعلان", "للاعلان",
-    "ads", "hiring", "توظيف", "نبحث عن", "فرع", "فروع", "branch", "delivery", "توصيل",
-    "interested", "callback", "ready_to_pay", "مهتم", "جاهز",
+    "whatsapp",
+    "واتساب",
+    "واتس",
+    "للطلب",
+    "اطلب",
+    "order",
+    "dm for",
+    "للإعلان",
+    "للاعلان",
+    "ads",
+    "hiring",
+    "توظيف",
+    "نبحث عن",
+    "فرع",
+    "فروع",
+    "branch",
+    "delivery",
+    "توصيل",
+    "interested",
+    "callback",
+    "ready_to_pay",
+    "مهتم",
+    "جاهز",
 )
 
 
@@ -52,7 +149,15 @@ def _norm(text: str) -> str:
 
 # Neutral business words used only when the company has no products/sector yet (no business names).
 GENERIC_KEYWORDS: list[str] = [
-    "شركة", "مؤسسة", "خدمات", "منتجات", "مبيعات", "business", "company", "services", "products",
+    "شركة",
+    "مؤسسة",
+    "خدمات",
+    "منتجات",
+    "مبيعات",
+    "business",
+    "company",
+    "services",
+    "products",
 ]
 
 
@@ -162,12 +267,16 @@ def score_lead(lead: dict[str, Any], kb: dict[str, Any] | None = None) -> dict[s
         kwn = _norm(kw)
         if kwn and kwn in blob:
             kw_hits += 1
-    cat_hit = any(_norm(c) in cat_norm or (_norm(c) and _norm(c) in blob) for c in active_kb.get("categories", []))
+    cat_hit = any(
+        _norm(c) in cat_norm or (_norm(c) and _norm(c) in blob) for c in active_kb.get("categories", [])
+    )
     niche_pts = min(35, kw_hits * 7 + (10 if cat_hit else 0))
 
     # 2. Target geography / Saudi & GCC signal (0-15)
     geo_blob = _norm(" ".join([city, phone, website, bio, name]))
-    if any(_norm(t) in geo_blob for t in _KSA_TOKENS) or re.search(r"(?:\+?966|05\d{8})", phone.replace(" ", "")):
+    if any(_norm(t) in geo_blob for t in _KSA_TOKENS) or re.search(
+        r"(?:\+?966|05\d{8})", phone.replace(" ", "")
+    ):
         geo_pts = 15
         geo_tag = ("pin", "السعودية", "KSA")
     elif any(_norm(t) in geo_blob for t in _GCC_TOKENS):
@@ -194,7 +303,11 @@ def score_lead(lead: dict[str, Any], kb: dict[str, Any] | None = None) -> dict[s
         contact_pts += 3
     recent_days = lead.get("recent_post_days")
     followers = int(lead.get("followers") or 0)
-    if (isinstance(recent_days, (int, float)) and recent_days <= 30) or followers >= 500 or lead.get("active"):
+    if (
+        (isinstance(recent_days, (int, float)) and recent_days <= 30)
+        or followers >= 500
+        or lead.get("active")
+    ):
         contact_pts += 6
     contact_pts = min(25, contact_pts)
 
@@ -210,7 +323,9 @@ def score_lead(lead: dict[str, Any], kb: dict[str, Any] | None = None) -> dict[s
         intent_pts += 4
     if rating >= 4.0 and reviews >= 5:
         intent_pts += 3
-    if any(t in _norm(status + " " + tags) for t in ("interested", "callback", "ready_to_pay", "مهتم", "جاهز")):
+    if any(
+        t in _norm(status + " " + tags) for t in ("interested", "callback", "ready_to_pay", "مهتم", "جاهز")
+    ):
         intent_pts += 10
     if is_ecom_store:
         intent_pts += 5

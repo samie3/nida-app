@@ -13,8 +13,8 @@ import json
 import os
 import re
 import threading
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 
 _LOCK = threading.RLock()
 
@@ -34,7 +34,7 @@ _DEFAULT_GREETING = (
 )
 
 
-def _greeting(dm: Dict[str, Any]) -> str:
+def _greeting(dm: dict[str, Any]) -> str:
     """The menu greeting; the built-in one welcomes the caller to the company by its own name."""
     text = str(dm.get("greeting_text") or _DEFAULT_GREETING)
     if text.strip() != _DEFAULT_GREETING.strip():
@@ -49,7 +49,7 @@ def _greeting(dm: Dict[str, Any]) -> str:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def normalize_phone(phone: str) -> str:
@@ -72,7 +72,7 @@ def normalize_phone(phone: str) -> str:
     return ("+" if keep_plus else "") + digits
 
 
-def build_at_ccfc_commands(enabled: bool, mode: str = "unconditional", target_number: str = "") -> List[str]:
+def build_at_ccfc_commands(enabled: bool, mode: str = "unconditional", target_number: str = "") -> list[str]:
     """Build standard 3GPP TS 27.007 AT+CCFC call-forwarding commands (never opens serial)."""
     reason = _CCFC_REASONS.get(str(mode or "unconditional").lower(), 0)
     if not enabled:
@@ -86,7 +86,9 @@ def build_at_ccfc_commands(enabled: bool, mode: str = "unconditional", target_nu
     return [f'AT+CCFC={reason},3,"{norm}",{num_type},1']
 
 
-def build_human_transfer_plan(target_number: str, caller_number: str = "", strategy: str = "chld_merge_with_bridge_fallback") -> Dict[str, Any]:
+def build_human_transfer_plan(
+    target_number: str, caller_number: str = "", strategy: str = "chld_merge_with_bridge_fallback"
+) -> dict[str, Any]:
     """Build the fastest EC25 + Saudi carrier human transfer/merge execution plan."""
     norm_target = normalize_phone(target_number)
     norm_caller = normalize_phone(caller_number)
@@ -105,9 +107,21 @@ def build_human_transfer_plan(target_number: str, caller_number: str = "", strat
         "primary_method": "ec25_at_chld_conference_merge",
         "at_sequence": [
             {"step": 1, "cmd": "AT+CHLD=2", "purpose": "Place inbound caller on hold"},
-            {"step": 2, "cmd": f"ATD{norm_target};", "purpose": "Dial Veo / human support agent fast"},
-            {"step": 3, "cmd": "AT+CHLD=3", "purpose": "Merge caller + human support into 3-way live conference"},
-            {"step": 4, "cmd": "AT+CHLD=4", "purpose": "Optional ECT handoff (if carrier supports explicit call transfer)"},
+            {
+                "step": 2,
+                "cmd": f"ATD{norm_target};",
+                "purpose": "Dial Veo / human support agent fast",
+            },
+            {
+                "step": 3,
+                "cmd": "AT+CHLD=3",
+                "purpose": "Merge caller + human support into 3-way live conference",
+            },
+            {
+                "step": 4,
+                "cmd": "AT+CHLD=4",
+                "purpose": "Optional ECT handoff (if carrier supports explicit call transfer)",
+            },
         ],
         "fallback_method": "software_audio_bridge_or_fast_callback",
         "fallback_steps": [
@@ -128,7 +142,7 @@ class InboundDTMFRouter:
         self._ensure_initialized()
 
     @staticmethod
-    def _default_settings() -> Dict[str, Any]:
+    def _default_settings() -> dict[str, Any]:
         return {
             "enabled": False,
             "direct_forwarding": {
@@ -176,7 +190,7 @@ class InboundDTMFRouter:
             "updated_at": _utc_now(),
         }
 
-    def _write_atomic(self, cfg: Dict[str, Any]) -> None:
+    def _write_atomic(self, cfg: dict[str, Any]) -> None:
         cfg["updated_at"] = _utc_now()
         tmp = self.file_path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -188,11 +202,11 @@ class InboundDTMFRouter:
             if not os.path.isfile(self.file_path):
                 self._write_atomic(self._default_settings())
 
-    def get_settings(self) -> Dict[str, Any]:
+    def get_settings(self) -> dict[str, Any]:
         with _LOCK:
             self._ensure_initialized()
             try:
-                with open(self.file_path, "r", encoding="utf-8") as f:
+                with open(self.file_path, encoding="utf-8") as f:
                     raw = json.load(f)
                 base = self._default_settings()
                 if isinstance(raw, dict):
@@ -213,7 +227,7 @@ class InboundDTMFRouter:
             except Exception:
                 return self._default_settings()
 
-    def save_settings(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def save_settings(self, payload: dict[str, Any]) -> dict[str, Any]:
         with _LOCK:
             cfg = self.get_settings()
             if "enabled" in payload:
@@ -254,10 +268,23 @@ class InboundDTMFRouter:
                 if "invalid_fallback" in dm_in:
                     dm["invalid_fallback"] = str(dm_in["invalid_fallback"] or "repeat_then_ai").strip()
                 if isinstance(dm_in.get("digit_map"), dict):
-                    clean_map: Dict[str, Dict[str, Any]] = {}
+                    clean_map: dict[str, dict[str, Any]] = {}
                     for k, v in dm_in["digit_map"].items():
                         digit = str(k).strip()
-                        if digit not in ("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "#"):
+                        if digit not in (
+                            "0",
+                            "1",
+                            "2",
+                            "3",
+                            "4",
+                            "5",
+                            "6",
+                            "7",
+                            "8",
+                            "9",
+                            "*",
+                            "#",
+                        ):
                             continue
                         if not isinstance(v, dict):
                             continue
@@ -281,7 +308,7 @@ class InboundDTMFRouter:
         override_target: str = "",
         dry_run: bool = True,
         live_controls: Any = None,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Safely evaluate a DTMF keypad press (dry-run by default; zero COM12 access)."""
         cfg = self.get_settings()
         d = str(digit or "").strip()
@@ -289,7 +316,7 @@ class InboundDTMFRouter:
         df = cfg["direct_forwarding"]
         entry = dm["digit_map"].get(d)
 
-        result: Dict[str, Any] = {
+        result: dict[str, Any] = {
             "ok": True,
             "dry_run": bool(dry_run),
             "master_enabled": bool(cfg["enabled"]),
@@ -313,7 +340,9 @@ class InboundDTMFRouter:
         result["announce"] = entry.get("announce", "")
 
         if action == "human_transfer_merge":
-            target = normalize_phone(override_target or entry.get("target") or dm.get("human_support_number") or "")
+            target = normalize_phone(
+                override_target or entry.get("target") or dm.get("human_support_number") or ""
+            )
             plan = build_human_transfer_plan(
                 target_number=target,
                 caller_number=caller_number,
@@ -326,7 +355,13 @@ class InboundDTMFRouter:
                 "target_number": target,
                 "digit": d,
             }
-            if not dry_run and cfg["enabled"] and dm["enabled"] and live_controls is not None and plan.get("ready"):
+            if (
+                not dry_run
+                and cfg["enabled"]
+                and dm["enabled"]
+                and live_controls is not None
+                and plan.get("ready")
+            ):
                 # Delegate strictly to live_call_controls (never open COM port here)
                 if hasattr(live_controls, "request_transfer"):
                     result["delegated"] = live_controls.request_transfer(target)
@@ -348,7 +383,9 @@ class InboundDTMFRouter:
             result["route_to"] = "active_ai_voice_agent"
 
         if df.get("enabled") and df.get("target_number"):
-            result["direct_forwarding_at_commands"] = build_at_ccfc_commands(True, df["mode"], df["target_number"])
+            result["direct_forwarding_at_commands"] = build_at_ccfc_commands(
+                True, df["mode"], df["target_number"]
+            )
         else:
             result["direct_forwarding_at_commands"] = []
 

@@ -5,6 +5,7 @@
 - Automatic A/B Winner Carry-Forward (80% proven winner / 20% fresh challenger).
 Pure Python stdlib — zero external dependencies, zero paid APIs.
 """
+
 from __future__ import annotations
 
 import json
@@ -13,15 +14,16 @@ import random
 import re
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
-
+from typing import Any
 
 # =============================================================================
 # PART 1: QUECTEL EC25 SIGNAL & AUDIO OPTIMIZER (IDLE-ONLY SAFE)
 # =============================================================================
 
-def parse_csq(raw: str) -> Dict[str, Any]:
+
+def parse_csq(raw: str) -> dict[str, Any]:
     """Parse AT+CSQ response into rssi, ber, dBm, 0-5 bars, and quality label."""
     m = re.search(r"\+CSQ:\s*(\d+)\s*,\s*(\d+)", str(raw or ""))
     if not m:
@@ -43,18 +45,27 @@ def parse_csq(raw: str) -> Dict[str, Any]:
     return {"rssi": rssi, "ber": ber, "dbm": dbm, "bars": bars, "quality": q}
 
 
-def parse_cops(raw: str) -> Dict[str, Any]:
+def parse_cops(raw: str) -> dict[str, Any]:
     """Parse AT+COPS? response for operator name and access technology."""
     m = re.search(r'\+COPS:\s*\d+,\s*\d+,\s*"([^"]*)"(?:,\s*(\d+))?', str(raw or ""))
     if not m:
         return {"operator": "", "act": ""}
     op = m.group(1).strip()
     act_code = int(m.group(2)) if m.group(2) is not None else -1
-    act_map = {0: "2G", 2: "3G", 3: "2G-EDGE", 4: "3G-HSDPA", 5: "3G-HSUPA", 6: "3G-HSPA", 7: "4G-LTE", 11: "5G-NR"}
+    act_map = {
+        0: "2G",
+        2: "3G",
+        3: "2G-EDGE",
+        4: "3G-HSDPA",
+        5: "3G-HSUPA",
+        6: "3G-HSPA",
+        7: "4G-LTE",
+        11: "5G-NR",
+    }
     return {"operator": op, "act": act_map.get(act_code, "")}
 
 
-def parse_qnwinfo(raw: str) -> Dict[str, Any]:
+def parse_qnwinfo(raw: str) -> dict[str, Any]:
     """Parse AT+QNWINFO response for RAT and cellular band."""
     m = re.search(r'\+QNWINFO:\s*"([^"]*)","([^"]*)","([^"]*)",(\d+)', str(raw or ""))
     if not m:
@@ -62,24 +73,24 @@ def parse_qnwinfo(raw: str) -> Dict[str, Any]:
     return {"rat": m.group(1), "plmn": m.group(2), "band": m.group(3), "channel": int(m.group(4))}
 
 
-def build_network_tune_commands() -> List[str]:
+def build_network_tune_commands() -> list[str]:
     """Safe Quectel EC25 network coverage & VoLTE/IMS auto-band commands."""
     return [
-        'AT+QCFG="nwscanmode",0',      # Auto best band (4G/3G/2G)
-        'AT+QCFG="nwscanseq",04030201', # Prefer LTE -> WCDMA -> GSM
-        'AT+QCFG="roamservice",2',     # Auto roaming/carrier selection
-        'AT+QMBNCFG="AutoSel",1',      # Auto carrier MBN / VoLTE IMS profile
+        'AT+QCFG="nwscanmode",0',  # Auto best band (4G/3G/2G)
+        'AT+QCFG="nwscanseq",04030201',  # Prefer LTE -> WCDMA -> GSM
+        'AT+QCFG="roamservice",2',  # Auto roaming/carrier selection
+        'AT+QMBNCFG="AutoSel",1',  # Auto carrier MBN / VoLTE IMS profile
     ]
 
 
-def build_audio_tune_commands() -> List[str]:
+def build_audio_tune_commands() -> list[str]:
     """Safe Quectel EC25 voice clarity, echo cancellation & noise suppression commands."""
     return [
-        "AT+CLVL=4",            # Clear balanced call volume (0-5)
+        "AT+CLVL=4",  # Clear balanced call volume (0-5)
         "AT+QMIC=12000,12000",  # Clean mic gain without clipping
-        "AT+QSIDET=0",          # Zero sidetone feedback
-        "AT+QEEC=0,2",          # Hardware echo cancellation enabled
-        "AT+QAUDMOD=0",         # Standard clear voice profile
+        "AT+QSIDET=0",  # Zero sidetone feedback
+        "AT+QEEC=0,2",  # Hardware echo cancellation enabled
+        "AT+QAUDMOD=0",  # Standard clear voice profile
     ]
 
 
@@ -89,7 +100,7 @@ class EC25SignalOptimizer:
     def __init__(
         self,
         *,
-        is_call_active: Optional[Callable[[], bool]] = None,
+        is_call_active: Callable[[], bool] | None = None,
         tune_cooldown_s: float = 600.0,
         recover_cooldown_s: float = 180.0,
     ) -> None:
@@ -99,7 +110,7 @@ class EC25SignalOptimizer:
         self._lock = threading.RLock()
         self._last_tune_ts: float = 0.0
         self._last_recover_ts: float = 0.0
-        self.last_snapshot: Dict[str, Any] = {
+        self.last_snapshot: dict[str, Any] = {
             "rssi": 99,
             "ber": 99,
             "dbm": None,
@@ -113,10 +124,10 @@ class EC25SignalOptimizer:
 
     def read_signal_snapshot(
         self,
-        send_at: Callable[[str], Tuple[bool, str]],
+        send_at: Callable[[str], tuple[bool, str]],
         *,
-        call_active: Optional[bool] = None,
-    ) -> Dict[str, Any]:
+        call_active: bool | None = None,
+    ) -> dict[str, Any]:
         active = self.is_call_active() if call_active is None else bool(call_active)
         if active:
             return {**self.last_snapshot, "skipped": "call_active"}
@@ -137,18 +148,22 @@ class EC25SignalOptimizer:
 
     def apply_idle_optimization(
         self,
-        send_at: Callable[[str], Tuple[bool, str]],
+        send_at: Callable[[str], tuple[bool, str]],
         *,
-        call_active: Optional[bool] = None,
+        call_active: bool | None = None,
         force: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         active = self.is_call_active() if call_active is None else bool(call_active)
         if active:
             return {"ok": False, "skipped": "call_active"}
         with self._lock:
             now = time.time()
             if not force and (now - self._last_tune_ts) < self.tune_cooldown_s:
-                return {"ok": True, "skipped": "cooldown", "next_in_s": round(self.tune_cooldown_s - (now - self._last_tune_ts), 1)}
+                return {
+                    "ok": True,
+                    "skipped": "cooldown",
+                    "next_in_s": round(self.tune_cooldown_s - (now - self._last_tune_ts), 1),
+                }
             results = []
             for cmd in build_network_tune_commands() + build_audio_tune_commands():
                 ok, resp = send_at(cmd)
@@ -158,11 +173,11 @@ class EC25SignalOptimizer:
 
     def maybe_recover_registration(
         self,
-        send_at: Callable[[str], Tuple[bool, str]],
+        send_at: Callable[[str], tuple[bool, str]],
         *,
-        call_active: Optional[bool] = None,
+        call_active: bool | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Silently cycle radio (AT+CFUN=0 -> AT+CFUN=1) ONLY if signal is dead & modem idle."""
         active = self.is_call_active() if call_active is None else bool(call_active)
         if active:
@@ -173,7 +188,12 @@ class EC25SignalOptimizer:
                 return {"ok": True, "recovered": False, "reason": "signal_present", "signal": snap}
             now = time.time()
             if (now - self._last_recover_ts) < self.recover_cooldown_s:
-                return {"ok": True, "recovered": False, "skipped": "recover_cooldown", "signal": snap}
+                return {
+                    "ok": True,
+                    "recovered": False,
+                    "skipped": "recover_cooldown",
+                    "signal": snap,
+                }
             ok0, r0 = send_at("AT+CFUN=0")
             sleep_fn(1.5)
             ok1, r1 = send_at("AT+CFUN=1")
@@ -192,7 +212,7 @@ class EC25SignalOptimizer:
 # PART 2: CLEVER HUMAN CALL-HANDLING ENGINE
 # =============================================================================
 
-SAUDI_BACKCHANNELS: Dict[str, List[str]] = {
+SAUDI_BACKCHANNELS: dict[str, list[str]] = {
     "ack": ["إي نعم", "تمام", "أكيد", "ممتاز"],
     "thinking": ["ثانية وحدة", "لحظة بس", "أبشر"],
     "agree": ["صحيح كلامك", "بالضبط", "ممتاز عليك"],
@@ -222,14 +242,19 @@ VOICEMAIL_IVR_PATTERNS = [
 _VM_IVR_RE = re.compile("|".join(VOICEMAIL_IVR_PATTERNS), re.IGNORECASE)
 
 
-def detect_voicemail_or_ivr(text: str) -> Dict[str, Any]:
+def detect_voicemail_or_ivr(text: str) -> dict[str, Any]:
     """Detect Saudi/English voicemail or automated IVR menu from ASR transcript."""
     s = str(text or "").strip()
     if not s:
         return {"is_ivr_or_vm": False, "kind": "none", "confidence": 0.0, "should_auto_skip": False}
     matches = _VM_IVR_RE.findall(s)
     if not matches:
-        return {"is_ivr_or_vm": False, "kind": "human", "confidence": 0.0, "should_auto_skip": False}
+        return {
+            "is_ivr_or_vm": False,
+            "kind": "human",
+            "confidence": 0.0,
+            "should_auto_skip": False,
+        }
     is_vm = bool(re.search(r"بريد|رسالة|مغلق|تغطية|voicemail|leave a message|beep|tone", s, re.IGNORECASE))
     kind = "voicemail" if is_vm else "ivr"
     conf = min(0.99, 0.72 + 0.12 * len(matches))
@@ -250,7 +275,7 @@ class BargeInController:
         *,
         rms_threshold: float = 0.035,
         min_speech_ms: int = 80,
-        on_barge_in: Optional[Callable[[], Any]] = None,
+        on_barge_in: Callable[[], Any] | None = None,
     ) -> None:
         self.rms_threshold = rms_threshold
         self.min_speech_ms = min_speech_ms
@@ -301,7 +326,7 @@ class WinnerCarryForward:
         self.state_path = self.data_dir / "ab_winner_state.json"
         self.exploit_rate = max(0.5, min(0.95, float(exploit_rate)))
         self._lock = threading.RLock()
-        self.state: Dict[str, Any] = {"variants": {}, "winner_key": "", "total_calls": 0}
+        self.state: dict[str, Any] = {"variants": {}, "winner_key": "", "total_calls": 0}
         self._load()
 
     def _load(self) -> None:
@@ -323,7 +348,7 @@ class WinnerCarryForward:
         return f"{script_id}::{voice_id}"
 
     @staticmethod
-    def _compute_score(v: Dict[str, Any]) -> float:
+    def _compute_score(v: dict[str, Any]) -> float:
         calls = max(1, int(v.get("calls", 0)))
         kept15 = int(v.get("kept_15s", 0)) / calls
         kept30 = int(v.get("kept_30s", 0)) / calls
@@ -342,7 +367,7 @@ class WinnerCarryForward:
         interested: bool = False,
         callback: bool = False,
         booked: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         with self._lock:
             key = self._variant_key(script_id, voice_id)
             variants = self.state.setdefault("variants", {})
@@ -382,19 +407,23 @@ class WinnerCarryForward:
 
             self.state["total_calls"] = int(self.state.get("total_calls", 0)) + 1
             # Promote highest-scoring variant with >= 2 calls (or highest overall if fewer)
-            eligible = [k for k, item in variants.items() if item.get("calls", 0) >= 2] or list(variants.keys())
-            best_key = max(eligible, key=lambda k: (variants[k].get("score", 0.0), variants[k].get("calls", 0)))
+            eligible = [k for k, item in variants.items() if item.get("calls", 0) >= 2] or list(
+                variants.keys()
+            )
+            best_key = max(
+                eligible, key=lambda k: (variants[k].get("score", 0.0), variants[k].get("calls", 0))
+            )
             self.state["winner_key"] = best_key
             self._save()
             return {"ok": True, "variant": dict(v), "winner_key": best_key}
 
     def pick_next_variant(
         self,
-        available_scripts: List[str],
-        available_voices: List[str],
+        available_scripts: list[str],
+        available_voices: list[str],
         *,
-        rng: Optional[random.Random] = None,
-    ) -> Dict[str, Any]:
+        rng: random.Random | None = None,
+    ) -> dict[str, Any]:
         """Carry forward the proven winner (~80%) while testing 1 challenger (~20%)."""
         r = rng or random
         scripts = [s for s in available_scripts if s] or ["hormozi_value_hook"]
@@ -404,7 +433,7 @@ class WinnerCarryForward:
         with self._lock:
             winner_key = self.state.get("winner_key", "")
             variants = self.state.get("variants", {})
-            winner_pair: Optional[Tuple[str, str]] = None
+            winner_pair: tuple[str, str] | None = None
             if winner_key and winner_key in variants:
                 w = variants[winner_key]
                 cand = (w.get("script_id", ""), w.get("voice_id", ""))
@@ -421,16 +450,23 @@ class WinnerCarryForward:
                     }
                 challengers = [p for p in all_pairs if p != winner_pair]
                 # Pick least-tested challenger
-                challengers.sort(key=lambda p: variants.get(self._variant_key(p[0], p[1]), {}).get("calls", 0))
+                challengers.sort(
+                    key=lambda p: variants.get(self._variant_key(p[0], p[1]), {}).get("calls", 0)
+                )
                 chosen = challengers[0]
-                return {"script_id": chosen[0], "voice_id": chosen[1], "role": "challenger", "score": 0.0}
+                return {
+                    "script_id": chosen[0],
+                    "voice_id": chosen[1],
+                    "role": "challenger",
+                    "score": 0.0,
+                }
 
             # Cold start: pick least-tested pair
             all_pairs.sort(key=lambda p: variants.get(self._variant_key(p[0], p[1]), {}).get("calls", 0))
             chosen = all_pairs[0]
             return {"script_id": chosen[0], "voice_id": chosen[1], "role": "explore", "score": 0.0}
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         with self._lock:
             variants = self.state.get("variants", {})
             ranked = sorted(variants.values(), key=lambda x: x.get("score", 0.0), reverse=True)
@@ -447,7 +483,7 @@ class WinnerCarryForward:
 class HumanCallEngine:
     """Unified clever human call-handling facade (pacing, backchannels, barge-in, IVR, winner carry-forward)."""
 
-    def __init__(self, data_dir: str | Path, *, on_barge_in: Optional[Callable[[], Any]] = None) -> None:
+    def __init__(self, data_dir: str | Path, *, on_barge_in: Callable[[], Any] | None = None) -> None:
         self.data_dir = Path(data_dir)
         self.barge_in = BargeInController(on_barge_in=on_barge_in)
         self.winner = WinnerCarryForward(self.data_dir)
@@ -469,15 +505,17 @@ class HumanCallEngine:
     def _load_hkt():
         try:
             from . import human_kb_tone as _hkt  # type: ignore
+
             return _hkt
         except Exception:
             try:
                 import human_kb_tone as _hkt  # type: ignore
+
                 return _hkt
             except Exception:
                 return None
 
-    def polish_reply(self, text: str, *, caller_text: str = "", kb: Optional[Dict[str, Any]] = None) -> str:
+    def polish_reply(self, text: str, *, caller_text: str = "", kb: dict[str, Any] | None = None) -> str:
         """Apply human_kb_tone + strict 100% backend confidentiality & polite attribution to the company's own domain."""
         s = str(text or "").strip()
         _hkt = self._load_hkt()
@@ -491,10 +529,12 @@ class HumanCallEngine:
         s = re.sub(r"\s+", " ", s).strip()
         return s[:260]
 
-    def inspect_caller_turn(self, transcript: str, *, kb: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def inspect_caller_turn(self, transcript: str, *, kb: dict[str, Any] | None = None) -> dict[str, Any]:
         vm = detect_voicemail_or_ivr(transcript)
         _hkt = self._load_hkt()
-        asked_backend = bool(_hkt and hasattr(_hkt, "is_backend_question") and _hkt.is_backend_question(transcript))
+        asked_backend = bool(
+            _hkt and hasattr(_hkt, "is_backend_question") and _hkt.is_backend_question(transcript)
+        )
         attr_reply = ""
         if asked_backend and _hkt and hasattr(_hkt, "polite_attribution_reply"):
             lang = "ar" if _hkt.is_arabic(transcript) else "en"
@@ -503,7 +543,9 @@ class HumanCallEngine:
             "voicemail_ivr": vm,
             "asked_backend_tech": asked_backend,
             "attribution_reply": attr_reply,
-            "suggested_backchannel": "" if (vm["is_ivr_or_vm"] or asked_backend) else self.next_backchannel("ack"),
+            "suggested_backchannel": ""
+            if (vm["is_ivr_or_vm"] or asked_backend)
+            else self.next_backchannel("ack"),
         }
 
 
@@ -512,7 +554,7 @@ def register_signal_human_routes(
     optimizer: EC25SignalOptimizer,
     human_engine: HumanCallEngine,
     *,
-    send_at: Optional[Callable[[str], Tuple[bool, str]]] = None,
+    send_at: Callable[[str], tuple[bool, str]] | None = None,
     prefix: str = "/api/call-controls",
 ) -> None:
     """Register signal & human-engine status/winner routes alongside call-controls."""
@@ -524,7 +566,7 @@ def register_signal_human_routes(
         return {"ok": True, "signal": dict(optimizer.last_snapshot)}
 
     @app.post(f"{prefix}/signal/optimize")
-    def _cc_signal_optimize(body: Optional[dict] = None):
+    def _cc_signal_optimize(body: dict | None = None):
         b = body or {}
         if not send_at:
             return {

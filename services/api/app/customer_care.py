@@ -3,19 +3,20 @@
 Zero external dependencies (stdlib only). Safe, toggleable, idempotent.
 No hardcoded 'AI call' or 'call is recorded' disclosures anywhere.
 """
+
 from __future__ import annotations
 
 import datetime as dt
 import json
 import os
-import re
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 
 from app.net_guard import UnsafeURL, safe_urlopen
 
@@ -30,10 +31,10 @@ SECRET_FIELDS = (
 
 # Empty = the company's own products/services (Business Workspace -> Services), see app/addon_brand.py.
 # A price list typed into this add-on still wins.
-DEFAULT_PRODUCT_KB: List[Dict[str, Any]] = []
+DEFAULT_PRODUCT_KB: list[dict[str, Any]] = []
 
 
-def _brand() -> Dict[str, str]:
+def _brand() -> dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
     try:
         from app.addon_brand import current_brand
@@ -43,7 +44,7 @@ def _brand() -> Dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
-def _kit() -> Dict[str, Any]:
+def _kit() -> dict[str, Any]:
     """The company's own products/profile; neutral (no products) outside the API."""
     try:
         from app.addon_brand import safe_kit
@@ -53,7 +54,7 @@ def _kit() -> Dict[str, Any]:
         return {"products": [], "has_products": False, "setup_href": "/workspace"}
 
 
-def _own_catalog(value: Any) -> List[Dict[str, Any]]:
+def _own_catalog(value: Any) -> list[dict[str, Any]]:
     """The price list the company typed into this add-on ([] when empty or old sample list)."""
     if not isinstance(value, list) or not value:
         return []
@@ -67,12 +68,12 @@ def _own_catalog(value: Any) -> List[Dict[str, Any]]:
     return [x for x in value if isinstance(x, dict)]
 
 
-def product_catalog(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+def product_catalog(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     """Price list used for quotes: typed in this add-on, else the company's own products, else none."""
     return _own_catalog(cfg.get("product_kb")) or list(_kit().get("products") or [])
 
 
-DEFAULT_CARE_SETTINGS: Dict[str, Any] = {
+DEFAULT_CARE_SETTINGS: dict[str, Any] = {
     "calendar_real_availability_check": True,
     "calendar_provider": "google",  # google | calcom | both
     "google_calendar_id": "primary",
@@ -133,10 +134,10 @@ def _parse_iso(val: str) -> dt.datetime:
 def _default_http(
     method: str,
     url: str,
-    headers: Optional[Dict[str, str]] = None,
-    body: Optional[Dict[str, Any]] = None,
+    headers: dict[str, str] | None = None,
+    body: dict[str, Any] | None = None,
     timeout: int = 12,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     data = json.dumps(body).encode("utf-8") if body is not None else None
     hdrs = {"User-Agent": "Nida-CustomerCare/1.0"}
     if body is not None:
@@ -162,7 +163,7 @@ def _default_http(
         return {"ok": False, "status": 0, "error": str(e)[:400]}
 
 
-def _mask_settings(cfg: Dict[str, Any]) -> Dict[str, Any]:
+def _mask_settings(cfg: dict[str, Any]) -> dict[str, Any]:
     out = dict(cfg)
     for k in SECRET_FIELDS:
         v = str(out.get(k) or "")
@@ -198,7 +199,7 @@ class CareStore:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, p)
 
-    def get_settings(self, masked: bool = False) -> Dict[str, Any]:
+    def get_settings(self, masked: bool = False) -> dict[str, Any]:
         with self._lock:
             saved = self._read_json(self.settings_path, {})
             merged = dict(DEFAULT_CARE_SETTINGS)
@@ -214,7 +215,7 @@ class CareStore:
             out["setup_href"] = kit.get("setup_href") or "/workspace"
             return out
 
-    def update_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
+    def update_settings(self, patch: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
             cur = self.get_settings(masked=False)
             for k, v in (patch or {}).items():
@@ -238,11 +239,11 @@ class CareStore:
             self._write_json(self.settings_path, cur)
         return self.get_settings(masked=True)
 
-    def get_queue(self) -> Dict[str, Any]:
+    def get_queue(self) -> dict[str, Any]:
         with self._lock:
             return self._read_json(self.queue_path, {"reminders": [], "followups": [], "sync_log": []})
 
-    def _save_queue(self, q: Dict[str, Any]) -> None:
+    def _save_queue(self, q: dict[str, Any]) -> None:
         with self._lock:
             self._write_json(self.queue_path, q)
 
@@ -252,7 +253,7 @@ class CareStore:
         start_iso: str,
         duration_minutes: int = 30,
         http_fn: Callable = _default_http,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         start_dt = _parse_iso(start_iso)
         end_dt = start_dt + dt.timedelta(minutes=duration_minutes)
@@ -268,8 +269,8 @@ class CareStore:
             }
 
         provider = (cfg.get("calendar_provider") or "google").lower()
-        busy_windows: List[tuple[dt.datetime, dt.datetime]] = []
-        checked_providers: List[str] = []
+        busy_windows: list[tuple[dt.datetime, dt.datetime]] = []
+        checked_providers: list[str] = []
 
         # Google Calendar FreeBusy
         if provider in ("google", "both") and cfg.get("google_access_token"):
@@ -295,12 +296,14 @@ class CareStore:
         # Cal.com Slots API
         if provider in ("calcom", "both") and cfg.get("calcom_api_key") and cfg.get("calcom_event_type_id"):
             base = (cfg.get("calcom_base_url") or "https://api.cal.com").rstrip("/")
-            qs = urllib.parse.urlencode({
-                "eventTypeId": str(cfg["calcom_event_type_id"]),
-                "startTime": start_dt.isoformat(),
-                "endTime": (start_dt + dt.timedelta(hours=8)).isoformat(),
-                "timeZone": "Asia/Riyadh",
-            })
+            qs = urllib.parse.urlencode(
+                {
+                    "eventTypeId": str(cfg["calcom_event_type_id"]),
+                    "startTime": start_dt.isoformat(),
+                    "endTime": (start_dt + dt.timedelta(hours=8)).isoformat(),
+                    "timeZone": "Asia/Riyadh",
+                }
+            )
             resp = http_fn(
                 "GET",
                 f"{base}/v2/slots/available?{qs}",
@@ -311,8 +314,12 @@ class CareStore:
             )
             if resp.get("ok"):
                 checked_providers.append("calcom")
-                slots_map = ((resp.get("data") or {}).get("data") or {}).get("slots") or (resp.get("data") or {}).get("slots") or {}
-                cal_slots: List[dt.datetime] = []
+                slots_map = (
+                    ((resp.get("data") or {}).get("data") or {}).get("slots")
+                    or (resp.get("data") or {}).get("slots")
+                    or {}
+                )
+                cal_slots: list[dt.datetime] = []
                 for day_list in slots_map.values() if isinstance(slots_map, dict) else []:
                     for s in day_list:
                         t = s.get("time") if isinstance(s, dict) else s
@@ -354,7 +361,7 @@ class CareStore:
             }
 
         # Suggest next 3 free slots in 30-min increments
-        suggestions: List[str] = []
+        suggestions: list[str] = []
         probe = start_dt + dt.timedelta(minutes=30)
         for _ in range(16):
             p_end = probe + dt.timedelta(minutes=duration_minutes)
@@ -382,7 +389,7 @@ class CareStore:
         duration_minutes: int = 30,
         title: str = "اجتماع تعريفي",
         http_fn: Callable = _default_http,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         avail = self.check_availability(start_iso, duration_minutes, http_fn=http_fn)
         if not avail.get("available"):
@@ -396,7 +403,7 @@ class CareStore:
 
         if provider in ("google", "both") and cfg.get("google_access_token"):
             cal_id = urllib.parse.quote(cfg.get("google_calendar_id") or "primary", safe="")
-            body: Dict[str, Any] = {
+            body: dict[str, Any] = {
                 "summary": f"{title} - {lead_name}",
                 "start": {"dateTime": start_dt.isoformat(), "timeZone": "Asia/Riyadh"},
                 "end": {"dateTime": end_dt.isoformat(), "timeZone": "Asia/Riyadh"},
@@ -411,7 +418,12 @@ class CareStore:
                     }
                 }
             url = f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events?conferenceDataVersion=1"
-            resp = http_fn("POST", url, headers={"Authorization": f"Bearer {cfg['google_access_token']}"}, body=body)
+            resp = http_fn(
+                "POST",
+                url,
+                headers={"Authorization": f"Bearer {cfg['google_access_token']}"},
+                body=body,
+            )
             if resp.get("ok"):
                 data = resp.get("data") or {}
                 event_id = data.get("id", event_id)
@@ -432,7 +444,9 @@ class CareStore:
                     "cal-api-version": "2024-08-13",
                 },
                 body={
-                    "eventTypeId": int(cfg["calcom_event_type_id"]) if str(cfg["calcom_event_type_id"]).isdigit() else cfg["calcom_event_type_id"],
+                    "eventTypeId": int(cfg["calcom_event_type_id"])
+                    if str(cfg["calcom_event_type_id"]).isdigit()
+                    else cfg["calcom_event_type_id"],
                     "start": start_dt.isoformat(),
                     "attendee": {
                         "name": lead_name or "عميل",
@@ -481,7 +495,7 @@ class CareStore:
         lead_email: str,
         start_iso: str,
         meet_link: str = "",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         mins = int(cfg.get("appointment_reminder_minutes", 15))
         start_dt = _parse_iso(start_iso)
@@ -507,11 +521,12 @@ class CareStore:
         self._save_queue(q)
         return item
 
-    def due_reminders(self, now_iso: Optional[str] = None) -> List[Dict[str, Any]]:
+    def due_reminders(self, now_iso: str | None = None) -> list[dict[str, Any]]:
         now = _parse_iso(now_iso) if now_iso else _now_ast()
         q = self.get_queue()
         return [
-            r for r in q.get("reminders", [])
+            r
+            for r in q.get("reminders", [])
             if r.get("status") == "scheduled" and _parse_iso(r["send_at"]) <= now
         ]
 
@@ -523,8 +538,8 @@ class CareStore:
         lead_email: str,
         tag: str,
         context_note: str = "",
-        now_iso: Optional[str] = None,
-    ) -> Optional[Dict[str, Any]]:
+        now_iso: str | None = None,
+    ) -> dict[str, Any] | None:
         cfg = self.get_settings(masked=False)
         if not cfg.get("gentle_followup_reminders", True):
             return None
@@ -564,22 +579,23 @@ class CareStore:
         self._save_queue(q)
         return item
 
-    def due_followups(self, now_iso: Optional[str] = None) -> List[Dict[str, Any]]:
+    def due_followups(self, now_iso: str | None = None) -> list[dict[str, Any]]:
         now = _parse_iso(now_iso) if now_iso else _now_ast()
         q = self.get_queue()
         return [
-            f for f in q.get("followups", [])
+            f
+            for f in q.get("followups", [])
             if f.get("status") in ("scheduled", "pending_approval") and _parse_iso(f["send_at"]) <= now
         ]
 
     # ------------------------------------------------------------------ Google Sheets / Contacts / Apps Script Sync
     def sync_lead_to_google(
         self,
-        lead: Dict[str, Any],
+        lead: dict[str, Any],
         http_fn: Callable = _default_http,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
-        out: Dict[str, Any] = {"apps_script": "off", "sheets": "off", "contacts": "off"}
+        out: dict[str, Any] = {"apps_script": "off", "sheets": "off", "contacts": "off"}
 
         if cfg.get("apps_script_webhook") and cfg.get("apps_script_webhook_url"):
             payload = dict(lead)
@@ -624,7 +640,7 @@ class CareStore:
         return out
 
     # ------------------------------------------------------------------ Custom Quotation PDF + Company Profile
-    def _select_items(self, requirements_text: str, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def _select_items(self, requirements_text: str, cfg: dict[str, Any]) -> list[dict[str, Any]]:
         kb = product_catalog(cfg)
         if not kb:
             return []  # no products yet: the quote waits for the company's price list
@@ -645,8 +661,8 @@ class CareStore:
         lead_name: str,
         lead_phone: str,
         requirements_text: str,
-        custom_items: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        custom_items: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         items = custom_items if custom_items else self._select_items(requirements_text, cfg)
         subtotal = sum(float(it.get("price_sar", 0)) * int(it.get("qty", 1)) for it in items)
@@ -698,7 +714,9 @@ class CareStore:
             b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
             b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
             b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
-            f"4 0 obj << /Length {len(stream_bytes)} >> stream\n".encode("ascii") + stream_bytes + b"\nendstream endobj\n",
+            f"4 0 obj << /Length {len(stream_bytes)} >> stream\n".encode("ascii")
+            + stream_bytes
+            + b"\nendstream endobj\n",
             b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
         ]
         pdf = bytearray(b"%PDF-1.4\n")
@@ -707,11 +725,11 @@ class CareStore:
             offsets.append(len(pdf))
             pdf.extend(o)
         xref_pos = len(pdf)
-        pdf.extend(f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n".encode("ascii"))
+        pdf.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
         for off in offsets[1:]:
             pdf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
         pdf.extend(
-            f"trailer << /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
+            f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
         )
         pdf_path.write_bytes(bytes(pdf))
 
@@ -731,7 +749,7 @@ class CareStore:
         lead_phone: str,
         lead_email: str,
         requirements_text: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         quote = self.generate_quotation_pdf(lead_name, lead_phone, requirements_text)
         attachments = [quote["pdf_path"]]

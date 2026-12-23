@@ -5,15 +5,16 @@ client's active editable Knowledge Base and sounds like a warm, polite,
 encouraging, real everyday person—zero robotic MSA, zero corporate jargon,
 zero AI clichés.
 """
+
 from __future__ import annotations
 
 import json
 import random
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
-DEFAULT_KB: Dict[str, Any] = {
+DEFAULT_KB: dict[str, Any] = {
     # Empty = the company's own data (see fill_brand): name/website from its workspace profile, offer from its
     # products/services (or its description), tone from its profile. A value typed in an add-on still wins.
     "business_name": "",
@@ -31,7 +32,7 @@ _GENERIC_OFFER_AR = "خدمات تناسب احتياجك"
 _GENERIC_OFFER_EN = "services that fit what you need"
 
 
-def _brand() -> Dict[str, str]:
+def _brand() -> dict[str, str]:
     """The company's own name/website (workspace profile, then brand config); empty outside the API."""
     try:
         from app.addon_brand import current_brand
@@ -41,7 +42,7 @@ def _brand() -> Dict[str, str]:
         return {"name": "", "name_en": "", "website": "", "domain": ""}
 
 
-def _kit() -> Dict[str, Any]:
+def _kit() -> dict[str, Any]:
     """The company's own products/profile/agent; neutral (empty) outside the API."""
     try:
         from app.addon_brand import safe_kit
@@ -64,7 +65,7 @@ def _blank(v: Any) -> bool:
     return not str(v or "").strip() or _is_legacy(v)
 
 
-def fill_brand(kb: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def fill_brand(kb: dict[str, Any] | None) -> dict[str, Any]:
     """Fill empty values with the company's own (never a hard-coded business): name, domain, offer, tone."""
     out = dict(kb or {})
     b = _brand()
@@ -89,15 +90,17 @@ def fill_brand(kb: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     return out
 
 
-def _offer(kb: Dict[str, Any], is_ar: bool) -> str:
+def _offer(kb: dict[str, Any], is_ar: bool) -> str:
     """The company's offer line, or neutral words when it has none yet."""
     v = str(kb.get("offer_ar") if is_ar else kb.get("offer_en") or "").strip()
     return v or (_GENERIC_OFFER_AR if is_ar else _GENERIC_OFFER_EN)
 
 
-def _ref(kb: Dict[str, Any], is_ar: bool = True) -> str:
-    """"Name (domain)", or whichever of the two is set."""
-    biz = str((kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or "").strip()
+def _ref(kb: dict[str, Any], is_ar: bool = True) -> str:
+    """ "Name (domain)", or whichever of the two is set."""
+    biz = str(
+        (kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or ""
+    ).strip()
     dom = str(kb.get("domain") or "").strip()
     if biz and dom:
         return f"{biz} ({dom})"
@@ -105,7 +108,7 @@ def _ref(kb: Dict[str, Any], is_ar: bool = True) -> str:
 
 
 # Stiff Arabic MSA / AI cliché replacements -> natural everyday Saudi/Gulf Arabic
-_AR_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
+_AR_CLICHE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("في عالم اليوم المتسارع", "الحين"),
     ("في عالم اليوم", "الحين"),
     ("في عصرنا الحالي", "الحين"),
@@ -132,7 +135,7 @@ _AR_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
 )
 
 # Stiff English AI / corporate clichés -> warm everyday English
-_EN_CLICHE_REPLACEMENTS: Tuple[Tuple[str, str], ...] = (
+_EN_CLICHE_REPLACEMENTS: tuple[tuple[str, str], ...] = (
     ("i hope this message finds you well", "Hey there"),
     ("i hope this email finds you well", "Hey there"),
     ("please do not hesitate to reach out", "feel free to reply anytime"),
@@ -162,25 +165,60 @@ _MULTI_PUNCT_RE = re.compile(r"([!؟?]){2,}")
 _HASHTAG_SPAM_RE = re.compile(r"(?:\s+#\S+){2,}")
 
 
-
 # ---- Strict Backend Confidentiality & Polite Non-Promotional Attribution ----
-_BACKEND_TECH_PATTERNS: Tuple[str, ...] = (
-    r"\bgemini\b", r"\bgroq\b", r"\bcartesia\b", r"\bopenrouter\b",
-    r"\bdeepseek\b", r"\bminimax\b", r"\belevenlabs\b", r"\bopenai\b",
-    r"\banthropic\b", r"\bclaude\b", r"\bgpt[-\s]?[345]\b", r"\bchatgpt\b",
-    r"\bllama\b", r"\bmistral\b", r"\bqwen\b", r"\bwhisper\b",
-    r"\bnabra\d*m?\b", r"\bpiper\b", r"\bonnx\b", r"\bpython\b",
-    r"\bfastapi\b", r"\buvicorn\b", r"\bdocker\b", r"\bredis\b",
-    r"\bpostgres(?:ql)?\b", r"\bec25\b", r"\bquectel\b", r"\bcom\d{1,2}\b",
-    r"\bat\+[a-z]+\b", r"\bchld\b", r"\bllm\b", r"\btts\b", r"\bstt\b",
-    r"\basr\b", r"\bapi[\s_-]?key\b", r"\bwebhook\b", r"\bsystem\s+prompt\b",
-    r"\bbackend\b", r"\bvoice\s+model\b", r"\bai\s+model\b",
-    r"بايثون", r"فاست\s*ايه\s*بي\s*اي", r"مودم", r"النظام\s+الخلفي",
-    r"موديل\s+ذكاء", r"نموذج\s+ذكاء", r"واجهة\s+برمجية", r"برمبت",
+_BACKEND_TECH_PATTERNS: tuple[str, ...] = (
+    r"\bgemini\b",
+    r"\bgroq\b",
+    r"\bcartesia\b",
+    r"\bopenrouter\b",
+    r"\bdeepseek\b",
+    r"\bminimax\b",
+    r"\belevenlabs\b",
+    r"\bopenai\b",
+    r"\banthropic\b",
+    r"\bclaude\b",
+    r"\bgpt[-\s]?[345]\b",
+    r"\bchatgpt\b",
+    r"\bllama\b",
+    r"\bmistral\b",
+    r"\bqwen\b",
+    r"\bwhisper\b",
+    r"\bnabra\d*m?\b",
+    r"\bpiper\b",
+    r"\bonnx\b",
+    r"\bpython\b",
+    r"\bfastapi\b",
+    r"\buvicorn\b",
+    r"\bdocker\b",
+    r"\bredis\b",
+    r"\bpostgres(?:ql)?\b",
+    r"\bec25\b",
+    r"\bquectel\b",
+    r"\bcom\d{1,2}\b",
+    r"\bat\+[a-z]+\b",
+    r"\bchld\b",
+    r"\bllm\b",
+    r"\btts\b",
+    r"\bstt\b",
+    r"\basr\b",
+    r"\bapi[\s_-]?key\b",
+    r"\bwebhook\b",
+    r"\bsystem\s+prompt\b",
+    r"\bbackend\b",
+    r"\bvoice\s+model\b",
+    r"\bai\s+model\b",
+    r"بايثون",
+    r"فاست\s*ايه\s*بي\s*اي",
+    r"مودم",
+    r"النظام\s+الخلفي",
+    r"موديل\s+ذكاء",
+    r"نموذج\s+ذكاء",
+    r"واجهة\s+برمجية",
+    r"برمبت",
 )
 _BACKEND_TECH_RE = re.compile("|".join(_BACKEND_TECH_PATTERNS), re.IGNORECASE)
 
-_BACKEND_QUESTION_PATTERNS: Tuple[str, ...] = (
+_BACKEND_QUESTION_PATTERNS: tuple[str, ...] = (
     r"who\s+(?:built|made|created|powers|runs|developed)\s+(?:this|you|the\s+system)",
     r"what\s+(?:tech|technology|model|ai|llm|api|backend|stack|software)\b",
     r"which\s+(?:model|ai|llm|api|provider|tts)\b",
@@ -205,10 +243,13 @@ def is_backend_question(text: str) -> bool:
     return bool(_BACKEND_QUESTION_RE.search(text or ""))
 
 
-def polite_attribution_reply(kb: Optional[Dict[str, Any]] = None, *, lang: str = "ar") -> str:
+def polite_attribution_reply(kb: dict[str, Any] | None = None, *, lang: str = "ar") -> str:
     """Polite, non-promotional everyday attribution to the company's own domain (or name)."""
     k = fill_brand(kb)
-    dom = str(k.get("domain") or "").strip() or str(k.get("business_name") if lang == "ar" else k.get("business_name_en") or "").strip()
+    dom = (
+        str(k.get("domain") or "").strip()
+        or str(k.get("business_name") if lang == "ar" else k.get("business_name_en") or "").strip()
+    )
     if lang == "ar":
         return f"هذا الشغل من تنفيذ {dom}، وحاضرين نساعدك بأي شي تحتاجه. كيف أقدر أخدمك اليوم؟"
     return f"This is done by {dom}, and I'm happy to help with whatever you need. How can I help you today?"
@@ -217,8 +258,8 @@ def polite_attribution_reply(kb: Optional[Dict[str, Any]] = None, *, lang: str =
 def enforce_backend_confidentiality(
     text: str,
     *,
-    kb: Optional[Dict[str, Any]] = None,
-    lang: Optional[str] = None,
+    kb: dict[str, Any] | None = None,
+    lang: str | None = None,
     caller_text: str = "",
 ) -> str:
     """Block any backend tech disclosure and answer attribution questions politely via editable domain."""
@@ -235,12 +276,19 @@ def is_arabic(text: str) -> bool:
     return bool(_ARABIC_RE.search(text or ""))
 
 
-def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def load_active_kb(
+    data_dir: str | Path | None = None, override_kb: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Load the active editable Knowledge Base from local settings, falling back to DEFAULT_KB."""
     kb = dict(DEFAULT_KB)
     if data_dir is not None:
         dd = Path(data_dir)
-        for fname in ("kb.json", "unified_inbox_settings.json", "social_outreach_settings.json", "lead_scorer_kb.json"):
+        for fname in (
+            "kb.json",
+            "unified_inbox_settings.json",
+            "social_outreach_settings.json",
+            "lead_scorer_kb.json",
+        ):
             fp = dd / fname
             if not fp.exists():
                 continue
@@ -253,11 +301,25 @@ def load_active_kb(data_dir: Optional[str | Path] = None, override_kb: Optional[
                         if v and not _is_legacy(v):
                             kb[k] = v
                 else:
-                    for k in ("business_name", "business_name_en", "domain", "offer_ar", "offer_en", "cta_ar", "cta_en", "tone_notes"):
+                    for k in (
+                        "business_name",
+                        "business_name_en",
+                        "domain",
+                        "offer_ar",
+                        "offer_en",
+                        "cta_ar",
+                        "cta_en",
+                        "tone_notes",
+                    ):
                         if raw.get(k) and not _is_legacy(raw[k]):
                             kb[k] = raw[k]
                     if raw.get("business_cta_url"):
-                        dom = str(raw["business_cta_url"]).replace("https://", "").replace("http://", "").strip("/")
+                        dom = (
+                            str(raw["business_cta_url"])
+                            .replace("https://", "")
+                            .replace("http://", "")
+                            .strip("/")
+                        )
                         if dom:
                             kb["domain"] = dom
             except Exception:
@@ -284,9 +346,9 @@ def _trim_sentences(text: str, max_sentences: int, max_chars: int) -> str:
 def normalize_human_tone(
     text: str,
     *,
-    lang: Optional[str] = None,
+    lang: str | None = None,
     channel: str = "comment",
-    kb: Optional[Dict[str, Any]] = None,
+    kb: dict[str, Any] | None = None,
 ) -> str:
     """Strip AI workslop, stiff MSA/corporate clichés, and keep text short, warm & human."""
     t = (text or "").strip()
@@ -306,10 +368,12 @@ def normalize_human_tone(
         # Also apply saudi_norm if available for natural spoken ريال / numbers
         try:
             from saudi_norm import normalize_saudi_arabic  # type: ignore
+
             t = normalize_saudi_arabic(t)
         except Exception:
             try:
                 from .saudi_norm import normalize_saudi_arabic  # type: ignore
+
                 t = normalize_saudi_arabic(t)
             except Exception:
                 pass
@@ -332,12 +396,12 @@ def normalize_human_tone(
     else:
         t = _trim_sentences(t, max_sentences=3, max_chars=320)
 
-    t = enforce_backend_confidentiality(t, kb=kb, lang='ar' if detected_ar else 'en')
+    t = enforce_backend_confidentiality(t, kb=kb, lang="ar" if detected_ar else "en")
     return t
 
 
 def build_kb_system_prompt(
-    kb: Dict[str, Any],
+    kb: dict[str, Any],
     *,
     lang: str = "ar",
     channel: str = "comment",
@@ -383,7 +447,7 @@ def build_kb_system_prompt(
 
 
 def generate_kb_fallback(
-    kb: Dict[str, Any],
+    kb: dict[str, Any],
     *,
     lang: str = "ar",
     channel: str = "comment",
@@ -395,7 +459,9 @@ def generate_kb_fallback(
     is_ar = lang == "ar"
     kb = fill_brand(kb)
     dom = str(kb.get("domain") or "").strip() or str(kb.get("business_name") or "").strip()
-    biz = str((kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or "").strip()
+    biz = str(
+        (kb.get("business_name") if is_ar else kb.get("business_name_en") or kb.get("business_name")) or ""
+    ).strip()
     offer = _offer(kb, is_ar)
     has_offer = bool(str(kb.get("offer_ar") if is_ar else kb.get("offer_en") or "").strip())
     price_from = _kit().get("price_from")
@@ -413,7 +479,9 @@ def generate_kb_fallback(
             if has_offer:
                 options.append(f"شغل جميل في {topic_txt}، يعطيكم العافية! ولو احتجتوا {offer} حنا حاضرين.")
             if dom:
-                options.append(f"طرح مرتب في {topic_txt}، بالتوفيق! ولو ودكم تعرفون أكثر عنا تلقونا على {dom}.")
+                options.append(
+                    f"طرح مرتب في {topic_txt}، بالتوفيق! ولو ودكم تعرفون أكثر عنا تلقونا على {dom}."
+                )
             return normalize_human_tone(random.choice(options), lang="ar", channel="comment", kb=kb)
         topic_txt = topic or "this"
         options_en = [
