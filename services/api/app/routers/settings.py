@@ -11,6 +11,7 @@ from app.audit import audit
 from app.deps import CanAdmin, CanView, TenantContext
 from app.models import AuditLog, FeatureFlag, User
 from app.schemas import ORM, OrgOut, clean
+from app.text import Text
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -25,7 +26,7 @@ class FlagIn(BaseModel):
 
 
 class OrgPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     locale: str | None = Field(default=None, pattern="^(ar|en)$")
     timezone: str | None = Field(default=None, max_length=64)
 

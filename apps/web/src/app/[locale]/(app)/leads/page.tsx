@@ -36,6 +36,7 @@ function LeadsInner() {
   const t = useTranslations("leads");
   const tc = useTranslations("common");
   const tb = useTranslations("crm.board");
+  const te = useTranslations("errors");
   const f = useFormat();
   const locale = useLocale();
   const router = useRouter();
@@ -83,6 +84,13 @@ function LeadsInner() {
   async function addLead(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    if (!String(form.get("phone") ?? "").trim() && !String(form.get("email") ?? "").trim()) {
+      const phone = e.currentTarget.querySelector<HTMLInputElement>("#ld-phone");
+      phone?.setAttribute("aria-invalid", "true");
+      phone?.focus();
+      toast(te("phone_or_email_required"), "error");
+      return;
+    }
     setSaving(true);
     try {
       const created = await api<{ id: string }>("/contacts", {
@@ -106,6 +114,9 @@ function LeadsInner() {
     }
   }
 
+  // An empty, unfiltered list has one primary action: the empty state's Add button.
+  const emptyList = !!data && !data.items.length && !filtered;
+
   return (
     <>
       <PageHeader
@@ -121,7 +132,7 @@ function LeadsInner() {
                 <KanbanSquare className="size-4" />
               </Link>
             </div>
-            {canEdit && (
+            {canEdit && !emptyList && (
               <Button onClick={() => setAdding(true)}>
                 <Plus /> {t("add")}
               </Button>
@@ -191,13 +202,13 @@ function LeadsInner() {
               description={t("emptyBody")}
               action={
                 canEdit && (
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <Link href="/import" className={buttonVariants()}>
-                      <Upload /> {t("import")}
-                    </Link>
-                    <Button variant="secondary" onClick={() => setAdding(true)}>
+                  <div className="flex flex-col items-center gap-2">
+                    <Button onClick={() => setAdding(true)}>
                       <Plus /> {t("add")}
                     </Button>
+                    <Link href="/import" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                      <Upload /> {t("import")}
+                    </Link>
                   </div>
                 )
               }

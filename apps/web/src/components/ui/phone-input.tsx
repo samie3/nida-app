@@ -53,13 +53,21 @@ export function PhoneInput({ value, defaultValue, onChange, feedback = true, cla
     onChange?.(v);
   };
   const parsed = parsePhone(current, region);
-  const invalid = touched && current.trim() !== "" && !parsed.e164;
+  const unparsable = current.trim() !== "" && !parsed.e164;
+  const invalid = touched && unparsable;
+  // A number we cannot read blocks the form's submit (with the same message), so it never reaches the API.
+  const ref = React.useRef<HTMLInputElement>(null);
+  const checkText = t("check");
+  React.useEffect(() => {
+    ref.current?.setCustomValidity(unparsable ? checkText : "");
+  }, [unparsable, checkText]);
   const hintId = props.id ? `${props.id}-hint` : undefined;
 
   return (
     <div className="flex flex-col gap-1">
       <Input
         {...props}
+        ref={ref}
         type="tel"
         dir="ltr"
         inputMode="tel"

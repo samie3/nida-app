@@ -13,6 +13,7 @@ from app.deps import CanAdmin, CanView, TenantContext
 from app.models import BusinessProfile, Instruction, ProductService
 from app.schemas import clean
 from app.sector_templates import SECTORS, summary
+from app.text import Text
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
@@ -22,7 +23,7 @@ class SectorIn(BaseModel):
 
 
 class BusinessIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     phone: str = Field(default="", max_length=32)
     website: str = Field(default="", max_length=300)
     city: str = Field(default="", max_length=120)

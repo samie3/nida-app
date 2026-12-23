@@ -18,6 +18,7 @@ from app.ratelimit import RateLimiter
 from app.schemas import ORM, clean
 from app.services import magic_fill
 from app.services.phone import normalize_phone
+from app.text import Text
 
 router = APIRouter(prefix="/workspace", tags=["workspace"])
 
@@ -87,7 +88,7 @@ class Faq(BaseModel):
 
 
 class ProductIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5000)
     price_sar: Decimal | None = Field(default=None, ge=0, le=10_000_000, decimal_places=2)
     offers: str = Field(default="", max_length=2000)
@@ -96,7 +97,7 @@ class ProductIn(BaseModel):
 
 
 class ProductPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     price_sar: Decimal | None = Field(default=None, ge=0, le=10_000_000, decimal_places=2)
     offers: str | None = Field(default=None, max_length=2000)
@@ -147,7 +148,7 @@ def _valid_phone(v: str) -> str:
 
 
 class TeamIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     title: str = Field(default="", max_length=120)
     phone: str = Field(default="", max_length=32)
     email: EmailStr | Literal[""] = ""
@@ -161,7 +162,7 @@ class TeamIn(BaseModel):
 
 
 class TeamPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     title: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
     email: EmailStr | Literal[""] | None = None

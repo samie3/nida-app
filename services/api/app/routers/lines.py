@@ -21,6 +21,7 @@ from app.deps import CanAdmin, CanView, TenantContext
 from app.models import ACTIVE_CALL_STATUSES, Call, Metric, SimLine, WatchdogIncident
 from app.schemas import ORM, clean
 from app.services.phone import normalize_phone, org_region
+from app.text import Text
 
 router = APIRouter(prefix="/lines", tags=["lines"])
 STALE = timedelta(minutes=2)
@@ -38,7 +39,7 @@ limits.register_counter(Metric.lines.value, count_lines)
 
 
 class LineIn(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Text = Field(min_length=1, max_length=120)
     box: str = Field(default="main", pattern=_DEVICE)
     device: str = Field(pattern=_DEVICE)
     phone_number: str = Field(default="", max_length=32)
@@ -51,7 +52,7 @@ class LineIn(BaseModel):
 
 
 class LinePatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: Text | None = Field(default=None, min_length=1, max_length=120)
     phone_number: str | None = Field(default=None, max_length=32)
     operator: str | None = Field(default=None, max_length=64)
     enabled: bool | None = None

@@ -9,6 +9,7 @@ import { locate, navFor, pageActive, type NavSection } from "./nav";
 import { AccountBanners } from "./banners";
 import { LocaleSwitch, ThemeSwitch } from "./preferences";
 import { NotificationBell } from "./notifications";
+import { TitleShownByTabs } from "@/components/ui/page-header";
 
 function Logo({ withName }: { withName?: boolean }) {
   const t = useTranslations("common");
@@ -160,7 +161,9 @@ export function AppShell({ me, children }: { me: Me; children: React.ReactNode }
   const t = useTranslations("nav");
   const pathname = usePathname();
   const sections = navFor(me);
-  const { section } = locate(sections, pathname);
+  const { section, page } = locate(sections, pathname);
+  // The section tabs already name a section's top-level page, so its own title is not repeated.
+  const titleInTabs = !!section && section.pages.length > 1 && !!page && (pathname === page.href || (page.alias ?? []).includes(pathname));
 
   // The onboarding wizard is a focused, full-screen flow without the navigation.
   if (pathname.startsWith("/onboarding")) return <>{children}</>;
@@ -205,7 +208,7 @@ export function AppShell({ me, children }: { me: Me; children: React.ReactNode }
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:px-10 lg:pb-8 lg:pt-6">
         <AccountBanners me={me} />
         {section && <SectionTabs section={section} />}
-        {children}
+        <TitleShownByTabs.Provider value={titleInTabs}>{children}</TitleShownByTabs.Provider>
       </main>
 
       {/* Phone bottom bar */}

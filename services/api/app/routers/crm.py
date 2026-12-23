@@ -30,6 +30,7 @@ from app.models import (
 from app.privacy import erase_contact, mask_contact_rows
 from app.schemas import ORM, clean
 from app.services.phone import normalize_phone, org_region
+from app.text import Text
 
 router = APIRouter(tags=["crm"])
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")  # search "٠٥٠…" like "050…"
@@ -171,12 +172,12 @@ class NoteIn(BaseModel):
 
 
 class TagIn(BaseModel):
-    name: str = Field(min_length=1, max_length=64)
+    name: Text = Field(min_length=1, max_length=64)
     color: str = Field(default="blue", pattern="^[a-z]{3,12}$")
 
 
 class StageIn(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Text = Field(min_length=1, max_length=120)
     key: str = Field(default="", max_length=64)
     position: int = 0
     is_won: bool = False
@@ -184,7 +185,7 @@ class StageIn(BaseModel):
 
 
 class StagePatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: Text | None = Field(default=None, min_length=1, max_length=120)
     position: int | None = None
     is_won: bool | None = None
     is_lost: bool | None = None
@@ -200,7 +201,7 @@ class StageOut(ORM):
 
 
 class CompanyIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     website: str = Field(default="", max_length=300)
     industry: str = Field(default="", max_length=120)
     phone: str = Field(default="", max_length=32)
@@ -212,7 +213,7 @@ class CompanyIn(BaseModel):
 
 
 class CompanyPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     website: str | None = Field(default=None, max_length=300)
     industry: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=32)

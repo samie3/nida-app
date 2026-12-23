@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validityKey } from "../src/lib/validity.ts";
 
-const none = { valueMissing: false, typeMismatch: false, tooShort: false, tooLong: false, rangeUnderflow: false, rangeOverflow: false, badInput: false, patternMismatch: false };
+const none = { valueMissing: false, customError: false, typeMismatch: false, tooShort: false, tooLong: false, rangeUnderflow: false, rangeOverflow: false, badInput: false, patternMismatch: false };
 const field = (state: Partial<typeof none>, type = "text", tagName = "INPUT") => ({ validity: { ...none, ...state }, type, tagName });
+
+test("a required field holding only spaces reads as empty", () => {
+  assert.deepEqual(validityKey(field({ customError: true })), { key: "required" });
+});
 
 test("required fields get a message that fits the control", () => {
   assert.deepEqual(validityKey(field({ valueMissing: true })), { key: "required" });

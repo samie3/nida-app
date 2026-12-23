@@ -12,12 +12,13 @@ from app.audit import audit
 from app.automations.engine import ACTIONS, OPS, TRIGGERS, matches, validate
 from app.deps import CanAdmin, CanEdit, CanView, TenantContext
 from app.models import Automation, AutomationRun, Contact, Notification, NotificationRead, Task
+from app.text import Text
 
 router = APIRouter(tags=["automations"])
 
 
 class AutomationIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     enabled: bool = True
     trigger: str
     trigger_config: dict = Field(default_factory=dict)
@@ -27,7 +28,7 @@ class AutomationIn(BaseModel):
 
 
 class AutomationPatch(BaseModel):
-    name: str | None = Field(None, min_length=1, max_length=200)
+    name: Text | None = Field(None, min_length=1, max_length=200)
     enabled: bool | None = None
     trigger: str | None = None
     trigger_config: dict | None = None

@@ -12,13 +12,14 @@ from app.ratelimit import RateLimiter
 from app.routers.billing import PlanOut
 from app.schemas import clean
 from app.sector_templates import summary
+from app.text import Text
 
 router = APIRouter(prefix="/public", tags=["public"])
 demo_limiter = RateLimiter(5, 3600, name="demo")
 
 
 class DemoIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     company: str = Field(default="", max_length=200)
     email: EmailStr | None = None
     phone: str = Field(default="", max_length=32)

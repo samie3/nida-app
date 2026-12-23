@@ -24,6 +24,7 @@ from app.key_manager import (
 from app.key_manager import calls as provider_calls
 from app.models import ApiKey, SoundAsset, Voice
 from app.schemas import ORM, clean
+from app.text import Text
 
 router = APIRouter(prefix="/voice", tags=["voice"])
 
@@ -200,14 +201,14 @@ def preview(body: PreviewIn, ctx: TenantContext = CanEdit) -> Response:
 
 # ---------------------------------------------------------------- saved voices (library)
 class VoiceIn(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Text = Field(min_length=1, max_length=120)
     provider: str
     provider_voice_id: str = Field(min_length=1, max_length=200)
     language: str = Field(default="ar", max_length=16)
 
 
 class VoicePatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: Text | None = Field(default=None, min_length=1, max_length=120)
     language: str | None = Field(default=None, max_length=16)
 
 
@@ -358,7 +359,7 @@ class SoundOut(ORM):
 
 
 class SoundPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     kind: str | None = None
 
 

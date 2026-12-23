@@ -74,6 +74,6 @@ Inside a section, its pages are link-tabs under the banner (one place each).
 - No backend route or feature removed.
 
 ## Still open (next pass)
-- Smart tools still has 8 tabs (could fold into Overview cards).
-- Page titles repeat the active section tab label on some screens.
-- Empty states on Leads show two buttons (Import primary + Add) while the header also has Add.
+- ~~Smart tools still has 8 tabs~~ → 4 sections with folds (2026-12-23 22:30).
+- ~~Page titles repeat the active section tab label~~ → title kept for screen readers only on top-level section pages.
+- ~~Empty Leads showed Import + Add + header Add~~ → one primary Add; Import as a small link; header Add hidden while empty.

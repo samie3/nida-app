@@ -3,10 +3,10 @@
     "smart": "Smart tools"
   },
   "smart": {
-    "title": "Smart upgrades",
-    "description": "Extra intelligence for your AI team. Each switch is yours to turn on or off.",
+    "title": "Smart tools",
+    "description": "Help your agent call at the right time and say the right thing. Turn each tool on or off.",
     "tabs": {
-      "label": "Smart upgrades sections",
+      "label": "Smart tools sections",
       "overview": "Overview",
       "bestTime": "Best time",
       "abTests": "A/B tests",
@@ -14,7 +14,12 @@
       "personal": "Personal touch",
       "practice": "Practice",
       "coaching": "Coaching",
-      "meters": "Cost & speed"
+      "meters": "Cost & speed",
+      "reach": "When & who",
+      "script": "What to say",
+      "training": "Practice & coaching",
+      "show": "Show",
+      "hide": "Hide"
     },
     "common": {
       "save": "Save",

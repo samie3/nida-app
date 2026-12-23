@@ -15,6 +15,7 @@ from app.provisioning import any_user_exists, create_org, create_user
 from app.ratelimit import RateLimiter
 from app.schemas import AccountOut, MeOut, OrgOut, PasswordMixin, UserOut, clean
 from app.security import create_session_token, hash_password, verify_password
+from app.text import Text
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 _s = get_settings()
@@ -75,8 +76,8 @@ class LoginIn(BaseModel):
 
 
 class SetupIn(PasswordMixin):
-    org_name: str = Field(min_length=1, max_length=200)
-    full_name: str = Field(min_length=1, max_length=200)
+    org_name: Text = Field(min_length=1, max_length=200)
+    full_name: Text = Field(min_length=1, max_length=200)
     email: EmailStr
 
 

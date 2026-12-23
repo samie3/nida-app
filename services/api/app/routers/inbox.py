@@ -23,6 +23,7 @@ from app.messaging.service import (
 )
 from app.models import ApiKey, Contact, Message, MessageTemplate, User
 from app.services.phone import normalize_phone
+from app.text import Text
 
 router = APIRouter(tags=["inbox"])
 
@@ -251,7 +252,7 @@ def send_message(contact_id: uuid.UUID, body: SendIn, ctx: TenantContext = CanEd
 
 # ---------------------------------------------------------------- templates
 class TemplateIn(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: Text = Field(min_length=1, max_length=120)
     channel: str = Field(pattern=CHANNEL_RE)
     language: str = Field("ar", pattern="^(ar|en)$")
     subject: str = Field("", max_length=300)
@@ -264,7 +265,7 @@ class TemplateIn(BaseModel):
 
 
 class TemplatePatch(BaseModel):
-    name: str | None = Field(None, min_length=1, max_length=120)
+    name: Text | None = Field(None, min_length=1, max_length=120)
     language: str | None = Field(None, pattern="^(ar|en)$")
     subject: str | None = Field(None, max_length=300)
     body: str | None = Field(None, max_length=4096)

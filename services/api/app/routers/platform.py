@@ -42,13 +42,14 @@ from app.models import (
 from app.provisioning import create_org, create_user
 from app.routers.billing import InvoiceOut, PlanOut, summary_for
 from app.schemas import OrgOut, PasswordMixin, clean
+from app.text import Text
 
 router = APIRouter(prefix="/platform", tags=["platform"])
 Owner = Depends(require_platform_owner)
 
 
 class NewOrgIn(PasswordMixin):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     locale: str = Field(default="ar", pattern="^(ar|en)$")
     owner_email: EmailStr
     owner_name: str = Field(default="", max_length=200)

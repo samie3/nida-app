@@ -1,6 +1,33 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-23 20:45 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-23 22:30 (Riyadh time). Written in plain words for the owner and for the next AI._
+
+## 2026-12-23 22:30: compact pass, part 2 + form-by-form check (read this first, any AI)
+- Branch `ux24` (from main 0d0b7fe). **No feature or route removed.**
+- **Smart tools: 8 sections → 4** (`apps/web/src/app/[locale]/(app)/smart/page.tsx`): Overview (tiles + switches; *Cost & speed*
+  folded under it) · When & who (Best time, Reactivation) · What to say (A/B tests, Personal touch) · Practice & coaching
+  (Practice, Coaching). Each tool is a fold: the first one of a section is open, the rest open on tap and only then load
+  their data. Old links `?tab=bestTime|reactivation|abTests|personal|practice|coaching|meters` open the right section with
+  that tool unfolded (`?tab=<section>&open=<tool>`). Page title is now "Smart tools / أدوات ذكية" (matches the menu).
+- **One title per screen:** on a section's top-level page the tabs above already name it, so `PageHeader` keeps the `h1`
+  for screen readers only (`TitleShownByTabs` context set in `app-shell.tsx`). Detail pages (a lead, a campaign…) still
+  show their own title.
+- **Empty Leads:** one primary action — the empty state's *Add lead*; *Import* is a small link under it; the header Add
+  button hides while the list is empty (and comes back with the first lead or any filter).
+- **Form-by-form check** (Playwright, `tmp/U/pw/forms.mjs` in the work dir — not in the repo): every page/tab/header sheet
+  form submitted empty and with bad values, ar+en, 1440 and 390; plus the real flows (add lead, note, tag, consent,
+  import CSV, workspace profile/knowledge/product, campaign create+edit, calendar book/move/cancel, phone line, agent,
+  team login). **Bugs found and fixed:**
+  1. A name of only spaces was saved as an empty agent/company/campaign/line/automation/… (API) → every `name`,
+     `org_name`, `full_name` body field now trims first (`app/text.py` `Text`), so "   " is a 422.
+     Test `services/api/tests/test_blank_names.py`. Web: a required field holding only spaces now shows "required".
+  2. A phone the app cannot read was still sent to the API (companies, do-not-call, leads, phones) and came back as a
+     generic "some fields need review" → `PhoneInput` now blocks the submit with "check the number" under the field.
+  3. Add lead with no phone and no email went to the API first → now stopped in the form with the same message.
+  4. Social → daily limit left empty silently saved 0 (stops all messages) → the field is required.
+  No 5xx, console or page errors in any run.
+- **Still open:** automations recipe/flow click-through and the voice/A-B/practice forms inside folds were only opened, not
+  submitted with every bad value; calendar booking on a Friday/Saturday shows "no times" (by design: working days).
 
 ## 2026-12-23 20:45: simpler navigation for non-technical users (read this first, any AI)
 - Owner (19:50): "not very user friendly for non-tech, so many things, repeated or not merged, not compact". Branch `ux23`

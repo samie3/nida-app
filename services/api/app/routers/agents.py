@@ -19,6 +19,7 @@ from app.key_manager import calls as provider_calls
 from app.models import Agent, AgentVersion, ApiKey, KnowledgeDoc, SoundAsset, User
 from app.schemas import ORM, clean
 from app.services import agent_prompt, embeddings
+from app.text import Text as Trimmed
 
 router = APIRouter(prefix="/agents", tags=["agents"])
 
@@ -76,7 +77,7 @@ class VoiceConfig(BaseModel):
 
 
 class AgentFields(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: Trimmed | None = Field(default=None, min_length=1, max_length=120)
     role: str | None = None
     persona: str | None = Text
     greeting: str | None = Field(default=None, max_length=2000)
@@ -122,7 +123,7 @@ class AgentFields(BaseModel):
 
 
 class AgentCreate(AgentFields):
-    name: str = Field(min_length=1, max_length=120)
+    name: Trimmed = Field(min_length=1, max_length=120)
 
 
 class AgentPatch(AgentFields):

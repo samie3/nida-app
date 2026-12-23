@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const field =
   "w-full rounded-xl border border-border bg-surface-solid/70 px-3.5 text-sm text-fg placeholder:text-subtle transition-colors focus:border-accent focus:outline-none focus:ring-4 focus:ring-[var(--ring)]/30 disabled:opacity-60 aria-[invalid=true]:border-danger";
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(field, "h-10", className)} {...props} />;
 }
 

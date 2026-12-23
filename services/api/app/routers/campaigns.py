@@ -15,6 +15,7 @@ from app.compliance.engine import check_contact, get_settings, parse_hhmm
 from app.deps import CanAdmin, CanEdit, CanView, TenantContext
 from app.models import Agent, Call, Campaign, CampaignLead, Contact, ContactTag, SimLine, Tag
 from app.schemas import ORM, clean
+from app.text import Text
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -28,7 +29,7 @@ class Audience(BaseModel):
 
 
 class CampaignIn(Audience):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     purpose: Literal["promo", "service", "reminder"] = "promo"
     agent_id: uuid.UUID | None = None
     reason: str = Field(default="", max_length=500)
@@ -61,7 +62,7 @@ class CampaignIn(Audience):
 
 
 class CampaignPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     purpose: Literal["promo", "service", "reminder"] | None = None
     agent_id: uuid.UUID | None = None
     reason: str | None = Field(default=None, max_length=500)

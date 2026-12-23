@@ -20,6 +20,7 @@ from app.ratelimit import RateLimiter
 from app.routers.auth import _me, _set_session
 from app.schemas import MeOut, PasswordMixin, clean
 from app.sector_templates import SECTORS
+from app.text import Text
 
 router = APIRouter(prefix="/auth", tags=["signup"])
 _s = get_settings()
@@ -28,8 +29,8 @@ resend_limiter = RateLimiter(3, 3600, name="resend")
 
 
 class SignupIn(PasswordMixin):
-    org_name: str = Field(min_length=1, max_length=200)
-    full_name: str = Field(min_length=1, max_length=200)
+    org_name: Text = Field(min_length=1, max_length=200)
+    full_name: Text = Field(min_length=1, max_length=200)
     email: EmailStr
     sector: str = Field(default="", max_length=64)
     locale: str = Field(default="ar", pattern="^(ar|en)$")

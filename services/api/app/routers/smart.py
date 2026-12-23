@@ -49,6 +49,7 @@ from app.smart import (
 )
 from app.smart import voices as voice_rules
 from app.smart.dialect import DIALECTS
+from app.text import Text
 
 router = APIRouter(prefix="/smart", tags=["smart"])
 OUTCOMES = (
@@ -421,7 +422,7 @@ def delete_ab(test_id: uuid.UUID, ctx: TenantContext = CanAdmin):
 
 # ============================================================ 4.8 reactivation
 class RuleIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: Text = Field(min_length=1, max_length=200)
     enabled: bool = True
     every_days: int = Field(default=90, ge=7, le=730)
     stage_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
@@ -433,7 +434,7 @@ class RuleIn(BaseModel):
 
 
 class RulePatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
     enabled: bool | None = None
     every_days: int | None = Field(default=None, ge=7, le=730)
     stage_ids: list[uuid.UUID] | None = Field(default=None, max_length=20)

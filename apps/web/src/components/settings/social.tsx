@@ -154,7 +154,7 @@ function Switches({ data, onChange }: { data: SocialOverview; onChange: () => vo
           }}
         >
           <Field label={t("cap")} htmlFor="social-cap" hint={t("capHint", { max: f.number(s.hard_max) })} className="max-w-xs">
-            <Input id="social-cap" type="number" min={0} max={s.hard_max} value={cap} disabled={!isAdmin} onChange={(e) => setCap(e.target.value)} />
+            <Input id="social-cap" type="number" required min={0} max={s.hard_max} value={cap} disabled={!isAdmin} onChange={(e) => setCap(e.target.value)} />
           </Field>
           {isAdmin && (
             <Button type="submit" variant="secondary" disabled={Number(cap) === s.daily_cap}>

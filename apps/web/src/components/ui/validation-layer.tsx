@@ -27,6 +27,7 @@ export function ValidationLayer() {
       setMsg({ text, el, x: document.dir === "rtl" ? r.right : r.left, y: r.bottom + 6, w: r.width });
     };
     const textFor = (el: Field) => {
+      if (el.validity.customError && el.validationMessage) return el.validationMessage;
       const { key, arg } = validityKey(el);
       const custom = el.getAttribute("data-msg");
       if (custom && (key === "pattern" || key === "format")) return custom;
@@ -52,7 +53,11 @@ export function ValidationLayer() {
     };
     const onEdit = (e: Event) => {
       const el = e.target as Field;
-      if (!el || !("validity" in el) || el.getAttribute("aria-invalid") !== "true") return;
+      if (!el || !("validity" in el)) return;
+      // A required field holding only spaces counts as empty (the API trims it and would refuse it).
+      if (el.required && el.tagName !== "SELECT" && "setCustomValidity" in el && !["checkbox", "radio", "file"].includes(el.type))
+        el.setCustomValidity(el.value !== "" && el.value.trim() === "" ? tRef.current("required") : "");
+      if (el.getAttribute("aria-invalid") !== "true") return;
       if (el.validity.valid) el.removeAttribute("aria-invalid");
       if (el === shown) {
         shown = null;
