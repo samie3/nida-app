@@ -14,6 +14,7 @@ import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { fieldsOk } from "@/lib/validity";
 import { useHour } from "./best-time";
 import { LoadError, Section, useSmartSettings } from "./shared";
 import { DIALECTS, type Research, type RuleField, type VoiceLite, type VoiceRule } from "./types";
@@ -381,10 +382,20 @@ export function PersonalTab() {
           </div>
           <div className="flex items-end gap-2">
             <Field label={t("retention")} htmlFor="rs-ret" className="flex-1">
-              <Input id="rs-ret" type="number" min={1} max={730} value={retention ?? 180} disabled={!isAdmin} onChange={(e) => setRetention(Number(e.target.value))} />
+              <Input
+                id="rs-ret"
+                type="number"
+                required
+                min={1}
+                max={730}
+                step={1}
+                value={retention === null ? 180 : Number.isNaN(retention) ? "" : retention}
+                disabled={!isAdmin}
+                onChange={(e) => setRetention(e.target.value === "" ? Number.NaN : Number(e.target.value))}
+              />
             </Field>
             {isAdmin && (
-              <Button variant="secondary" onClick={() => settings.patch({ enrichment_retention_days: retention ?? 180 })}>
+              <Button variant="secondary" onClick={() => fieldsOk("rs-ret") && settings.patch({ enrichment_retention_days: retention ?? 180 })}>
                 {tc("save")}
               </Button>
             )}
@@ -394,14 +405,14 @@ export function PersonalTab() {
         <Section icon={Gift} title={t("referralTitle")} description={t("referralText")}
           checked={s.referral_enabled} disabled={!isAdmin} onToggle={(v) => settings.patch({ referral_enabled: v })}>
           <Field label={t("referralAr")} htmlFor="rf-ar">
-            <Textarea id="rf-ar" dir="rtl" rows={2} value={ref.ar} disabled={!isAdmin} placeholder={t("referralPlaceholderAr")} onChange={(e) => setRef({ ...ref, ar: e.target.value })} />
+            <Textarea id="rf-ar" dir="rtl" rows={2} maxLength={500} value={ref.ar} disabled={!isAdmin} placeholder={t("referralPlaceholderAr")} onChange={(e) => setRef({ ...ref, ar: e.target.value })} />
           </Field>
           <Field label={t("referralEn")} htmlFor="rf-en">
-            <Textarea id="rf-en" dir="ltr" rows={2} value={ref.en} disabled={!isAdmin} placeholder={t("referralPlaceholderEn")} onChange={(e) => setRef({ ...ref, en: e.target.value })} />
+            <Textarea id="rf-en" dir="ltr" rows={2} maxLength={500} value={ref.en} disabled={!isAdmin} placeholder={t("referralPlaceholderEn")} onChange={(e) => setRef({ ...ref, en: e.target.value })} />
           </Field>
           {isAdmin && (
             <div>
-              <Button size="sm" onClick={() => settings.patch({ referral_text_ar: ref.ar, referral_text_en: ref.en })}>
+              <Button size="sm" onClick={() => settings.patch({ referral_text_ar: ref.ar.trim(), referral_text_en: ref.en.trim() })}>
                 {tc("save")}
               </Button>
             </div>

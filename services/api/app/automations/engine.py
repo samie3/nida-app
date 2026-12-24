@@ -206,6 +206,14 @@ def emit(
     return started
 
 
+def _minutes_before(a: Automation) -> int:
+    """An old rule saved with an unreadable value counts as 0 (fire when due), never breaks the tick."""
+    try:
+        return max(0, min(1440, int((a.trigger_config or {}).get("minutes_before") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
 def emit_callbacks_due(db: Session, org: Org, now: datetime) -> int:
     """callback_due: fire `minutes_before` a promised callback (default: when it is due)."""
     autos = list(
@@ -215,7 +223,7 @@ def emit_callbacks_due(db: Session, org: Org, now: datetime) -> int:
     )
     if not autos:
         return 0
-    lead = max(int((a.trigger_config or {}).get("minutes_before") or 0) for a in autos)
+    lead = max(_minutes_before(a) for a in autos)
     cbs = db.execute(
         select(Callback).where(
             Callback.status == "pending",
@@ -442,6 +450,33 @@ def _execute(db, org, run, auto, action: dict, contact: Contact | None, now: dat
         )
         return {"result": "notified"}
     return {"result": "skipped", "reason": "unknown_action"}
+
+
+TEXT_FIELDS = ("title", "body", "subject", "text")
+
+
+def clean_actions(actions: list) -> list:
+    """Trim the text of each step; a text of only spaces counts as missing (falls back or is refused)."""
+    out = []
+    for a in actions:
+        if isinstance(a, dict):
+            a = dict(a)
+            for k in TEXT_FIELDS:
+                if isinstance(a.get(k), str):
+                    a[k] = a[k].strip()
+                    if not a[k]:
+                        del a[k]
+        out.append(a)
+    return out
+
+
+def trigger_config_error(trigger: str, cfg: dict | None) -> str | None:
+    """callback_due's minutes_before: a whole number from 0 to 1440 (one day)."""
+    if trigger == "callback_due" and cfg and cfg.get("minutes_before") not in (None, ""):
+        v = cfg["minutes_before"]
+        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 1440:
+            return "minutes_before"
+    return None
 
 
 def validate(trigger: str, actions: list, conditions: list) -> str | None:

@@ -1,6 +1,37 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-23 22:30 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-24 18:00 (Riyadh time). Written in plain words for the owner and for the next AI._
+
+## 2026-12-24 18:00: deep audit finished — inner forms, error paths, Docker, installers (read this first, any AI)
+- Branch `au24` (from main a48b9ba = local 2a9013c). **No feature or route removed.**
+- **Inner forms, bad values (Playwright ar+en, 1440 and 390, `tmp/U/pw/verify.mjs` in the work dir, not in the repo):**
+  Automations (blank step, recipe flow, callback "minutes before"), Smart tools (Cost & speed, Best time, Reactivation,
+  A/B test, Personal touch retention, Practice), Voice Studio (clone sheet). All 10 checks pass in all 4 runs, no 5xx,
+  no console/page errors, messages in the screen's language only. **Bugs found and fixed:**
+  1. Automations saved message steps whose text was only spaces, and tasks/alerts titled "   " (API + web). Now every
+     step's text is trimmed (`app/automations/engine.py` `clean_actions`); a message with no text or template is
+     `message_required`; a blank task/alert title falls back to the automation's name. The editor stops the save itself,
+     marks the step red with the reason and scrolls to it (`apps/web/src/lib/automation-checks.ts`).
+  2. "Minutes before" of the callback trigger accepted -5 or "abc" (and an unreadable value could break the callback
+     tick) → API `minutes_before` error for anything but a whole number 0..1440; the tick reads old bad values as 0;
+     inline message in the editor. Tests `services/api/tests/test_automation_inputs.py`, `apps/web/tests/automation-checks.test.ts`.
+  3. Smart tools number fields (A/B minimum calls, Best time samples/hours, Reactivation every/max, Cost & speed rate/
+     dollar/target, research retention) had no checks: empty became 0 and out-of-range values went to the API and came
+     back as a generic error. Saves without a `<form>` now run the same in-form checks (`fieldsOk` in
+     `apps/web/src/lib/validity.ts`, messages from ValidationLayer under the field). Cost & speed limits now match the API
+     (target 300-10000 ms, rate 0-100, dollar 0.01-100; it allowed 100-299 ms before, which the API refused).
+  4. Voice clone accepted a name of only spaces (API) → `name_required` (test in `test_voice_studio.py`).
+- **Error paths (voice-worker, jobs, SIM Box), tests in each service's `tests/test_error_paths.py`:** the key service
+  down / 5xx / odd answer is now a normal provider error (the call says its fallback line instead of crashing); odd
+  (non-JSON) answers from the API or ARI are handled in agent tools, tickets, live-listen, smart calls, call events;
+  unreadable number settings fall back to defaults instead of stopping a service (jobs intervals and timeouts,
+  `PROVIDER_TIMEOUT_SECONDS`, `VOICE_MAX_SESSION_MINUTES`, `ECHO_MAX_SECONDS`, `HEARTBEAT_SECONDS` (min 5),
+  `JOBS_HEALTH_PORT`, `SMS_GATEWAY_PORT`); SIM Box SMS gateway answers 400 to a bad Content-Length, refuses non-text
+  SMS, frees a thread after 15 s of a stalled body; the SIM Box reporter never stops on one bad cycle.
+- **`.env.example`:** added an "Advanced (optional)" block (all commented, defaults shown) for settings the code reads
+  that were not listed. **Windows scripts** (`install-nida.ps1`, `start-nida.ps1/.cmd`, `gen-env.ps1`): static review,
+  ASCII only (safe for Windows PowerShell 5.1), no errors found.
+- Docker smoke rerun pending (started 2026-12-24 17:34 +03; last full pass 20/20 on earlier main)
 
 ## 2026-12-23 22:30: compact pass, part 2 + form-by-form check (read this first, any AI)
 - Branch `ux24` (from main 0d0b7fe). **No feature or route removed.**

@@ -84,4 +84,8 @@ class CallTools:
             return {"ok": False, "error": "unavailable"}
         if r.status_code >= 400:
             return {"ok": False, "error": f"http_{r.status_code}"}
-        return r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            return {"ok": False, "error": "bad_answer"}
+        return data if isinstance(data, dict) else {"ok": False, "error": "bad_answer"}

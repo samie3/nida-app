@@ -30,7 +30,10 @@ class AriClient:
             return None
         if r.status_code >= 400:
             raise AriError(f"ARI {method} {path} -> {r.status_code}: {r.text[:200]}")
-        return r.json() if r.content else {}
+        try:
+            return r.json() if r.content else {}
+        except ValueError as exc:
+            raise AriError(f"ARI {method} {path}: answer was not JSON") from exc
 
     async def info(self) -> dict:
         return await self._req("GET", "/asterisk/info")

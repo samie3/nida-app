@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
+import { fieldsOk } from "@/lib/validity";
 import { Bar, LoadError, Section, Stat, useMs, useSmartSettings } from "./shared";
 import type { Costs, Latency } from "./types";
 
@@ -51,26 +52,25 @@ function CostSettings() {
       ? { rate: String(settings.data.telecom_sar_per_minute), usd: String(settings.data.usd_to_sar), target: String(settings.data.latency_target_ms) }
       : null);
   if (!form) return <Skeleton className="h-40 rounded-[var(--radius-card)]" />;
-  const valid = Number(form.rate) >= 0 && Number(form.usd) > 0 && Number(form.target) >= 100;
   return (
     <Section icon={Settings2} title={t("settingsTitle")} description={t("settingsText")}>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("rate")} htmlFor="m-rate">
-          <Input id="m-rate" type="number" inputMode="decimal" min={0} step="0.01" dir="ltr" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
+          <Input id="m-rate" type="number" inputMode="decimal" required min={0} max={100} step="0.01" dir="ltr" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} />
         </Field>
         <Field label={t("usdToSar")} htmlFor="m-usd">
-          <Input id="m-usd" type="number" inputMode="decimal" min={0.01} step="0.01" dir="ltr" value={form.usd} onChange={(e) => setForm({ ...form, usd: e.target.value })} />
+          <Input id="m-usd" type="number" inputMode="decimal" required min={0.01} max={100} step="0.01" dir="ltr" value={form.usd} onChange={(e) => setForm({ ...form, usd: e.target.value })} />
         </Field>
         <Field label={t("target")} htmlFor="m-target">
-          <Input id="m-target" type="number" inputMode="numeric" min={100} step={50} dir="ltr" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} />
+          <Input id="m-target" type="number" inputMode="numeric" required min={300} max={10000} step={1} dir="ltr" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} />
         </Field>
       </div>
       <div>
         <Button
           size="sm"
-          disabled={!valid}
           loading={settings.saving !== null}
           onClick={() =>
+            fieldsOk("m-rate", "m-usd", "m-target") &&
             settings.patch({ telecom_sar_per_minute: Number(form.rate), usd_to_sar: Number(form.usd), latency_target_ms: Number(form.target) })
           }
         >

@@ -73,7 +73,7 @@ def parse_result(ok: bool, output: str) -> tuple[bool, str | None, str]:
 def handle_send(body: dict, cli=run_cli) -> tuple[int, dict]:
     device = str(body.get("device") or "")
     to = str(body.get("to") or "").replace(" ", "")
-    text = str(body.get("text") or "")
+    text = body.get("text") if isinstance(body.get("text"), str) else ""
     if not DEVICE_RE.match(device):
         return 400, {"ok": False, "error": "bad_device"}
     if not NUMBER_RE.match(to):
@@ -114,6 +114,7 @@ ROUTES = {"/sms/send": handle_send, "/modem/restart": handle_restart}
 class Handler(BaseHTTPRequestHandler):
     server_version = "nida-sms/1"
     token = ""
+    timeout = 15  # a client that never finishes sending its body frees the thread
 
     def log_message(self, fmt, *args):  # no request logs (phone numbers)
         return
@@ -139,12 +140,15 @@ class Handler(BaseHTTPRequestHandler):
         got = self.headers.get("X-Internal-Token", "")
         if not self.token or not hmac.compare_digest(got.encode(), self.token.encode()):
             return self._reply(401, {"ok": False, "error": "bad_token"})
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
         if length <= 0 or length > 20_000:
             return self._reply(400, {"ok": False, "error": "bad_body"})
         try:
             body = json.loads(self.rfile.read(length))
-        except ValueError:
+        except (ValueError, TimeoutError, OSError):
             return self._reply(400, {"ok": False, "error": "bad_json"})
         code, data = route(body if isinstance(body, dict) else {}, run_cli)
         return self._reply(code, data)
@@ -160,7 +164,10 @@ def main() -> None:
     token = os.environ.get("INTERNAL_API_TOKEN", "")
     if not token:
         raise SystemExit("INTERNAL_API_TOKEN is required")
-    port = int(os.environ.get("SMS_GATEWAY_PORT", "8089"))
+    try:
+        port = int(os.environ.get("SMS_GATEWAY_PORT", "") or 8089)
+    except ValueError:
+        raise SystemExit("SMS_GATEWAY_PORT must be a port number") from None
     srv = make_server(token, port, os.environ.get("SMS_GATEWAY_BIND", "0.0.0.0"))  # noqa: S104
     log.info("SMS gateway listening on %s", port)
     srv.serve_forever()

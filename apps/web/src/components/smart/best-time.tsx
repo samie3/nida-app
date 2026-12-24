@@ -11,6 +11,7 @@ import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
+import { fieldsOk } from "@/lib/validity";
 import { LoadError, Section, Stat, useSmartSettings } from "./shared";
 import type { BestTime } from "./types";
 
@@ -127,17 +128,18 @@ export function BestTimeTab() {
         {form && settings.data && (
           <Section icon={Settings2} title={t("settings")}>
             <Field label={t("minSamples")} htmlFor="bt-min">
-              <Input id="bt-min" type="number" min={0} max={10000} value={form.min} disabled={!isAdmin}
-                onChange={(e) => setForm({ ...form, min: Number(e.target.value) })} />
+              <Input id="bt-min" type="number" required min={0} max={10000} step={1} value={Number.isNaN(form.min) ? "" : form.min} disabled={!isAdmin}
+                onChange={(e) => setForm({ ...form, min: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
             </Field>
             <Field label={t("maxDefer")} htmlFor="bt-defer">
-              <Input id="bt-defer" type="number" min={1} max={168} value={form.defer} disabled={!isAdmin}
-                onChange={(e) => setForm({ ...form, defer: Number(e.target.value) })} />
+              <Input id="bt-defer" type="number" required min={1} max={168} step={1} value={Number.isNaN(form.defer) ? "" : form.defer} disabled={!isAdmin}
+                onChange={(e) => setForm({ ...form, defer: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
             </Field>
             {isAdmin && (
               <Button
                 loading={settings.saving !== null}
                 onClick={async () => {
+                  if (!fieldsOk("bt-min", "bt-defer")) return;
                   if (await settings.patch({ best_time_min_samples: form.min, best_time_max_defer_hours: form.defer })) reload();
                 }}
               >

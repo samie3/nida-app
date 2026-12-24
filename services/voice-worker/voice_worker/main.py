@@ -69,7 +69,13 @@ async def resolve_ticket(settings: Settings, client: httpx.AsyncClient, ticket: 
         raise TicketError(CLOSE_BAD_TICKET, "bad_ticket")
     if r.status_code >= 400:
         raise TicketError(CLOSE_API_DOWN, "api_error")
-    return r.json()
+    try:
+        data = r.json()
+    except ValueError as exc:
+        raise TicketError(CLOSE_API_DOWN, "api_error") from exc
+    if not isinstance(data, dict):
+        raise TicketError(CLOSE_API_DOWN, "api_error")
+    return data
 
 
 def origin_allowed(origin: str, allowed: list[str]) -> bool:

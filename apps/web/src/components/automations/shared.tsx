@@ -19,6 +19,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import type { Automation, AutomationAction, AutomationCondition } from "@/components/phase3/types";
 import { minutesToParts } from "@/components/phase3/shared";
+export { minutesBeforeOk, stepProblem } from "@/lib/automation-checks";
 
 export const TRIGGER_ICON: Record<string, LucideIcon> = {
   call_outcome: PhoneCall,
@@ -167,6 +168,11 @@ export function cleanCondition(c: AutomationCondition): AutomationCondition {
 
 export function cleanAction(a: AutomationAction): AutomationAction {
   const out: AutomationAction = { ...a, delay_minutes: Math.max(0, Math.round(Number(a.delay_minutes) || 0)) };
+  // Text of only spaces counts as empty (a task titled "   " is no use to anyone).
+  for (const k of Object.keys(out) as (keyof AutomationAction)[]) {
+    const v = out[k];
+    if (typeof v === "string") (out as Record<string, unknown>)[k] = v.trim();
+  }
   for (const k of Object.keys(out) as (keyof AutomationAction)[]) if (out[k] === "" || out[k] === undefined) delete out[k];
   if (a.type in MESSAGE_CHANNEL && a.type !== "send_whatsapp_voice" && a.template_id) {
     delete out.body;

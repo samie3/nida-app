@@ -155,7 +155,19 @@ def post(url: str, token: str, body: dict, header: str = "X-Internal-Token") -> 
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310
-        return json.loads(r.read() or b"{}")
+        data = json.loads(r.read() or b"{}")
+    return data if isinstance(data, dict) else {}  # a proxy page or a list never breaks the loop
+
+
+def env_int(name: str, default: int, low: int = 1) -> int:
+    """A whole-number setting; missing or unreadable uses the default, never below `low`."""
+    raw = os.environ.get(name, "").strip()
+    try:
+        value = int(float(raw)) if raw else default
+    except ValueError:
+        log.warning("%s=%r is not a number; using %s", name, raw, default)
+        value = default
+    return max(low, value)
 
 
 # ---------------------------------------------------------------------------- diagnostics
@@ -338,7 +350,9 @@ def main() -> None:
     box_token = os.environ.get("SIMBOX_TOKEN", "")
     token = os.environ.get("INTERNAL_API_TOKEN", "")
     box = os.environ.get("SIMBOX_BOX_NAME", "main")
-    every = int(os.environ.get("HEARTBEAT_SECONDS", "30"))
+    every = env_int("HEARTBEAT_SECONDS", 30, low=5)  # 0 would hammer the API
+    if not box_token and not token:
+        log.warning("neither SIMBOX_TOKEN nor INTERNAL_API_TOKEN is set: the API will refuse every report")
     setup_path = os.environ.get("SIMBOX_SETUP_FILE", "/var/lib/nida/setup.json")
     rewrite = make_conf_rewriter("/etc/asterisk/quectel.conf", "/opt/nida/templates/quectel.conf", setup_path)
     healer = Healer()
@@ -376,6 +390,8 @@ def main() -> None:
                 log.warning("add these devices on the Phones screen: %s", ", ".join(res["unknown"]))
         except (urllib.error.URLError, OSError, ValueError) as exc:
             log.warning("heartbeat failed: %s", exc)
+        except Exception as exc:  # noqa: BLE001 - one bad cycle must never stop the reporter
+            log.warning("report cycle failed: %s: %s", type(exc).__name__, exc)
         time.sleep(every)
 
 

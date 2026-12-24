@@ -302,6 +302,9 @@ async def clone_voice(
     """Clone a voice from a 10-60 s sample. The uploader must confirm they have the speaker's permission."""
     if provider not in provider_calls.CLONE_PROVIDERS:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "clone_not_supported")
+    name = name.strip()
+    if not name:  # a name of only spaces is no name
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "name_required")
     if not consent:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "clone_consent_required")
     data = await _read_upload(file, MAX_SAMPLE_MB)

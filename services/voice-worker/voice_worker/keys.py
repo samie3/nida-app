@@ -74,21 +74,30 @@ class ApiKeySource:
         self.client = client or httpx.AsyncClient(timeout=5.0, trust_env=False)
 
     async def lease(self, capability: str, exclude: list[str], providers: list[str] | None) -> Lease | None:
-        r = await self.client.post(
-            f"{self.base_url}/internal/keys/lease",
-            json={
-                "org_id": self.org_id,
-                "capability": capability,
-                "exclude": exclude,
-                "providers": providers,
-            },
-            headers=self.headers,
-        )
+        # The key service itself failing (API down, 5xx, odd answer) is a ProviderError, so the call's
+        # normal "provider failed" handling speaks to the customer instead of the call crashing.
+        try:
+            r = await self.client.post(
+                f"{self.base_url}/internal/keys/lease",
+                json={
+                    "org_id": self.org_id,
+                    "capability": capability,
+                    "exclude": exclude,
+                    "providers": providers,
+                },
+                headers=self.headers,
+            )
+        except httpx.HTTPError as exc:
+            raise ProviderError("network", f"key service unreachable: {type(exc).__name__}") from exc
         if r.status_code == 404:
             return None
-        r.raise_for_status()
-        d = r.json()
-        return Lease(d["provider"], d["key_id"], d["api_key"], d.get("config") or {})
+        if r.status_code >= 400:
+            raise ProviderError("server", f"key service said {r.status_code}", status=r.status_code)
+        try:
+            d = r.json()
+            return Lease(d["provider"], d["key_id"], d["api_key"], d.get("config") or {})
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise ProviderError("server", "key service answer unreadable") from exc
 
     async def report(self, lease, capability, operation, ok, error, result, latency_ms) -> None:
         body = {

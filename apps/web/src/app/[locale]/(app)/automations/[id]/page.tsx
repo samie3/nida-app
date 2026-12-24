@@ -26,9 +26,11 @@ import {
   EMPTY,
   FIELDS,
   MESSAGE_CHANNEL,
+  minutesBeforeOk,
   NO_VALUE_OPS,
   OUTCOMES,
   RECIPE_KEY,
+  stepProblem,
   TRIGGER_ICON,
   type Draft,
 } from "@/components/automations/shared";
@@ -84,6 +86,7 @@ function TriggerEditor({ d, set, meta, lookups, disabled }: { d: Draft; set: (p:
   const t = useTranslations("automations");
   const tcs = useTranslations("calls");
   const ti = useTranslations("inbox");
+  const te = useTranslations("errors");
   const cfg = d.trigger_config as Record<string, unknown>;
   const setCfg = (k: string, v: unknown) => set({ trigger_config: { ...cfg, [k]: v } });
   return (
@@ -135,8 +138,24 @@ function TriggerEditor({ d, set, meta, lookups, disabled }: { d: Draft; set: (p:
       )}
       {d.trigger === "callback_due" && (
         <Field label={t("minutesBeforeLabel")} htmlFor="tr-min">
-          <Input id="tr-min" type="number" min={0} max={1440} className="w-32" disabled={disabled} value={String(cfg.minutes_before ?? 0)} onChange={(e) => setCfg("minutes_before", Number(e.target.value))} />
+          <Input
+            id="tr-min"
+            type="number"
+            min={0}
+            max={1440}
+            step={1}
+            className="w-32"
+            disabled={disabled}
+            aria-invalid={!minutesBeforeOk(cfg.minutes_before) || undefined}
+            value={String(cfg.minutes_before ?? 0)}
+            onChange={(e) => setCfg("minutes_before", e.target.value === "" ? 0 : Number(e.target.value))}
+          />
         </Field>
+      )}
+      {d.trigger === "callback_due" && !minutesBeforeOk(cfg.minutes_before) && (
+        <p className="-mt-2 text-xs text-danger" role="alert">
+          {te("minutes_before")}
+        </p>
       )}
       {d.trigger === "contact_created" && (
         <Field label={t("sources")} htmlFor="tr-src" hint={t("sourcesHint")}>
@@ -249,7 +268,9 @@ function ActionCard({
   meta,
   lookups,
   disabled,
+  error,
 }: {
+  error?: string | null;
   a: AutomationAction;
   index: number;
   count: number;
@@ -262,13 +283,14 @@ function ActionCard({
 }) {
   const t = useTranslations("automations");
   const tc = useTranslations("common");
+  const te = useTranslations("errors");
   const Icon = ACTION_ICON[a.type] ?? Workflow;
   const channel = MESSAGE_CHANNEL[a.type];
   const templates = channel ? lookups.templates.filter((x) => x.channel === channel && x.enabled) : [];
   const set = (p: Partial<AutomationAction>) => onChange({ ...a, ...p });
   return (
-    <div className="relative">
-      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-solid p-4 shadow-sm">
+    <div className="relative" id={`step-${index}`}>
+      <div className={cn("flex flex-col gap-3 rounded-2xl border bg-surface-solid p-4 shadow-sm", error ? "border-danger" : "border-border")}>
         <div className="flex items-center gap-2">
           <span className="flex size-8 items-center justify-center rounded-xl bg-accent-soft text-xs font-semibold text-accent tabular">{index + 1}</span>
           <Icon className="size-4 text-accent" />
@@ -294,6 +316,11 @@ function ActionCard({
           )}
         </div>
         <DelayInput first={index === 0} minutes={a.delay_minutes ?? 0} onChange={(m) => set({ delay_minutes: m })} disabled={disabled} />
+        {error && (
+          <p className="text-xs text-danger" role="alert">
+            {te(error)}
+          </p>
+        )}
         {channel && a.type !== "send_whatsapp_voice" && (
           <>
             {templates.length > 0 && (
@@ -645,7 +672,18 @@ function Editor({ initial, saved, meta, lookups, onSaved }: { initial: Draft; sa
     [list[i], list[i + dir]] = [list[i + dir], list[i]];
     set({ actions: list });
   };
+  const te = useTranslations("errors");
+  const [showErrors, setShowErrors] = React.useState(false);
   const save = async () => {
+    // Check in the form first, so the step that needs fixing is marked (no round trip, no generic error).
+    const bad = d.actions.findIndex((a) => stepProblem(a));
+    const cfgMin = (d.trigger_config as Record<string, unknown>).minutes_before;
+    if (bad >= 0 || (d.trigger === "callback_due" && !minutesBeforeOk(cfgMin))) {
+      setShowErrors(true);
+      toast(te(bad >= 0 ? (stepProblem(d.actions[bad]) ?? "message_required") : "minutes_before"), "error");
+      if (bad >= 0) document.getElementById(`step-${bad}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     setBusy(true);
     try {
       const body = { ...d, name: d.name.trim() || t(`trigger.${d.trigger}`), conditions: d.conditions.map(cleanCondition), actions: d.actions.map(cleanAction) };
@@ -766,6 +804,7 @@ function Editor({ initial, saved, meta, lookups, onSaved }: { initial: Draft; sa
                   meta={meta}
                   lookups={lookups}
                   disabled={disabled}
+                  error={showErrors ? stepProblem(a) : null}
                   onChange={(na) => setAction(i, na)}
                   onMove={(dir) => move(i, dir)}
                   onRemove={() => set({ actions: d.actions.filter((_, j) => j !== i) })}

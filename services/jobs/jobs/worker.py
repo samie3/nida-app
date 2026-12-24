@@ -47,6 +47,36 @@ HEARTBEAT_KEY = "nida:jobs:heartbeat"
 LAST_TICK_KEY = "nida:jobs:dialer:last"
 
 
+def env_int(name: str, default: int, low: int = 1) -> int:
+    """A whole-number setting from the environment; a missing, empty or unreadable value uses the default."""
+    raw = os.environ.get(name, "").strip()
+    try:
+        value = int(float(raw)) if raw else default
+    except ValueError:
+        log.warning("%s=%r is not a number; using %s", name, raw, default)
+        value = default
+    return max(low, value)
+
+
+def env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name, "").strip()
+    try:
+        value = float(raw) if raw else default
+    except ValueError:
+        log.warning("%s=%r is not a number; using %s", name, raw, default)
+        return default
+    return value if value > 0 else default
+
+
+def _json_dict(r: httpx.Response) -> dict | None:
+    """The response body as a dict, or None when it is not a JSON object (a proxy page, an empty body)."""
+    try:
+        data = r.json()
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _every(seconds: int) -> set[int]:
     """Seconds-of-the-minute for an arq cron that runs every N seconds (N between 1 and 60)."""
     seconds = max(1, min(60, int(seconds)))
@@ -57,7 +87,7 @@ def api_client(transport: httpx.AsyncBaseTransport | None = None) -> httpx.Async
     return httpx.AsyncClient(
         base_url=os.environ.get("API_INTERNAL_URL", "http://api:8000").rstrip("/"),
         headers={"X-Internal-Token": os.environ.get("INTERNAL_API_TOKEN", "")},
-        timeout=float(os.environ.get("JOBS_API_TIMEOUT_SECONDS", "60")),
+        timeout=env_float("JOBS_API_TIMEOUT_SECONDS", 60.0),
         # The API (uvicorn) drops an idle connection after 5 s and crons fire every 5-10 s, so a pooled
         # connection was sometimes reused just as the API closed it (RemoteProtocolError, a lost tick).
         # Expire ours first.
@@ -71,7 +101,7 @@ async def startup(ctx: dict) -> None:
     if os.environ.get("JOBS_HEALTH_PORT", "8200") != "0":  # 0 = no health endpoint
         try:
             ctx["health_server"] = await start_health_server(ctx.get("redis"))
-        except OSError as exc:  # port taken: the worker still runs
+        except (OSError, ValueError) as exc:  # port taken or unreadable: the worker still runs
             log.warning("health endpoint not started: %s", exc)
 
 
@@ -114,8 +144,9 @@ async def leader_active(ctx: dict) -> bool:
     client: httpx.AsyncClient = ctx.get("http") or api_client()
     try:
         r = await client.get("/internal/sync/leader")
-        active = bool(r.json().get("active", True)) if r.status_code < 400 else True
-    except (httpx.HTTPError, ValueError):
+        body = _json_dict(r) if r.status_code < 400 else None
+        active = bool(body.get("active", True)) if body is not None else True
+    except httpx.HTTPError:
         active = True
     finally:
         if "http" not in ctx:
@@ -153,7 +184,11 @@ async def _call_api(ctx: dict, path: str, timeout: float | None = None) -> dict:
     if r.status_code >= 400:
         log.warning("%s: api said %s", path, r.status_code)
         return {"error": f"http_{r.status_code}"}
-    return r.json()
+    body = _json_dict(r)
+    if body is None:
+        log.warning("%s: api answer was not JSON", path)
+        return {"error": "bad_json"}
+    return body
 
 
 async def dialer_tick(ctx: dict) -> dict:
@@ -193,7 +228,7 @@ def _minutes(every_seconds: int) -> set[int]:
     return set(range(0, 60, step))
 
 
-GOOGLE_TICK_SECONDS = int(os.environ.get("GOOGLE_TICK_SECONDS", "300"))
+GOOGLE_TICK_SECONDS = env_int("GOOGLE_TICK_SECONDS", 300)
 
 
 async def smart_tick(ctx: dict) -> dict:
@@ -210,19 +245,18 @@ async def probe_voice_worker(transport: httpx.AsyncBaseTransport | None = None) 
     """What the watchdog needs from the voice-worker. Never raises: a dead worker is a finding."""
     base = os.environ.get("VOICE_WORKER_URL", "http://voice-worker:8100").rstrip("/")
     headers = {"X-Internal-Token": os.environ.get("INTERNAL_API_TOKEN", "")}
-    timeout = float(os.environ.get("WATCHDOG_PROBE_TIMEOUT_SECONDS", "8"))
+    timeout = env_float("WATCHDOG_PROBE_TIMEOUT_SECONDS", 8.0)
     async with httpx.AsyncClient(base_url=base, headers=headers, timeout=timeout, transport=transport) as c:
         try:
             r = await c.get("/telephony/status")
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             return {"ok": False, "error": f"unreachable: {type(exc).__name__}"}
         if r.status_code == 503:  # up, but phone calls are switched off (no token): nothing to compare
             return {"ok": True, "calls": None, "transport": None}
         if r.status_code >= 400:
             return {"ok": False, "error": f"http_{r.status_code}"}
-        try:
-            data = r.json()
-        except ValueError:
+        data = _json_dict(r)
+        if data is None:
             return {"ok": False, "error": "bad_json"}
     health = data.get("health") or {}
     return {
@@ -254,7 +288,8 @@ async def watchdog_tick(ctx: dict) -> dict:
     if r.status_code >= 400:
         log.warning("watchdog: api said %s", r.status_code)
         return {"error": f"http_{r.status_code}", "voice_worker": probe}
-    return r.json()
+    body = _json_dict(r)
+    return body if body is not None else {"error": "bad_json", "voice_worker": probe}
 
 
 async def sync_tick(ctx: dict) -> dict:
@@ -276,19 +311,19 @@ async def online_keepalive(ctx: dict, transport: httpx.AsyncBaseTransport | None
     async with httpx.AsyncClient(timeout=90.0, transport=transport, follow_redirects=True) as c:
         try:
             r = await c.get(f"{url}/ar/health")
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             log.warning("online copy unreachable (%s)", type(exc).__name__)
             return {"ok": False, "error": "unreachable"}
     return {"ok": r.status_code < 400, "status": r.status_code}
 
 
-SYNC_SECONDS = int(os.environ.get("SYNC_SECONDS", "120"))
-ONLINE_PING_MINUTES = int(os.environ.get("ONLINE_PING_MINUTES", "10"))
-DIALER_TICK_SECONDS = int(os.environ.get("DIALER_TICK_SECONDS", "10"))
-WATCHDOG_SECONDS = int(os.environ.get("WATCHDOG_SECONDS", "60"))
-AFTER_CALL_SECONDS = int(os.environ.get("AFTER_CALL_SECONDS", "30"))
-MESSAGING_SECONDS = int(os.environ.get("MESSAGING_SECONDS", "30"))
-AUTOMATIONS_SECONDS = int(os.environ.get("AUTOMATIONS_SECONDS", "30"))
+SYNC_SECONDS = env_int("SYNC_SECONDS", 120)
+ONLINE_PING_MINUTES = env_int("ONLINE_PING_MINUTES", 10)
+DIALER_TICK_SECONDS = env_int("DIALER_TICK_SECONDS", 10)
+WATCHDOG_SECONDS = env_int("WATCHDOG_SECONDS", 60)
+AFTER_CALL_SECONDS = env_int("AFTER_CALL_SECONDS", 30)
+MESSAGING_SECONDS = env_int("MESSAGING_SECONDS", 30)
+AUTOMATIONS_SECONDS = env_int("AUTOMATIONS_SECONDS", 30)
 
 
 class WorkerSettings:

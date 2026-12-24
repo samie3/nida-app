@@ -44,7 +44,8 @@
     "invalid_link": "This link is not valid.",
     "invalid_days": "Pick at least one valid day.",
     "invalid_channel": "Unknown channel.",
-    "invalid_email": "One of the email addresses is not valid."
+    "invalid_email": "One of the email addresses is not valid.",
+    "minutes_before": "Minutes before must be a whole number from 0 to 1440."
   },
   "inbox": {
     "title": "Inbox",

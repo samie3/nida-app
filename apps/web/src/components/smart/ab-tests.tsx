@@ -19,6 +19,7 @@ import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
+import { fieldsOk } from "@/lib/validity";
 import { Bar, LoadError } from "./shared";
 import type { AbTest, AgentLite, CampaignLite } from "./types";
 
@@ -75,6 +76,7 @@ function NewTest({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   const campaigns = useApi<CampaignLite[]>(open ? "/campaigns" : null);
   const [d, setD] = React.useState<Draft>(EMPTY);
   const [busy, setBusy] = React.useState(false);
+  const boxRef = React.useRef<HTMLDivElement>(null);
   // Start from an empty draft every time the sheet opens (state adjusted during render, no effect).
   const [wasOpen, setWasOpen] = React.useState(open);
   if (open !== wasOpen) {
@@ -88,6 +90,7 @@ function NewTest({ open, onClose, onCreated }: { open: boolean; onClose: () => v
   };
   const valid = d.campaign_id && d.variants[0].agent_id && d.variants[1].agent_id && d.goal_outcomes.length > 0;
   const submit = async () => {
+    if (!fieldsOk(boxRef.current)) return;
     setBusy(true);
     try {
       await api("/smart/ab-tests", {
@@ -129,7 +132,7 @@ function NewTest({ open, onClose, onCreated }: { open: boolean; onClose: () => v
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" ref={boxRef}>
         <Field label={t("campaign")} htmlFor="ab-camp">
           <Select id="ab-camp" value={d.campaign_id} onChange={(e) => setD({ ...d, campaign_id: e.target.value })}>
             <option value="">{t("chooseCampaign")}</option>
@@ -200,7 +203,7 @@ function NewTest({ open, onClose, onCreated }: { open: boolean; onClose: () => v
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("minPerVariant")} htmlFor="ab-min">
-            <Input id="ab-min" type="number" min={5} max={10000} value={d.min_per_variant} onChange={(e) => setD({ ...d, min_per_variant: Number(e.target.value) })} />
+            <Input id="ab-min" type="number" required min={5} max={10000} step={1} value={Number.isNaN(d.min_per_variant) ? "" : d.min_per_variant} onChange={(e) => setD({ ...d, min_per_variant: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
           </Field>
           <Field label={t("confidence")} htmlFor="ab-conf">
             <Select id="ab-conf" value={String(d.confidence)} onChange={(e) => setD({ ...d, confidence: Number(e.target.value) })}>

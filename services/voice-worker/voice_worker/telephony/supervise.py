@@ -42,7 +42,13 @@ async def resolve_supervise_ticket(
         )
     except httpx.HTTPError:
         return None
-    return r.json() if r.status_code == 200 else None
+    if r.status_code != 200:
+        return None
+    try:
+        data = r.json()
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 async def run_supervisor(websocket: WebSocket, session, claims: dict) -> None:

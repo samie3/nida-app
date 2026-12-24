@@ -171,7 +171,8 @@
     "stopped": "Stop All is on.",
     "no_recording": "No recording for this call.",
     "plan_limit_reached": "Your plan's limit is reached. Upgrade on the Billing page to add more.",
-    "subscription_inactive": "Your subscription isn't active. Open Billing to renew."
+    "subscription_inactive": "Your subscription isn't active. Open Billing to renew.",
+    "name_required": "Enter a name."
   },
   "home": {
     "morning": "Good morning",

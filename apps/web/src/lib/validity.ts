@@ -24,3 +24,25 @@ export function validityKey(el: ValidityLike): { key: string; arg?: "min" | "max
   return { key: "format" };
 }
 
+
+type Checkable = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/**
+ * Check fields the way a form submit would, for screens that save with a plain button (no <form>).
+ * Each target is an element or an element id; a container checks every field inside it. Invalid fields
+ * fire "invalid", so ValidationLayer marks them and shows the first one's message in the app's language.
+ */
+export function fieldsOk(...targets: (Element | string | null | undefined)[]): boolean {
+  if (typeof document === "undefined") return true;
+  let ok = true;
+  for (const target of targets) {
+    const root = typeof target === "string" ? document.getElementById(target) : target;
+    if (!root) continue;
+    const els: Checkable[] = root.matches("input,select,textarea") ? [root as Checkable] : Array.from(root.querySelectorAll<Checkable>("input,select,textarea"));
+    for (const el of els) {
+      if (el.disabled || el.type === "hidden") continue;
+      if (!el.checkValidity()) ok = false;
+    }
+  }
+  return ok;
+}

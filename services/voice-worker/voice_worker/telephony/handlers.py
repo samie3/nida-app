@@ -14,10 +14,10 @@ The conversation engine (step 1.5) registers "agent":
 """
 
 import asyncio
-import os
 from collections import deque
 from collections.abc import Awaitable, Callable
 
+from voice_worker.config import env_number
 from voice_worker.telephony.audio import FRAME_MS
 from voice_worker.telephony.session import CallSession
 
@@ -47,7 +47,7 @@ def resolve(name: str) -> tuple[str, Handler]:
 
 
 async def echo_handler(session: CallSession, delay_ms: int = 500, max_seconds: float | None = None) -> None:
-    max_seconds = max_seconds or float(os.getenv("ECHO_MAX_SECONDS", "60"))
+    max_seconds = max_seconds or env_number("ECHO_MAX_SECONDS", 60.0)
     delay = deque()
     frames_delay = max(1, delay_ms // FRAME_MS)
     session.add_transcript("system", "echo test")

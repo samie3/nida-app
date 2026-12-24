@@ -9,7 +9,15 @@ from sqlalchemy import func, or_, select
 
 from app import clock
 from app.audit import audit
-from app.automations.engine import ACTIONS, OPS, TRIGGERS, matches, validate
+from app.automations.engine import (
+    ACTIONS,
+    OPS,
+    TRIGGERS,
+    clean_actions,
+    matches,
+    trigger_config_error,
+    validate,
+)
 from app.deps import CanAdmin, CanEdit, CanView, TenantContext
 from app.models import Automation, AutomationRun, Contact, Notification, NotificationRead, Task
 from app.text import Text
@@ -45,8 +53,8 @@ class AutomationOut(AutomationIn):
     created_at: datetime
 
 
-def _check(trigger: str, actions: list, conditions: list) -> None:
-    err = validate(trigger, actions, conditions)
+def _check(trigger: str, actions: list, conditions: list, trigger_config: dict | None = None) -> None:
+    err = validate(trigger, actions, conditions) or trigger_config_error(trigger, trigger_config)
     if err:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, err)
 
@@ -63,7 +71,8 @@ def list_automations(ctx: TenantContext = CanView):
 
 @router.post("/automations", response_model=AutomationOut, status_code=201)
 def create_automation(body: AutomationIn, ctx: TenantContext = CanAdmin):
-    _check(body.trigger, body.actions, body.conditions)
+    body.actions = clean_actions(body.actions)
+    _check(body.trigger, body.actions, body.conditions, body.trigger_config)
     a = Automation(**body.model_dump())
     ctx.db.add(a)
     ctx.db.flush()
@@ -88,10 +97,12 @@ def get_automation(auto_id: uuid.UUID, ctx: TenantContext = CanView):
 @router.patch("/automations/{auto_id}", response_model=AutomationOut)
 def update_automation(auto_id: uuid.UUID, body: AutomationPatch, ctx: TenantContext = CanAdmin):
     a = _get(ctx, auto_id)
+    if body.actions is not None:
+        body.actions = clean_actions(body.actions)
     for k, v in body.model_dump(exclude_unset=True).items():
         if v is not None:
             setattr(a, k, v)
-    _check(a.trigger, a.actions, a.conditions)
+    _check(a.trigger, a.actions, a.conditions, a.trigger_config)
     audit(ctx.db, ctx, "automation.updated", "automation", a.id, fields=sorted(body.model_fields_set))
     ctx.db.commit()
     ctx.db.refresh(a)

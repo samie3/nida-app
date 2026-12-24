@@ -27,7 +27,10 @@ class NidaApi:
             raise ApiError(f"api unreachable: {type(exc).__name__}") from exc
         if r.status_code >= 400:
             raise ApiError(f"api said {r.status_code} on {path}: {r.text[:200]}")
-        return r.json() if r.content else {}
+        try:
+            return r.json() if r.content else {}
+        except ValueError as exc:
+            raise ApiError(f"api answer on {path} was not JSON") from exc
 
     async def context(self, call_id: str) -> dict:
         """Last compliance check + what the agent needs. allowed=False means: do not dial."""

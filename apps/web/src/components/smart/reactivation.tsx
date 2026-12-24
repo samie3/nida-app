@@ -19,6 +19,7 @@ import { useErrorText } from "@/lib/errors";
 import { useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
+import { fieldsOk } from "@/lib/validity";
 import { LoadError } from "./shared";
 import type { AgentLite, Rule } from "./types";
 
@@ -72,10 +73,12 @@ function RuleSheet({ draft, onClose, onSaved }: { draft: Draft | null; onClose: 
     setPrevDraft(draft);
     if (draft) setD(draft);
   }
+  const boxRef = React.useRef<HTMLDivElement>(null);
   const save = async () => {
+    if (!fieldsOk(boxRef.current)) return;
     setBusy(true);
     try {
-      const { id, ...body } = d;
+      const { id, ...body } = { ...d, name: d.name.trim(), reason: d.reason.trim() };
       await api(id ? `/smart/reactivation/${id}` : "/smart/reactivation", { method: id ? "PATCH" : "POST", body });
       toast(tc("saved"));
       onSaved();
@@ -104,16 +107,16 @@ function RuleSheet({ draft, onClose, onSaved }: { draft: Draft | null; onClose: 
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4" ref={boxRef}>
         <Field label={t("name")} htmlFor="ra-name">
-          <Input id="ra-name" value={d.name} placeholder={t("namePlaceholder")} onChange={(e) => setD({ ...d, name: e.target.value })} />
+          <Input id="ra-name" required maxLength={200} value={d.name} placeholder={t("namePlaceholder")} onChange={(e) => setD({ ...d, name: e.target.value })} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("every")} htmlFor="ra-every">
-            <Input id="ra-every" type="number" min={7} max={730} value={d.every_days} onChange={(e) => setD({ ...d, every_days: Number(e.target.value) })} />
+            <Input id="ra-every" type="number" required min={7} max={730} step={1} value={Number.isNaN(d.every_days) ? "" : d.every_days} onChange={(e) => setD({ ...d, every_days: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
           </Field>
           <Field label={t("maxPerRun")} htmlFor="ra-max">
-            <Input id="ra-max" type="number" min={1} max={5000} value={d.max_per_run} onChange={(e) => setD({ ...d, max_per_run: Number(e.target.value) })} />
+            <Input id="ra-max" type="number" required min={1} max={5000} step={1} value={Number.isNaN(d.max_per_run) ? "" : d.max_per_run} onChange={(e) => setD({ ...d, max_per_run: e.target.value === "" ? Number.NaN : Number(e.target.value) })} />
           </Field>
         </div>
         <Field label={t("stages")}>

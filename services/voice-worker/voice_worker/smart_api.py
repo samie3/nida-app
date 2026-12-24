@@ -37,7 +37,11 @@ async def smart_agent(base_url: str, token: str, call_id: str, transport=None) -
             return None
         if r.status_code != 200:
             return None
-        return r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            return None
+        return data if isinstance(data, dict) else None
 
 
 async def report_metrics(base_url: str, token: str, call_id: str, metrics: dict, transport=None) -> bool:
@@ -64,7 +68,12 @@ async def shadow_draft(
             return None
         if r.status_code != 200:
             return None
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            return None
+        if not isinstance(data, dict):
+            return None
         return data.get("suggestion") if data.get("ok") else None
 
 

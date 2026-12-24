@@ -140,8 +140,10 @@ def test_clone_requires_consent_and_supported_provider(org, monkeypatch):
         files={"file": ("x.txt", b"hello world" * 20, "text/plain")},
     )
     assert r.json()["detail"] == "unsupported_audio"
+    r = c.post("/voice/clone", data={"name": "   ", "provider": "elevenlabs", "consent": "true"}, files=files)
+    assert r.status_code == 422  # a name of only spaces is no name
     r = c.post(
-        "/voice/clone", data={"name": "صوتي", "provider": "elevenlabs", "consent": "true"}, files=files
+        "/voice/clone", data={"name": " صوتي ", "provider": "elevenlabs", "consent": "true"}, files=files
     )
     assert r.status_code == 201, r.text
     v = r.json()
