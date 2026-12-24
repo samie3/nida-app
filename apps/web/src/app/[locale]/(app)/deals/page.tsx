@@ -98,7 +98,7 @@ export default function DealsPage() {
         description={t("subtitle")}
         actions={
           <>
-            <div className="material inline-flex rounded-xl p-1" role="group" aria-label={tb("view")}>
+            <div className="inline-flex gap-0.5 rounded-[10px] bg-surface-muted p-[3px] ring-1 ring-inset ring-border" role="group" aria-label={tb("view")}>
               {(["list", "board"] as const).map((v) => {
                 const Icon = v === "list" ? List : KanbanSquare;
                 return (
@@ -106,7 +106,7 @@ export default function DealsPage() {
                     key={v}
                     onClick={() => pick(v)}
                     aria-pressed={view === v}
-                    className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm transition", view === v ? "bg-surface-solid font-medium shadow-sm" : "text-muted hover:text-fg")}
+                    className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm transition", view === v ? "bg-surface-solid font-medium shadow-[0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-border" : "text-muted hover:text-fg")}
                   >
                     <Icon className="size-4" /> {tb(v)}
                   </button>
@@ -134,17 +134,17 @@ export default function DealsPage() {
             sub: t("winRateHint"),
           },
         ].map((k) => (
-          <Card key={k.label} className="flex flex-col gap-1 p-4">
-            <span className="flex items-center gap-2 text-xs text-muted">
-              <k.icon className={cn("size-4", k.tone ?? "text-accent")} /> {k.label}
+          <Card key={k.label} className="flex flex-col gap-1.5 p-4">
+            <span className="flex items-center gap-2 text-[13px] font-medium text-muted">
+              <k.icon className={cn("size-4", k.tone ?? "text-subtle")} /> {k.label}
             </span>
-            {k.value === null ? <Skeleton className="h-7 w-24" /> : <span className="text-xl font-semibold tabular">{k.value}</span>}
+            {k.value === null ? <Skeleton className="h-7 w-24" /> : <span className="text-xl font-semibold tracking-tight tabular">{k.value}</span>}
             <span className="text-xs text-subtle">{k.sub}</span>
           </Card>
         ))}
       </div>
 
-      <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-subtle" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="ps-9" />
@@ -157,7 +157,7 @@ export default function DealsPage() {
             items={(["all", "open", "won", "lost"] as const).map((v) => ({ value: v, label: t(`filters.${v}`) }))}
           />
         )}
-      </Card>
+      </div>
 
       {error && !data ? (
         <Card>
@@ -211,22 +211,22 @@ export default function DealsPage() {
         />
       ) : (
         <Card className={cn("overflow-hidden transition-opacity", loading && "opacity-60")}>
-          <table className="hidden w-full text-sm md:table">
+          <table className="data-table hidden w-full text-sm md:table">
             <thead>
               <tr className="border-b border-border text-xs text-subtle">
-                <th className="px-5 py-3 text-start font-medium">{t("dealTitle")}</th>
-                <th className="px-3 py-3 text-start font-medium">{t("contact")}</th>
-                <th className="px-3 py-3 text-start font-medium">{t("stage")}</th>
-                <th className="px-3 py-3 text-start font-medium">{t("status")}</th>
-                <th className="px-3 py-3 text-end font-medium">{t("value")}</th>
-                <th className="px-5 py-3 text-end font-medium">{t("updated")}</th>
+                <th className="text-start">{t("dealTitle")}</th>
+                <th className="text-start">{t("contact")}</th>
+                <th className="text-start">{t("stage")}</th>
+                <th className="text-start">{t("status")}</th>
+                <th className="text-end">{t("value")}</th>
+                <th className="text-end">{t("updated")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody>
               {data!.items.map((d) => (
                 <tr key={d.id} onClick={() => canEdit && open(d)} className={cn("transition hover:bg-surface-muted", canEdit && "cursor-pointer")}>
-                  <td className="px-5 py-3 font-medium">{d.title}</td>
-                  <td className="px-3 py-3">
+                  <td className="font-medium">{d.title}</td>
+                  <td>
                     {d.contact_id ? (
                       <Link href={`/leads/${d.contact_id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
                         {d.contact_name}
@@ -236,12 +236,12 @@ export default function DealsPage() {
                     )}
                     {d.company_name && <span className="block text-xs text-subtle">{d.company_name}</span>}
                   </td>
-                  <td className="px-3 py-3 text-muted">{d.stage_id ? (stageLabel(stageById[d.stage_id], locale) || "—") : "—"}</td>
-                  <td className="px-3 py-3">
+                  <td className="text-muted">{d.stage_id ? (stageLabel(stageById[d.stage_id], locale) || "—") : "—"}</td>
+                  <td>
                     <Badge tone={STATUS_TONE[d.status]} icon={statusIcon(d.status)}>{t(`statuses.${d.status}`)}</Badge>
                   </td>
-                  <td className="px-3 py-3 text-end font-medium tabular">{f.sar(d.value_sar)}</td>
-                  <td className="px-5 py-3 text-end text-muted">{f.ago(d.updated_at)}</td>
+                  <td className="text-end font-medium tabular">{f.sar(d.value_sar)}</td>
+                  <td className="text-end text-muted">{f.ago(d.updated_at)}</td>
                 </tr>
               ))}
             </tbody>

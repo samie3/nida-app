@@ -118,14 +118,6 @@ def send_sms_simbox(line, msg: OutMessage, client: httpx.Client | None = None) -
     )
 
 
-def sms_parts(text: str) -> int:
-    """How many SMS segments a text needs (GSM-7: 160/153, Arabic UCS-2: 70/67)."""
-    ucs2 = any(ord(ch) > 127 for ch in text)
-    single, multi = (70, 67) if ucs2 else (160, 153)
-    n = len(text)
-    return 1 if n <= single else -(-n // multi)
-
-
 # --------------------------------------------------------------------------- email via SMTP
 def build_email(msg: OutMessage, from_addr: str) -> EmailMessage:
     em = EmailMessage()

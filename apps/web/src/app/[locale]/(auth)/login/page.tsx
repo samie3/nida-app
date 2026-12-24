@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <AuthCard title={t("loginTitle")} subtitle={t("loginSubtitle")}>
       {needsSetup && (
-        <div className="mb-5 rounded-2xl bg-accent-soft p-4 text-sm text-accent animate-fade-in">
+        <div className="mb-5 rounded-xl border border-accent/20 bg-accent-soft p-3.5 text-sm text-accent animate-fade-in">
           {t("firstRun")}{" "}
           <Link href="/setup" className="font-semibold underline underline-offset-4">
             {t("firstRunLink")}
@@ -53,15 +53,15 @@ export default function LoginPage() {
           <Input id="password" name="password" type="password" autoComplete="current-password" required dir="ltr" />
         </Field>
         {error && (
-          <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger animate-fade-in">
+          <p role="alert" className="rounded-lg border border-danger/20 bg-danger-soft px-3 py-2 text-sm text-danger animate-fade-in">
             {error}
           </p>
         )}
-        <Button type="submit" size="lg" loading={busy} className="mt-2">
+        <Button type="submit" size="lg" loading={busy} className="mt-1 w-full">
           {t("signIn")}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted">
         {t("noAccount")}{" "}
         <Link href="/signup" className="font-semibold text-accent hover:underline">
           {t("startFree")}

@@ -1,12 +1,11 @@
 """PDPL (5.11) and sensitive mode (5.12): export / erase one person, sensitive-mode settings."""
 
 import uuid
-from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
-from app import privacy
+from app import clock, privacy
 from app.audit import audit
 from app.compliance.engine import get_settings
 from app.deps import CanAdmin, CanView, TenantContext
@@ -101,7 +100,7 @@ def export_contact(contact_id: uuid.UUID, ctx: TenantContext = CanAdmin):
     blob, counts = privacy.build_export_zip(ctx.db, ctx.org_id, c, ctx.user.email)
     audit(ctx.db, ctx, "contact.exported", "contact", c.id, counts=counts)
     ctx.db.commit()
-    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    stamp = clock.now().strftime("%Y%m%d-%H%M")  # UTC, same as the readme inside
     return Response(
         content=blob,
         media_type="application/zip",

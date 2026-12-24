@@ -39,6 +39,7 @@ from app.models import (
     SocialCommentRule,
     SocialIdentity,
 )
+from app.search import like_contains
 from app.social import engine
 from app.social.platforms import CAPABILITIES, Incoming, SocialError, authorize_url, get_client, pkce_pair
 from app.tenancy import scope_session
@@ -384,7 +385,7 @@ def conversations(
     )
     stmt = select(Contact, last.c.last_at).join(last, last.c.contact_id == Contact.id)
     if q:
-        like = f"%{q.strip()}%"
+        like = like_contains(q)
         handles = select(SocialIdentity.contact_id).where(SocialIdentity.handle.ilike(like))
         stmt = stmt.where(
             or_(Contact.full_name.ilike(like), Contact.phone.ilike(like), Contact.id.in_(handles))

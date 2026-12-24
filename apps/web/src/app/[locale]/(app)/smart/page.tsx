@@ -3,20 +3,25 @@ import { ChevronDown, Clock3, Dumbbell, FlaskConical, Gauge, GraduationCap, Layo
 import type { LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import * as React from "react";
-import { AbTestsTab } from "@/components/smart/ab-tests";
-import { BestTimeTab } from "@/components/smart/best-time";
-import { CoachingTab } from "@/components/smart/coaching";
-import { MetersTab } from "@/components/smart/meters";
 import { OverviewTab } from "@/components/smart/overview";
-import { PersonalTab } from "@/components/smart/personal";
-import { PracticeTab } from "@/components/smart/practice";
-import { ReactivationTab } from "@/components/smart/reactivation";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { SkeletonRows } from "@/components/ui/skeleton";
+
+// Loaded when opened, not with the page (smaller first load).
+const Loading = () => <SkeletonRows rows={3} />;
+const AbTestsTab = dynamic(() => import("@/components/smart/ab-tests").then((m) => m.AbTestsTab), { loading: Loading });
+const BestTimeTab = dynamic(() => import("@/components/smart/best-time").then((m) => m.BestTimeTab), { loading: Loading });
+const CoachingTab = dynamic(() => import("@/components/smart/coaching").then((m) => m.CoachingTab), { loading: Loading });
+const MetersTab = dynamic(() => import("@/components/smart/meters").then((m) => m.MetersTab), { loading: Loading });
+const PersonalTab = dynamic(() => import("@/components/smart/personal").then((m) => m.PersonalTab), { loading: Loading });
+const PracticeTab = dynamic(() => import("@/components/smart/practice").then((m) => m.PracticeTab), { loading: Loading });
+const ReactivationTab = dynamic(() => import("@/components/smart/reactivation").then((m) => m.ReactivationTab), { loading: Loading });
 
 /** Four sections. Each tool still has its own key so old links (?tab=reactivation) keep working. */
 const TOOLS = ["bestTime", "reactivation", "abTests", "personal", "practice", "coaching", "meters"] as const;
@@ -39,7 +44,7 @@ const TOOL_ICONS: Record<Tool, LucideIcon> = {
   coaching: GraduationCap,
   meters: Gauge,
 };
-const TOOL_VIEW: Record<Tool, () => React.ReactElement> = {
+const TOOL_VIEW: Record<Tool, React.ComponentType> = {
   bestTime: BestTimeTab,
   reactivation: ReactivationTab,
   abTests: AbTestsTab,

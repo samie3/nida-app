@@ -19,7 +19,23 @@ export function Tabs<T extends string>({
 }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:overflow-visible sm:px-0">
-      <div role="tablist" aria-label={label} className="material inline-flex min-w-max gap-1 rounded-2xl p-1 sm:min-w-0 sm:max-w-full sm:flex-wrap">
+      <div
+        role="tablist"
+        aria-label={label}
+        onKeyDown={(e) => {
+          // Arrow keys move between tabs (WAI-ARIA tabs pattern); Home/End jump to the ends. RTL aware.
+          const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+          if (!keys.includes(e.key)) return;
+          const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+          const i = items.findIndex((x) => x.value === value);
+          const step = (e.key === "ArrowRight") !== rtl ? 1 : -1;
+          const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (i + step + items.length) % items.length;
+          e.preventDefault();
+          onChange(items[next].value);
+          (e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")[next])?.focus();
+        }}
+        className="inline-flex min-w-max gap-0.5 rounded-[10px] bg-surface-muted p-[3px] ring-1 ring-inset ring-border sm:min-w-0 sm:max-w-full sm:flex-wrap"
+      >
         {items.map(({ value: v, label: l, icon: Icon, count }) => {
           const iconOnly = compact && Icon && value !== v;
           return (
@@ -27,18 +43,21 @@ export function Tabs<T extends string>({
               key={v}
               role="tab"
               aria-selected={value === v}
+              tabIndex={value === v ? 0 : -1}
               aria-label={iconOnly ? l : undefined}
               data-tip={iconOnly ? l : undefined}
               onClick={() => onChange(v)}
               className={cn(
-                "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm transition-all",
-                value === v ? "bg-surface-solid font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
+                "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] transition-[background-color,color,box-shadow]",
+                value === v
+                  ? "bg-surface-solid font-medium text-fg shadow-[0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-border"
+                  : "text-muted hover:bg-surface-hover hover:text-fg",
               )}
             >
-              {Icon && <Icon className="size-4" />}
+              {Icon && <Icon className={cn("size-4", value === v && "text-accent")} />}
               {!iconOnly && l}
               {count !== undefined && count > 0 && (
-                <span className="rounded-full bg-surface-muted px-1.5 text-[11px] tabular text-muted">{count}</span>
+                <span className="rounded-full bg-surface-hover px-1.5 text-[11px] tabular text-muted">{count}</span>
               )}
             </button>
           );

@@ -16,6 +16,25 @@ const WEBHOOK_HEADERS = ["stripe-signature", "hashstring", "x-fake-signature"];
 const MESSAGING_WEBHOOK_HEADERS = ["x-hub-signature-256"];
 const DROP_RES = new Set(["content-encoding", "content-length", "transfer-encoding", "connection"]);
 
+/**
+ * The visitor's IP for the API (login rate limits, audit log). The first X-Forwarded-For entry is
+ * whatever the browser typed, so it is never trusted: by default the LAST entry is used (the one our
+ * own reverse proxy added, e.g. Caddy). Behind Cloudflare/Render set CLIENT_IP_HEADER=cf-connecting-ip,
+ * a header the edge sets itself and a visitor cannot forge.
+ */
+function clientIp(h: Headers): string | null {
+  const named = process.env.CLIENT_IP_HEADER?.trim().toLowerCase();
+  const pick = (v: string | null, last: boolean) => {
+    const parts = (v ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+    return (last ? parts.at(-1) : parts[0])?.slice(0, 64) ?? null;
+  };
+  if (named) {
+    const v = pick(h.get(named), false);
+    if (v) return v;
+  }
+  return pick(h.get("x-forwarded-for"), true) ?? pick(h.get("x-real-ip"), false);
+}
+
 async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
   // Only plain path segments; never let a caller reach another host.
@@ -55,7 +74,7 @@ async function forward(req: NextRequest, ctx: { params: Promise<{ path: string[]
       if (v) headers.set(h, v);
     }
   }
-  const ip = req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip");
+  const ip = clientIp(req.headers);
   if (ip) headers.set("x-forwarded-for", ip);
 
   const hasBody = !["GET", "HEAD"].includes(req.method);

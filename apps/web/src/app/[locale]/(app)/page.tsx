@@ -11,7 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/components/shell/me-context";
 import { Link } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
+import { safeTimeZone } from "@/lib/timezone";
 import { useApi } from "@/lib/use-api";
+import { cn } from "@/lib/utils";
 
 type Summary = {
   contacts: number;
@@ -39,18 +41,24 @@ const CHECK_LINKS: Record<string, string> = {
 type Readiness = { steps?: { id: string; ready: boolean; href?: string }[] };
 const WORST: Health[] = ["red", "yellow", "green", "unknown"];
 
-function Stat({ label, value, icon: Icon, hint }: { label: string; value: string; icon: typeof Users; hint?: string }) {
-  return (
-    <Card className="p-5 animate-slide-up">
-      <div className="flex items-start justify-between">
-        <p className="text-sm text-muted">{label}</p>
-        <div className="flex size-9 items-center justify-center rounded-xl bg-accent-soft text-accent">
-          <Icon className="size-[18px]" />
-        </div>
+/** One KPI tile. With `href` the whole tile opens the list behind the number. */
+function Stat({ label, value, icon: Icon, hint, href }: { label: string; value: string; icon: typeof Users; hint?: string; href?: string }) {
+  const body = (
+    <Card className={cn("flex h-full flex-col p-4 sm:p-5", href && "transition hover:border-border-strong hover:shadow-pop")}>
+      <div className="flex items-center gap-2">
+        <Icon className="size-4 shrink-0 text-subtle" aria-hidden />
+        <p className="truncate text-[13px] font-medium text-muted">{label}</p>
       </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight tabular">{value}</p>
-      {hint && <p className="mt-1 text-xs text-subtle">{hint}</p>}
+      <p className="mt-3 text-[28px] font-semibold leading-none tracking-tight tabular">{value}</p>
+      {hint && <p className="mt-2 truncate text-xs text-subtle">{hint}</p>}
     </Card>
+  );
+  return href ? (
+    <Link href={href} className="block rounded-[var(--radius-card)] animate-fade-in">
+      {body}
+    </Link>
+  ) : (
+    <div className="animate-fade-in">{body}</div>
   );
 }
 
@@ -67,7 +75,7 @@ export default function HomePage() {
   usePoll(live.reload, 15000);
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
 
-  const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone: me.org.timezone }).format(new Date()));
+  const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone: safeTimeZone(me.org.timezone) }).format(new Date()));
   const greet = hour < 12 ? t("morning") : hour < 18 ? t("afternoon") : t("evening");
   const firstName = (me.user.full_name || "").split(" ")[0];
 
@@ -80,10 +88,10 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-slide-up">
-        <div>
-          <p className="text-sm text-muted">{me.org.name}</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between animate-fade-in">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-medium text-subtle">{me.org.name}</p>
+          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight sm:text-[28px]">
             {greet}
             {firstName && `${locale === "ar" ? "، " : ", "}${firstName}`}
           </h1>
@@ -99,12 +107,19 @@ export default function HomePage() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {loading || !data ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[124px] rounded-[var(--radius-card)]" />)
+          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[108px] rounded-[var(--radius-card)] sm:h-[116px]" />)
         ) : (
           <>
-            <Stat label={t("leads")} value={f.number(data.contacts)} icon={Users} hint={t("newThisWeek", { n: f.number(data.new_this_week) })} />
-            <Stat label={t("consented")} value={f.number(data.with_consent)} icon={ShieldCheck} hint={t("dnc", { n: f.number(data.dnc) })} />
+            <Stat label={t("leads")} value={f.number(data.contacts)} icon={Users} hint={t("newThisWeek", { n: f.number(data.new_this_week) })} href="/leads" />
             <Stat
+              label={t("consented")}
+              value={f.number(data.with_consent)}
+              icon={ShieldCheck}
+              hint={t("dnc", { n: f.number(data.dnc) })}
+              href="/leads?consent=true"
+            />
+            <Stat
+              href={live.data && live.data.callbacks_due > 0 ? "/calls?tab=callbacks" : "/calls"}
               label={t("callsToday")}
               value={live.data ? f.number(live.data.today.calls) : "—"}
               icon={PhoneCall}
@@ -116,14 +131,13 @@ export default function HomePage() {
                   : undefined
               }
             />
-            <Link href="/calendar" className="block rounded-[var(--radius-card)] transition hover:opacity-90">
-              <Stat
-                label={t("meetingsLabel")}
-                value={f.number(data.meetings_booked ?? 0)}
-                icon={CalendarCheck}
-                hint={t("meetingsToday", { n: f.number(data.meetings_today ?? 0) })}
-              />
-            </Link>
+            <Stat
+              href="/calendar"
+              label={t("meetingsLabel")}
+              value={f.number(data.meetings_booked ?? 0)}
+              icon={CalendarCheck}
+              hint={t("meetingsToday", { n: f.number(data.meetings_today ?? 0) })}
+            />
           </>
         )}
       </div>
@@ -132,7 +146,14 @@ export default function HomePage() {
         {(!data || done < checklist.length) && (
         <Card className="lg:col-span-3">
           <CardHeader>
-            <CardTitle>{t("setupTitle")}</CardTitle>
+            <div className="flex items-start justify-between gap-3">
+              <CardTitle>{t("setupTitle")}</CardTitle>
+              {data && (
+                <span className="shrink-0 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium tabular text-accent">
+                  {f.number(done)} / {f.number(checklist.length)}
+                </span>
+              )}
+            </div>
             <CardDescription>{t("setupBody")}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -144,7 +165,7 @@ export default function HomePage() {
               </div>
             ) : (
               <>
-                <div className="mb-4 h-2 overflow-hidden rounded-full bg-surface-muted">
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                   <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${(done / checklist.length) * 100}%` }} />
                 </div>
                 <ul className="flex flex-col">
@@ -152,13 +173,13 @@ export default function HomePage() {
                     <li key={key}>
                       <Link
                         href={CHECK_LINKS[key] ?? "/"}
-                        className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-surface-muted"
+                        className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-surface-muted"
                       >
-                        {ok ? <CheckCircle2 className="size-5 text-success" /> : <Circle className="size-5 text-subtle" />}
+                        {ok ? <CheckCircle2 className="size-[18px] shrink-0 text-success" /> : <Circle className="size-[18px] shrink-0 text-border-strong" />}
                         <span className={ok ? "flex-1 text-sm text-muted line-through decoration-subtle/50" : "flex-1 text-sm"}>
                           {t(`check.${key}`)}
                         </span>
-                        <Arrow className="size-4 text-subtle opacity-0 transition group-hover:opacity-100" />
+                        <Arrow className="size-4 text-subtle opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100" />
                       </Link>
                     </li>
                   ))}
@@ -172,18 +193,23 @@ export default function HomePage() {
         <div className={data && done === checklist.length ? "grid gap-4 sm:grid-cols-2 lg:col-span-5" : "flex flex-col gap-4 lg:col-span-2"}>
           <Card>
             <CardHeader>
-              <CardTitle>{t("pipeline")}</CardTitle>
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle>{t("pipeline")}</CardTitle>
+                <Link href="/pipeline" aria-label={t("pipeline")} className="rounded-md p-1 text-subtle transition hover:bg-surface-hover hover:text-fg">
+                  <Arrow className="size-4" aria-hidden />
+                </Link>
+              </div>
             </CardHeader>
-            <CardContent className="flex flex-col gap-3">
+            <CardContent className="flex flex-col gap-2.5">
               {!data
                 ? Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-6" />)
                 : data.stages.map((s) => (
                     <div key={s.id} className="flex items-center gap-3">
-                      <span className="w-28 shrink-0 truncate text-sm text-muted">{stageLabel(s, locale)}</span>
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-muted">
-                        <div className="h-full rounded-full bg-accent/80 transition-all duration-700" style={{ width: `${(s.count / maxStage) * 100}%` }} />
+                      <span className="w-28 shrink-0 truncate text-[13px] text-muted">{stageLabel(s, locale)}</span>
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
+                        <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${(s.count / maxStage) * 100}%` }} />
                       </div>
-                      <span className="w-10 text-end text-sm tabular">{f.number(s.count)}</span>
+                      <span className="w-8 text-end text-[13px] font-medium tabular">{f.number(s.count)}</span>
                     </div>
                   ))}
             </CardContent>
@@ -202,14 +228,14 @@ export default function HomePage() {
                   const used = health.data.filter((p) => p.keys > 0);
                   const worst = WORST.find((h) => used.some((p) => p.health === h)) ?? "unknown";
                   return (
-                    <Link href="/integrations" className="flex items-center justify-between rounded-xl bg-surface-muted px-3 py-2.5 transition hover:bg-border">
+                    <Link href="/integrations" className="flex items-center justify-between rounded-lg border border-border px-3 py-2.5 transition hover:bg-surface-muted">
                       <span className="text-sm">{t("keysCount", { n: f.number(used.reduce((a, p) => a + p.keys, 0)) })}</span>
                       <StatusDot status={worst} label={ti(`health.${worst}`)} />
                     </Link>
                   );
                 })()
               ) : (
-                <Link href="/integrations" className="flex items-center gap-3 rounded-xl bg-accent-soft p-3 text-sm text-accent transition hover:opacity-90">
+                <Link href="/integrations" className="flex items-center gap-3 rounded-lg bg-accent-soft p-3 text-sm font-medium text-accent transition hover:bg-accent hover:text-accent-fg">
                   <Sparkles className="size-4" /> {t("addKeys")}
                 </Link>
               )}

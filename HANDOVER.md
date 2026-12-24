@@ -1,7 +1,101 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-24 18:00 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-24 21:30 (Riyadh time). Written in plain words for the owner and for the next AI._
 
+## 2026-12-24 21:30: main merged into `hark/upgrade-24dec` (pull request #4)
+- The owner's audit commit on main (`5da1ffd`, inner-form validation, service error paths, `.env.example`) was merged into the
+  redesign branch before merging the pull request. Both sides kept: the owner's checks (`automation-checks.ts`, `fieldsOk`,
+  service error paths) run inside the redesigned screens and the lazy-loaded Smart tools; the new message keys
+  (`errors.name_required`, phase3 `minutes_before`) sit in namespaces the route groups already ship (`tests/namespaces.test.ts`).
+- Only this file conflicted in text; both entries are kept below, newest first.
+
+## 2026-12-24 21:15: Final pass (same branch `hark/upgrade-24dec`, same pull request #4)
+- Three commits on top of the redesign: "Final pass 1/3" (GitHub `9c51953`), "2/3" (`5f14d11`), "3/3" (`6e0c05b`).
+  **`9c51953` and `5f14d11` must be merged together** (1/3 moves `(app)/layout.tsx` and `(auth)/layout.tsx` to
+  `app-frame.tsx` / `auth-frame.tsx`; 2/3 adds the new small layouts back). That is fine as part of the pull request;
+  just don't cherry-pick 1/3 alone.
+- **Time zone (open item from 18:00 is closed):** every date and time follows the company's time zone (`me.org.timezone`),
+  with **Asia/Riyadh as the fallback** when none is saved or the name is not a real zone. `src/lib/timezone.ts`
+  (`safeTimeZone`, `ymdIn`, `tzOffsetMs`, `zonedMidnight`, daylight-saving safe) + `useOrgTimeZone()`; used by shared date
+  formatting, call clocks, the reports date range, the calendar, the inbox and the home greeting. Test: `tests/timezone.test.ts`.
+- **Lighter pages:** each route group ships only the message namespaces it uses (`src/i18n/namespaces.ts`;
+  `tests/namespaces.test.ts` fails if a group uses one that is not shipped; `scripts/message-namespaces.mjs` prints the lists).
+  Sign-in page HTML 68 → 14 KB gzipped; app routes ~2 KB smaller; Smart tools page 213.5 → 194.9 KB first load.
+  The ⌘K palette is fetched when the page is idle or on first ⌘K; Smart tools, Settings and Social load each tool's code
+  when it is opened. Cache headers: icons 1 day (+ stale-while-revalidate), offline page 1 hour, `sw.js` always re-checked.
+- **Layout fixes:** sidebar background now runs the full height of the page; lead notes and knowledge notes use
+  `dir="auto"` so mixed Arabic/English text reads the right way; calendar week view stacks the day and Hijri date so
+  neither wraps mid-word.
+- Checked: website lint, type check, **72/72 tests**, production build. API: 669 passed, 1 skipped, 0 failed (local Postgres 17).
+
+## 2026-12-24 18:00: Redesign (same branch `hark/upgrade-24dec`, same pull request #4)
+- Website look only: **no feature, route, screen or API call removed.** Commits "Redesign 1/6" … "6/6".
+- **Design tokens** (`apps/web/src/app/globals.css`): new light + dark colours (`--bg`, `--bg-subtle`, `--surface`,
+  `--surface-hover`, `--sidebar`, `--border`/`--border-strong`, `--text`/`--text-muted`/`--text-subtle`, `--accent-soft`,
+  `--success/warning/danger/info` + `-soft`, `--shadow`, `--shadow-pop`, `--ring`, `--overlay`). Muted and subtle text pass
+  WCAG AA (4.5:1) on page and card backgrounds in both themes.
+- **Components** (`src/components/ui/*`): buttons/inputs 36 px (40 px large), visible focus ring, side panels (`sheet.tsx`)
+  keep keyboard focus inside and close on Esc, toasts stack max 3 with a close button, one badge/tab/card style.
+- **Sidebar**: labelled 236 px sidebar by default, collapsible to an icon rail (choice remembered), search field that opens
+  ⌘K / Ctrl+K; the loading frame matches it (`components/shell/app-shell.tsx`, `(app)/layout.tsx`).
+- **Sign-in screens**: brand panel on the left (desktop), clean single card on phones (`(auth)/layout.tsx`, `auth-card.tsx`).
+- **Screens**: Home KPI cards link to their lists + setup counter; **all 9 lists use one table style**; phone numbers shown
+  readable (`lib/format.tsx`); inbox, campaigns, pipeline board, settings, billing, integrations tidied.
+- **Bugs fixed**: inbox conversation overflowed sideways on phones; reports page scrolled sideways in Arabic; call/lead detail
+  pages stretched a card to full height; inbox times were always Riyadh (now the company's time zone); buttons nested inside
+  links (invalid HTML, double clicks) removed.
+- Checked: website lint, type check, 64 tests pass.
+- **Open item (closed in the 21:15 final pass):** Riyadh time zone is still hard-coded in shared date formatting (`lib/format.tsx`, `components/calls/shared.tsx`,
+  `i18n/request.ts`), the reports date range (`reports/page.tsx`) and the calendar (`calendar/page.tsx`). Only the inbox uses
+  the company's time zone so far; the rest should follow `me.org.timezone` the same way.
+
+## 2026-12-24 16:30: Hark upgrade — lighter, bug fixes, ⌘K search, UI polish (read this first, any AI)
+- Branch `hark/upgrade-24dec` (from main a48b9ba), one pull request into `main`. **No feature, route or screen removed.**
+  Owner asked: lighter/faster, bugs fixed, more useful features, a cleaner "top company" look. Not merged with any other repo.
+- **New: one search box for the whole app (⌘K on Mac, Ctrl+K on Windows, or "/").** Search button at the top of the
+  desktop rail and in the phone top bar. Finds every page (Arabic or English words: "عملاء", "leads", "agent stu"), quick
+  actions (add a lead, new campaign, dark/light, switch language, sign out) and the company's **leads by name, email, city
+  or phone** (Arabic digits work). ↑/↓ + Enter, Esc closes. Linear-style jumps: **G then H/L/D/C/M/I/A/S** = Home, Leads,
+  Deals, Calls, Campaigns, Inbox, Agent Studio, Settings (never fires while typing in a field).
+  Code: `apps/web/src/components/shell/command-palette.tsx`, matching in `src/lib/command-search.ts` (Arabic letter shapes
+  أ/إ/آ/ا, ة/ه, ى/ي, harakat, tatweel, optional "ال"), strings in `messages/ui/*.json` → `palette`.
+  Test: `apps/web/tests/command-search.test.ts`.
+- **New: Workspace → Profile → "Phone country".** The API already stored `phone_region` but no screen could change it, so a
+  company outside Saudi could not make "05…" style numbers read as its own country. Now a select (names in the screen's
+  language + "+code"); after Save every phone field on screen follows at once (`setPhoneRegion` in `phone-input.tsx`).
+- **Bugs fixed:**
+  1. **Login rate limit could be dodged** (security): the web proxy passed the browser's own `X-Forwarded-For` to the API, and
+     the API trusts its first entry, so anyone could pick a new "IP" per try. Now the proxy sends one address: the **last**
+     X-Forwarded-For hop (the one Caddy adds), or the header named in `CLIENT_IP_HEADER`. Render serves through Cloudflare,
+     which keeps the visitor's fake list, so `deploy/render/start.sh` sets `CLIENT_IP_HEADER=cf-connecting-ip`.
+     Test: `apps/web/tests/proxy.test.ts`. (`.env.example` + `docker-compose.yml` document/pass the setting.)
+  2. **Search boxes treated `%` and `_` as wildcards** (typing "50%" listed everything): leads, board, deals, companies,
+     inbox, social, owner console. Now taken literally (`services/api/app/search.py` `like_contains`).
+  3. **Board/deal search with Arabic digits found nothing** ("٠٥٥…"): the leads list read them, the board did not. One shared
+     `contact_search` now does both. **Inbox search by "05…"** now finds "+9665…" numbers too.
+     Test: `services/api/tests/test_search_helpers.py`.
+  4. Personal-data export said "Exported at (UTC)" but wrote the server's local time; the file name used local time too.
+     Both are UTC now. Research memory fallback time is time-zone aware (was naive).
+  5. Keyboard focus ring forced rounded corners on every focused element (square rows/pills changed shape). Removed.
+- **Lighter / faster:**
+  - Cards no longer blur what is behind them (they are 96% opaque, so it was invisible) — only the floating bars (rail, top
+    bar, phone tab bar, sticky/fixed panels) still blur. One GPU layer per card is gone: smoother scrolling on long lists/phones.
+  - The ambient background is painted once on a fixed layer instead of `background-attachment: fixed` (which repaints the
+    page on every scroll).
+  - Lists cancel the old request when you type/page (`useApi` aborts it), so the browser stops downloading lists nobody sees.
+  - Dead code removed (nothing called it): `get_db`, `new_id`, `org_of`, `sector_keys`, API `sms_parts` (the SIM Box keeps its
+    own), web `resetPhoneRegion` (replaced by the working `setPhoneRegion`). `.gitignore` duplicates removed, build files ignored.
+  - Dependencies checked one by one: every Python and web package is used; nothing to drop. (knip + vulture scans.)
+- **UI polish (tokens only, every screen inherits it):** tighter card corners (18 → 14 px), headings balanced (`text-wrap`),
+  slight negative tracking on Latin headings (not Arabic), thin theme-coloured scrollbars, `.kbd` key hints.
+- **Checked:** API ruff + format clean; voice-worker / jobs / simbox test suites all pass + ruff clean; web lint (0), typecheck,
+  64 tests, production build; `next start` smoke (public pages 200, app pages redirect to login). New API helpers tested
+  with `pytest --noconftest tests/test_search_helpers.py` (3 passed).
+  **Not run here:** the API suite (needs PostgreSQL, none in this sandbox) and screenshots (no browser libraries in the
+  sandbox). Run `pytest` in `services/api` and click ⌘K once in ar + en before merging. GitHub Actions do not run while the
+  owner's GitHub billing is failing.
+- **Owner to decide:** (1) keep the tighter 14 px corners or go back to 18 px (one line: `--radius-card` in `globals.css`);
+  (2) behind Cloudflare on your own server (not Render), set `CLIENT_IP_HEADER=cf-connecting-ip` in `.env`.
 ## 2026-12-24 18:00: deep audit finished — inner forms, error paths, Docker, installers (read this first, any AI)
 - Branch `au24` (from main a48b9ba = local 2a9013c). **No feature or route removed.**
 - **Inner forms, bad values (Playwright ar+en, 1440 and 390, `tmp/U/pw/verify.mjs` in the work dir, not in the repo):**

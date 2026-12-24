@@ -6,7 +6,7 @@ import * as React from "react";
 import { usePoll } from "@/components/calls/shared";
 import { Avatar, ChannelBadge, ChannelIcon, MessageStatus } from "@/components/phase3/shared";
 import { CHANNELS, type Channel, type ChannelStatus, type ConversationPage, type Template, type Thread } from "@/components/phase3/types";
-import { useCan } from "@/components/shell/me-context";
+import { useCan, useMe } from "@/components/shell/me-context";
 import { Badge, StatusDot } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
+import { safeTimeZone } from "@/lib/timezone";
 import { useApi } from "@/lib/use-api";
 import { isSocialChannel } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -126,11 +127,13 @@ function ConversationList({
               <li key={c.contact_id}>
                 <button
                   onClick={() => onSelect(c.contact_id)}
+                  aria-current={selected === c.contact_id ? "true" : undefined}
                   className={cn(
-                    "flex w-full items-start gap-3 px-4 py-3 text-start transition hover:bg-surface-muted",
-                    selected === c.contact_id && "bg-accent-soft/60",
+                    "relative flex w-full items-start gap-3 px-4 py-3 text-start transition hover:bg-surface-muted",
+                    selected === c.contact_id && "bg-accent-soft hover:bg-accent-soft",
                   )}
                 >
+                  {selected === c.contact_id && <span aria-hidden className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-accent" />}
                   <Avatar name={c.name || c.phone || c.email || "?"} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -328,6 +331,7 @@ function ThreadView({ contactId, onBack }: { contactId: string; onBack: () => vo
   const f = useFormat();
   const locale = useLocale();
   const canEdit = useCan("agent");
+  const me = useMe();
   const { data, error, loading, reload } = useApi<Thread>(`/inbox/conversations/${contactId}`);
   usePoll(reload, 4000);
   const end = React.useRef<HTMLDivElement>(null);
@@ -346,7 +350,7 @@ function ThreadView({ contactId, onBack }: { contactId: string; onBack: () => vo
   if (!data) return null;
   const c = data.contact;
   const dayOf = data.messages.map((m) => f.date(m.created_at));
-  const timeFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { timeStyle: "short", timeZone: "Asia/Riyadh" });
+  const timeFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", { timeStyle: "short", timeZone: safeTimeZone(me.org.timezone) });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -362,13 +366,11 @@ function ThreadView({ contactId, onBack }: { contactId: string; onBack: () => vo
         </div>
         {c.opted_out && <Badge tone="danger">{t("optedOut")}</Badge>}
         <AssignSelect contactId={c.id} value={c.owner_user_id ?? null} disabled={!canEdit} onChanged={reload} />
-        <Link href={`/leads/${c.id}`} className="hidden sm:block">
-          <Button variant="secondary" size="sm">
-            <UserRound /> {t("openContact")}
-          </Button>
+        <Link href={`/leads/${c.id}`} className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "hidden sm:inline-flex")}>
+          <UserRound /> {t("openContact")}
         </Link>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-surface-muted/40 px-3 py-4 sm:px-5">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-bg/60 px-3 py-4 sm:px-5">
         {data.messages.length === 0 && <EmptyState icon={Send} title={t("noMessagesTitle")} description={t("noMessagesBody")} />}
         <div className="flex flex-col gap-2">
           {data.messages.map((m, i) => {
@@ -377,13 +379,13 @@ function ThreadView({ contactId, onBack }: { contactId: string; onBack: () => vo
             const mine = m.direction === "out";
             return (
               <React.Fragment key={m.id}>
-                {showDay && <p className="my-2 self-center rounded-full bg-surface-solid px-3 py-1 text-[11px] text-subtle shadow-sm">{day}</p>}
+                {showDay && <p className="my-2 self-center rounded-full border border-border bg-surface-solid px-3 py-0.5 text-[11px] font-medium text-subtle">{day}</p>}
                 <div className={cn("flex max-w-[85%] flex-col gap-1 animate-fade-in sm:max-w-[70%]", mine ? "self-end items-end" : "self-start items-start")}>
                   <div
                     dir="auto"
                     className={cn(
-                      "whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm shadow-sm",
-                      mine ? "rounded-ee-md bg-accent text-accent-fg" : "rounded-es-md bg-surface-solid text-fg",
+                      "whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
+                      mine ? "rounded-ee-sm bg-accent text-accent-fg" : "rounded-es-sm border border-border bg-surface-solid text-fg",
                       (m.status === "failed" || m.status === "blocked") && "bg-danger-soft text-danger",
                     )}
                   >
@@ -427,7 +429,7 @@ function ChannelLights() {
             href="/integrations?tab=channels"
             aria-label={label}
             data-tip={label}
-            className="material flex items-center gap-2 rounded-full px-3 py-1.5 text-xs transition hover:shadow-sm"
+            className="flex h-7 items-center gap-2 rounded-full border border-border bg-surface-solid px-2.5 text-xs transition hover:border-border-strong"
           >
             <ChannelIcon channel={ch} className="size-4" />
             <StatusDot status={!data[ch].enabled ? "red" : data[ch].ready ? data[ch].health : "unknown"} />
@@ -448,11 +450,11 @@ function InboxInner() {
   return (
     <>
       <PageHeader title={t("title")} description={t("subtitle")} actions={<ChannelLights />} />
-      <Card className="grid h-[calc(100dvh-15rem)] min-h-[28rem] overflow-hidden md:grid-cols-[22rem_1fr]">
-        <div className={cn("min-h-0 border-border md:border-e", selected ? "hidden md:block" : "block")}>
+      <Card className="grid h-[calc(100dvh-15rem)] min-h-[28rem] overflow-hidden md:grid-cols-[20rem_1fr] xl:grid-cols-[22rem_1fr]">
+        <div className={cn("min-h-0 min-w-0 border-border md:border-e", selected ? "hidden md:block" : "block")}>
           <ConversationList selected={selected} onSelect={select} />
         </div>
-        <div className={cn("min-h-0", selected ? "block" : "hidden md:block")}>
+        <div className={cn("min-h-0 min-w-0", selected ? "block" : "hidden md:block")}>
           {selected ? (
             <ThreadView key={selected} contactId={selected} onBack={() => select(null)} />
           ) : (

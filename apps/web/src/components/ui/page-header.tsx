@@ -22,13 +22,13 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "mb-5 flex flex-col gap-3 sm:flex-row sm:justify-between animate-slide-up",
+        "mb-5 flex flex-col gap-3 sm:flex-row sm:justify-between animate-fade-in",
         shownByTabs ? "sm:items-center" : "sm:items-end",
       )}
     >
-      <div className="flex flex-col gap-1">
-        <h1 className={shownByTabs ? "sr-only" : "text-xl font-semibold tracking-tight sm:text-2xl"}>{title}</h1>
-        {description && <p className="max-w-2xl text-sm text-muted">{description}</p>}
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className={shownByTabs ? "sr-only" : "text-xl font-semibold leading-tight tracking-tight sm:text-[22px]"}>{title}</h1>
+        {description && <p className="max-w-2xl text-sm leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

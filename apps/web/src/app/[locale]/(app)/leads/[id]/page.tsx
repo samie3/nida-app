@@ -217,7 +217,7 @@ export default function ContactPage() {
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
         {/* Timeline */}
         <Card className="lg:col-span-2">
           <CardHeader>
@@ -280,7 +280,7 @@ export default function ContactPage() {
                         )}
                         {title && <span className="text-muted"> · {title}</span>}
                       </p>
-                      {ev.body && <p className="mt-1 whitespace-pre-wrap rounded-xl bg-surface-muted p-3 text-sm">{ev.body}</p>}
+                      {ev.body && <p dir="auto" className="mt-1 whitespace-pre-wrap rounded-xl bg-surface-muted p-3 text-sm">{ev.body}</p>}
                       <p className="mt-1 text-xs text-subtle" title={f.dateTime(ev.created_at)}>
                         {f.ago(ev.created_at)}
                         {typeof ev.meta.by === "string" && ` · ${ev.meta.by}`}

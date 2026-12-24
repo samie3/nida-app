@@ -2,14 +2,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const badge = cva("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium", {
+// Quiet pills with a hairline ring in their own colour (Linear / Stripe style), readable in both themes.
+const badge = cva("inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-medium ring-1 ring-inset", {
   variants: {
     tone: {
-      neutral: "bg-surface-muted text-muted",
-      accent: "bg-accent-soft text-accent",
-      success: "bg-success-soft text-success",
-      warning: "bg-warning-soft text-warning",
-      danger: "bg-danger-soft text-danger",
+      neutral: "bg-surface-muted text-muted ring-border",
+      accent: "bg-accent-soft text-accent ring-accent/15",
+      success: "bg-success-soft text-success ring-success/15",
+      warning: "bg-warning-soft text-warning ring-warning/20",
+      danger: "bg-danger-soft text-danger ring-danger/15",
     },
   },
   defaultVariants: { tone: "neutral" },

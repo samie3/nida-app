@@ -34,7 +34,7 @@ function Who({ c }: { c: CallRow }) {
   const t = useTranslations("calls");
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
         <DirectionIcon direction={c.direction} className="text-accent" />
       </div>
       <div className="min-w-0">
@@ -49,10 +49,10 @@ function Who({ c }: { c: CallRow }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-surface-muted px-4 py-3">
-      <span className="text-xs text-muted">{label}</span>
-      <span className="text-2xl font-semibold tabular tracking-tight">{value}</span>
-    </div>
+    <Card className="flex flex-col gap-2 px-4 py-3.5">
+      <span className="truncate text-[13px] font-medium text-muted">{label}</span>
+      <span className="text-2xl font-semibold leading-none tabular tracking-tight">{value}</span>
+    </Card>
   );
 }
 
@@ -87,7 +87,7 @@ function LiveTab() {
         <Stat label={t("callbacksDue")} value={f.number(data.callbacks_due)} />
       </div>
       <Card>
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <Radio className="size-4 text-success" /> {t("liveNow")}
             <Badge>{f.number(data.calls.length)}</Badge>
@@ -216,33 +216,33 @@ function HistoryTab() {
         )
       ) : (
         <>
-          <table className={`hidden w-full text-sm md:table transition-opacity ${loading ? "opacity-60" : ""}`}>
+          <table className={`data-table hidden w-full text-sm md:table transition-opacity ${loading ? "opacity-60" : ""}`}>
             <thead>
               <tr className="border-b border-border text-xs text-subtle">
-                <th className="px-5 py-3 text-start font-medium">{t("who")}</th>
-                <th className="px-3 py-3 text-start font-medium">{t("result")}</th>
-                <th className="px-3 py-3 text-start font-medium">{t("campaign")}</th>
-                <th className="px-3 py-3 text-end font-medium">{t("length")}</th>
-                <th className="px-5 py-3 text-end font-medium">{t("when")}</th>
+                <th className="text-start">{t("who")}</th>
+                <th className="text-start">{t("result")}</th>
+                <th className="text-start">{t("campaign")}</th>
+                <th className="text-end">{t("length")}</th>
+                <th className="text-end">{t("when")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody>
               {data.items.map((c) => (
-                <tr key={c.id} onClick={() => router.push(`/calls/${c.id}`)} className="cursor-pointer transition hover:bg-surface-muted">
-                  <td className="px-5 py-3">
+                <tr key={c.id} data-href onClick={() => router.push(`/calls/${c.id}`)}>
+                  <td>
                     <Link href={`/calls/${c.id}`} onClick={(e) => e.stopPropagation()}>
                       <Who c={c} />
                     </Link>
                   </td>
-                  <td className="px-3 py-3">
+                  <td>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <CallStatusBadge status={c.status} />
                       <OutcomeBadge outcome={c.outcome} />
                     </div>
                   </td>
-                  <td className="max-w-48 truncate px-3 py-3 text-muted">{c.campaign_name ?? "—"}</td>
-                  <td className="px-3 py-3 text-end tabular text-muted">{c.duration_seconds ? dur(c.duration_seconds) : "—"}</td>
-                  <td className="px-5 py-3 text-end text-muted" title={f.dateTime(c.created_at)}>
+                  <td className="max-w-48 truncate text-muted">{c.campaign_name ?? "—"}</td>
+                  <td className="text-end tabular text-muted">{c.duration_seconds ? dur(c.duration_seconds) : "—"}</td>
+                  <td className="text-end text-muted" title={f.dateTime(c.created_at)}>
                     {f.ago(c.created_at)}
                   </td>
                 </tr>
@@ -268,13 +268,13 @@ function HistoryTab() {
             ))}
           </ul>
           {pages > 1 && (
-            <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm">
+            <div className="flex items-center justify-between border-t border-border bg-bg/40 px-5 py-2.5 text-[13px]">
               <span className="text-muted">{t("pageOf", { page: f.number(page), pages: f.number(pages) })}</span>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={tpg("prev")} data-tip={tpg("prev")}>
+                <Button variant="secondary" size="sm" className="w-8 px-0" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={tpg("prev")} data-tip={tpg("prev")}>
                   <Prev />
                 </Button>
-                <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={tpg("next")} data-tip={tpg("next")}>
+                <Button variant="secondary" size="sm" className="w-8 px-0" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={tpg("next")} data-tip={tpg("next")}>
                   <Next />
                 </Button>
               </div>
@@ -309,8 +309,8 @@ function CallbacksTab() {
           const overdue = new Date(cb.due_at).getTime() <= now;
           return (
             <li key={cb.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-                <CalendarClock className="size-5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <CalendarClock className="size-[18px]" />
               </div>
               <div className="min-w-0 flex-1">
                 <Link href={`/leads/${cb.contact_id}`} className="font-medium hover:underline">

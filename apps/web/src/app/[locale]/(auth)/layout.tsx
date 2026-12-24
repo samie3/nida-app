@@ -1,13 +1,16 @@
-import { LocaleSwitch, ThemeSwitch } from "@/components/shell/preferences";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
+import { AUTH_NAMESPACES, pickMessages } from "@/i18n/namespaces";
+import { AuthFrame } from "./auth-frame";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+/** Sign-in screens get only the messages they use (src/i18n/namespaces.ts), so the page stays small. */
+export default async function AuthLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const messages = pickMessages(await getMessages({ locale }), AUTH_NAMESPACES);
   return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="flex items-center justify-end gap-2 p-4">
-        <LocaleSwitch />
-        <ThemeSwitch className="w-28" />
-      </div>
-      <div className="flex flex-1 items-center justify-center px-4 pb-16">{children}</div>
-    </div>
+    <NextIntlClientProvider messages={messages}>
+      <AuthFrame>{children}</AuthFrame>
+    </NextIntlClientProvider>
   );
 }

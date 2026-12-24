@@ -204,7 +204,7 @@ export function KnowledgeTab() {
         <div className="flex flex-col gap-3">
           {preview?.chunks.length === 0 && <p className="text-sm text-muted">{t(`status.${preview.doc.status}`)}</p>}
           {preview?.chunks.map((c) => (
-            <div key={c.idx} className="rounded-xl bg-surface-muted p-3 text-sm leading-relaxed whitespace-pre-wrap">
+            <div key={c.idx} dir="auto" className="rounded-xl bg-surface-muted p-3 text-sm leading-relaxed whitespace-pre-wrap">
               {c.content}
             </div>
           ))}

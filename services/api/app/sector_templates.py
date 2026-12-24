@@ -412,10 +412,6 @@ SECTORS: dict[str, dict] = {
 }
 
 
-def sector_keys() -> list[str]:
-    return list(SECTORS)
-
-
 def summary(locale: str) -> list[dict]:
     lang = "ar" if locale == "ar" else "en"
     return [{"key": k, "name": v["name"][lang]} for k, v in SECTORS.items()]

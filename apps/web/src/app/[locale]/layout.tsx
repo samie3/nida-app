@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Providers } from "@/components/providers/providers";
 import { ServiceWorkerRegister } from "@/components/pwa/pwa";
 import { brand, brandName } from "@/config/brand";
+import { ROOT_NAMESPACES, pickMessages } from "@/i18n/namespaces";
 import { dirFor, routing } from "@/i18n/routing";
 import "../globals.css";
 
@@ -47,6 +48,8 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  // Only the shared namespaces here; each route group adds its own (src/i18n/namespaces.ts).
+  const messages = pickMessages(await getMessages({ locale }), ROOT_NAMESPACES);
   return (
     <html lang={locale} dir={dirFor(locale)} suppressHydrationWarning>
       <head>
@@ -54,7 +57,7 @@ export default async function LocaleLayout({
         <style>{`:root{--accent:${brand.colors.accentLight};--brand-from:${brand.colors.gradientFrom};--brand-to:${brand.colors.gradientTo}}.dark{--accent:${brand.colors.accentDark}}`}</style>
       </head>
       <body className="min-h-dvh">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           <Providers>
             {children}
             <ServiceWorkerRegister />

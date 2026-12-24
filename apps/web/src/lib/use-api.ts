@@ -14,7 +14,10 @@ export function useApi<T>(path: string | null) {
   React.useEffect(() => {
     if (!path || !key) return;
     let alive = true;
-    api<T>(path)
+    // Cancel the old request when the key changes (typing in a search box, paging): the browser
+    // drops it instead of downloading a list nobody will see.
+    const ctrl = new AbortController();
+    api<T>(path, { signal: ctrl.signal })
       .then((d) => {
         if (!alive) return;
         setData(d);
@@ -24,6 +27,7 @@ export function useApi<T>(path: string | null) {
       .finally(() => alive && setDoneKey(key));
     return () => {
       alive = false;
+      ctrl.abort();
     };
   }, [path, key]);
 

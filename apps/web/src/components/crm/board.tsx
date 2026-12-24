@@ -68,21 +68,21 @@ export function Board<T extends { id: string }>({
             setOver(null);
           }}
           className={cn(
-            "material flex w-[82vw] max-w-[300px] shrink-0 snap-start flex-col rounded-3xl p-2 transition-all sm:w-[288px]",
-            over === col.id && dragging?.from !== col.id && "ring-2 ring-accent/60 bg-accent-soft/40",
+            "flex w-[82vw] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border border-border bg-bg-subtle/70 p-1.5 transition-[background-color,box-shadow] sm:w-[280px]",
+            over === col.id && dragging?.from !== col.id && "bg-accent-soft ring-2 ring-accent/50",
           )}
         >
-          <header className="flex items-center gap-2 px-2.5 pb-2 pt-1.5">
+          <header className="flex items-center gap-2 px-2 pb-2 pt-1.5">
             <span className={cn("size-2 rounded-full", TONE_DOT[col.tone])} aria-hidden />
-            <h3 className="flex-1 truncate text-sm font-semibold">{col.title}</h3>
-            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs tabular text-muted">{f.number(col.count)}</span>
+            <h3 className="flex-1 truncate text-[13px] font-semibold">{col.title}</h3>
+            <span className="rounded-md px-1.5 text-xs font-medium tabular text-subtle">{f.number(col.count)}</span>
           </header>
           {col.footer && <div className="px-2.5 pb-2 text-xs text-muted">{col.footer}</div>}
-          <div className="flex min-h-24 flex-1 flex-col gap-2">
+          <div className="flex min-h-24 flex-1 flex-col gap-1.5">
             {col.items.length === 0 ? (
               <div
                 className={cn(
-                  "flex flex-1 items-center justify-center rounded-2xl border border-dashed border-border px-3 py-6 text-center text-xs text-subtle",
+                  "flex flex-1 items-center justify-center rounded-lg border border-dashed border-border-strong/60 px-3 py-6 text-center text-xs text-subtle",
                   over === col.id && "border-accent text-accent",
                 )}
               >
@@ -100,7 +100,7 @@ export function Board<T extends { id: string }>({
                   }}
                   onDragEnd={() => (setDragging(null), setOver(null))}
                   className={cn(
-                    "group relative rounded-2xl border border-border bg-surface-solid p-3 shadow-sm transition-all hover:shadow-md",
+                    "group relative rounded-lg border border-border bg-surface-solid p-3 shadow-card transition-[box-shadow,border-color] hover:border-border-strong hover:shadow-pop",
                     canMove && "cursor-grab active:cursor-grabbing",
                     dragging?.id === item.id && "opacity-40",
                   )}

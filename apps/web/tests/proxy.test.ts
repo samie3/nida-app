@@ -89,3 +89,39 @@ test("the email unsubscribe page is public, the inbox is not", async () => {
   assert.ok(!isPublicPage("inbox"));
   assert.ok(!isPublicPage("automations"));
 });
+
+async function forwardedIp(headers: Record<string, string>, env?: string) {
+  const seen: Headers[] = [];
+  const realFetch = globalThis.fetch;
+  const before = process.env.CLIENT_IP_HEADER;
+  if (env === undefined) delete process.env.CLIENT_IP_HEADER;
+  else process.env.CLIENT_IP_HEADER = env;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    seen.push(new Headers(init.headers));
+    return Response.json({ ok: true });
+  }) as typeof fetch;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await GET({ method: "GET", headers: new Headers(headers), nextUrl: { search: "" } } as any, { params: Promise.resolve({ path: ["auth", "me"] }) });
+    return seen[0].get("x-forwarded-for");
+  } finally {
+    globalThis.fetch = realFetch;
+    if (before === undefined) delete process.env.CLIENT_IP_HEADER;
+    else process.env.CLIENT_IP_HEADER = before;
+  }
+}
+
+test("a visitor cannot pick their own IP with X-Forwarded-For (login rate limit)", async () => {
+  // Caddy (or any proxy that appends) puts the real address last; the typed one first is ignored.
+  assert.equal(await forwardedIp({ "x-forwarded-for": "1.2.3.4, 203.0.113.9" }), "203.0.113.9");
+  assert.equal(await forwardedIp({ "x-forwarded-for": "203.0.113.9" }), "203.0.113.9");
+  assert.equal(await forwardedIp({ "x-real-ip": "203.0.113.7" }), "203.0.113.7");
+  assert.equal(await forwardedIp({}), null);
+  // Render / Cloudflare: the edge's own header wins when configured.
+  assert.equal(
+    await forwardedIp({ "x-forwarded-for": "1.2.3.4, 203.0.113.9, 104.22.0.1, 10.0.0.2", "cf-connecting-ip": "203.0.113.9" }, "cf-connecting-ip"),
+    "203.0.113.9",
+  );
+  // Configured header missing (e.g. local run): fall back to the last hop.
+  assert.equal(await forwardedIp({ "x-forwarded-for": "1.2.3.4, 198.51.100.1" }, "cf-connecting-ip"), "198.51.100.1");
+});

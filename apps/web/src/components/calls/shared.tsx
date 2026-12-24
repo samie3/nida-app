@@ -2,6 +2,7 @@
 import { CircleCheck, Clock, Moon, OctagonX, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
+import { useOrgTimeZone } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
 import { statusIcon } from "@/components/ui/status-icons";
 import { cn } from "@/lib/utils";
@@ -86,15 +87,16 @@ export function useDuration() {
 /** "14:05" in the company's time zone. */
 export function useClock() {
   const locale = useLocale();
+  const timeZone = useOrgTimeZone();
   return React.useMemo(() => {
     const f = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", {
       hour: "numeric",
       minute: "2-digit",
-      timeZone: "Asia/Riyadh",
+      timeZone,
       calendar: "gregory",
     });
     return (iso: string) => f.format(new Date(iso));
-  }, [locale]);
+  }, [locale, timeZone]);
 }
 
 /** Can the AI call right now, and if not, why and until when. */

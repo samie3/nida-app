@@ -49,11 +49,11 @@ export function OrgsTab() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="data-table w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-subtle">
                   {(["company", "plan", "status", "users", "minutes", "created"] as const).map((c) => (
-                    <th key={c} className="px-4 py-3 text-start font-medium first:ps-6">
+                    <th key={c} className="text-start first:">
                       {t(`col.${c}`)}
                     </th>
                   ))}
@@ -66,7 +66,7 @@ export function OrgsTab() {
                     onClick={() => setOpen(o.id)}
                     className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-surface-muted"
                   >
-                    <td className="px-4 py-3 ps-6">
+                    <td>
                       <button className="text-start" onClick={() => setOpen(o.id)}>
                         <span className="flex items-center gap-2 font-medium">
                           {o.name}
@@ -76,13 +76,13 @@ export function OrgsTab() {
                         <span className="block text-xs text-subtle" dir="ltr">{o.owner_email ?? "—"}</span>
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-muted">{o.plan_code ?? "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-muted">{o.plan_code ?? "—"}</td>
+                    <td>
                       <Badge tone={STATUS_TONE[o.status]} icon={statusIcon(o.status)}>{tb(`status.${o.status}`)}</Badge>
                     </td>
-                    <td className="px-4 py-3 tabular">{fmt.number(o.users)}</td>
-                    <td className="px-4 py-3 tabular">{fmt.number(o.minutes_used)}</td>
-                    <td className="px-4 py-3 text-muted">{o.created_at ? fmt.date(o.created_at) : "—"}</td>
+                    <td className="tabular">{fmt.number(o.users)}</td>
+                    <td className="tabular">{fmt.number(o.minutes_used)}</td>
+                    <td className="text-muted">{o.created_at ? fmt.date(o.created_at) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

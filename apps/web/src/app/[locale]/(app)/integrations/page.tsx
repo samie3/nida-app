@@ -445,22 +445,22 @@ function UsageTab() {
         ) : !data?.items.length ? (
           <EmptyState icon={BarChart3} title={t("usage.emptyTitle")} description={t("usage.emptyBody")} />
         ) : (
-          <table className="w-full text-sm">
+          <table className="data-table w-full text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-subtle">
-                <th className="px-5 py-3 text-start font-medium">{t("usage.provider")}</th>
-                <th className="px-3 py-3 text-end font-medium">{t("usage.calls")}</th>
-                <th className="px-3 py-3 text-end font-medium">{t("usage.failures")}</th>
-                <th className="hidden px-3 py-3 text-end font-medium sm:table-cell">{t("usage.latency")}</th>
-                <th className="px-5 py-3 text-end font-medium">{t("usage.cost")}</th>
+                <th className="text-start">{t("usage.provider")}</th>
+                <th className="text-end">{t("usage.calls")}</th>
+                <th className="text-end">{t("usage.failures")}</th>
+                <th className="hidden text-end sm:table-cell">{t("usage.latency")}</th>
+                <th className="text-end">{t("usage.cost")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border)]">
+            <tbody>
               {data.items.map((u) => (
                 <tr key={u.provider}>
-                  <td className="px-5 py-3 font-medium">{nameOf(providers.find((x) => x.provider === u.provider), u.provider)}</td>
-                  <td className="px-3 py-3 text-end tabular">{f.number(u.calls)}</td>
-                  <td className="px-3 py-3 text-end tabular">
+                  <td className="font-medium">{nameOf(providers.find((x) => x.provider === u.provider), u.provider)}</td>
+                  <td className="text-end tabular">{f.number(u.calls)}</td>
+                  <td className="text-end tabular">
                     {u.failures > 0 ? (
                       <span className="inline-flex items-center gap-1 text-warning">
                         <XCircle className="size-3.5" /> {f.number(u.failures)}
@@ -469,8 +469,8 @@ function UsageTab() {
                       <CheckCircle2 className="ms-auto size-4 text-success" />
                     )}
                   </td>
-                  <td className="hidden px-3 py-3 text-end tabular sm:table-cell">{f.number(u.avg_latency_ms)} ms</td>
-                  <td className="px-5 py-3 text-end tabular" dir="ltr">
+                  <td className="hidden text-end tabular sm:table-cell">{f.number(u.avg_latency_ms)} ms</td>
+                  <td className="text-end tabular" dir="ltr">
                     {usd(u.cost_usd)}
                   </td>
                 </tr>

@@ -2,7 +2,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
-import { PhoneInput } from "@/components/ui/phone-input";
+import { PhoneInput, setPhoneRegion } from "@/components/ui/phone-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { useApi } from "@/lib/use-api";
+import { REGIONS } from "@/lib/phone";
 import { applyMagic, joinList, productsToSave, type FillTarget, type MagicProduct, type MagicResult } from "@/lib/magic-fill";
 import { cn } from "@/lib/utils";
 import { FILLED, MagicFill, MagicProducts } from "./magic-fill";
@@ -26,6 +27,8 @@ type Profile = {
   phone: string;
   hours: Hours;
   locations: string[];
+  /** Country for numbers typed without a country code (+966 …). */
+  phone_region?: string;
 };
 
 // Starter sector templates (labels translated). Orgs can also type their own.
@@ -102,6 +105,7 @@ function ProfileForm({ initial }: { initial: Profile }) {
       const saved = await api<Profile>("/workspace/profile", { method: "PUT", body: { ...form, locations } });
       const items = productsToSave(products, picked);
       const added = items.length ? await api<{ created: number }>("/workspace/products/bulk", { method: "POST", body: { items } }) : null;
+      if (saved.phone_region && saved.phone_region !== initial.phone_region) setPhoneRegion(saved.phone_region);
       setForm(saved);
       setFilled(new Set());
       setBefore(null);
@@ -147,6 +151,15 @@ function ProfileForm({ initial }: { initial: Profile }) {
             </Field>
             <Field label={t("phone")} htmlFor="p-phone" hint={hint("phone")}>
               <PhoneInput id="p-phone" className={hl("phone")} value={form.phone} onChange={(v) => set("phone", v)} />
+            </Field>
+            <Field label={t("phoneRegion")} htmlFor="p-region" hint={t("phoneRegionHint")}>
+              <Select id="p-region" value={form.phone_region || "SA"} onChange={(e) => set("phone_region", e.target.value)}>
+                {regionOptions(form.phone_region, locale).map((o) => (
+                  <option key={o.code} value={o.code}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <Field label={t("website")} htmlFor="p-web" hint={hint("website")}>
               <Input id="p-web" className={hl("website")} dir="ltr" inputMode="url" placeholder="https://" value={form.website} onChange={(e) => set("website", e.target.value)} />
@@ -201,4 +214,21 @@ function ProfileForm({ initial }: { initial: Profile }) {
       )}
     </div>
   );
+}
+
+/** The phone countries the app reads (plus the saved one), named in the screen's language with "+code". */
+function regionOptions(current: string | undefined, locale: string) {
+  const codes = Object.keys(REGIONS);
+  if (current && !codes.includes(current)) codes.push(current);
+  let names: Intl.DisplayNames | null = null;
+  try {
+    names = new Intl.DisplayNames([locale], { type: "region" });
+  } catch {
+    names = null;
+  }
+  return codes.map((code) => {
+    const cc = REGIONS[code]?.cc;
+    const name = names?.of(code) ?? code;
+    return { code, label: cc ? `${name} (+${cc})` : name };
+  });
 }

@@ -1,7 +1,5 @@
 """Database engine and session factory."""
 
-from collections.abc import Iterator
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -23,11 +21,3 @@ def SessionLocal() -> Session:  # noqa: N802 - factory used like a class
     get_engine()
     assert _SessionLocal is not None
     return _SessionLocal()
-
-
-def get_db() -> Iterator[Session]:
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()

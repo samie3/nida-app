@@ -40,8 +40,8 @@ export default function CampaignsPage() {
       />
       {status.data && <CallingBanner status={status.data} className="mb-5" />}
       {loading && !data ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-48 rounded-[var(--radius-card)]" />
           ))}
         </div>
@@ -61,16 +61,16 @@ export default function CampaignsPage() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.map((c) => {
             const s = c.stats;
             const finished = s.done + s.failed + s.canceled;
             const callable = Math.max(1, s.total - s.blocked);
             return (
-              <Card key={c.id} className="group flex flex-col gap-4 p-5 transition hover:shadow-lg animate-slide-up">
+              <Card key={c.id} className="group flex flex-col gap-4 p-5 transition hover:border-border-strong hover:shadow-pop animate-fade-in">
                 <div className="flex items-start justify-between gap-3">
                   <Link href={`/campaigns/${c.id}`} className="min-w-0">
-                    <p className="truncate text-base font-semibold group-hover:underline">{c.name}</p>
+                    <p className="truncate text-[15px] font-semibold group-hover:text-accent">{c.name}</p>
                     <p className="mt-0.5 text-xs text-muted">{t(`purpose.${c.purpose}`)}</p>
                   </Link>
                   <Badge tone={STATUS_TONE[c.status] ?? "neutral"} icon={statusIcon(c.status)} className="shrink-0">
@@ -78,13 +78,13 @@ export default function CampaignsPage() {
                   </Badge>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex justify-between text-xs text-muted">
-                    <span>{t("progress", { done: f.number(finished), total: f.number(s.total - s.blocked) })}</span>
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted">
+                    <span className="font-medium text-fg tabular">{t("progress", { done: f.number(finished), total: f.number(s.total - s.blocked) })}</span>
                     <span>
                       {t("todayCalls", { n: f.number(s.calls_today) })} · {t("answeredToday", { n: f.number(s.answered_today) })}
                     </span>
                   </div>
-                  <div className="flex h-2 overflow-hidden rounded-full bg-surface-muted">
+                  <div className="flex h-1.5 gap-px overflow-hidden rounded-full bg-surface-muted">
                     <div className="h-full bg-success transition-all duration-700" style={{ width: `${(s.done / callable) * 100}%` }} />
                     <div className="h-full bg-accent/70 transition-all duration-700" style={{ width: `${((s.calling + s.callback) / callable) * 100}%` }} />
                     <div className="h-full bg-danger/60 transition-all duration-700" style={{ width: `${((s.failed + s.canceled) / callable) * 100}%` }} />
@@ -97,7 +97,7 @@ export default function CampaignsPage() {
                   {s.blocked > 0 && <span>{t("blocked")}: {f.number(s.blocked)}</span>}
                 </div>
                 {canEdit && (
-                  <div className="flex gap-2 border-t border-border pt-3">
+                  <div className="-mx-5 -mb-5 mt-auto flex gap-2 border-t border-border bg-bg/40 px-5 py-3 rounded-b-[calc(var(--radius-card)-1px)]">
                     {c.status === "running" ? (
                       <Button variant="secondary" size="sm" loading={busy === c.id} onClick={() => act(c, "pause")}>
                         <Pause /> {t("pause")}

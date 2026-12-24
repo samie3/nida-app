@@ -14,7 +14,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { useOrgTimeZone } from "@/components/shell/me-context";
 import { useFormat } from "@/lib/format";
+import { ymdIn } from "@/lib/timezone";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
@@ -56,9 +58,6 @@ const OUTCOME_COLOR: Record<string, string> = {
   opt_out: "bg-danger",
 };
 
-function ymd(d: Date) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(d);
-}
 
 function Kpi({ icon: Icon, label, value, hint }: { icon: typeof PhoneCall; label: string; value: string; hint?: string }) {
   return (
@@ -120,22 +119,22 @@ function BreakdownTable({ rows, empty }: { rows: Row[]; empty: string }) {
   if (!rows.length) return <p className="p-5 text-sm text-subtle">{empty}</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="data-table w-full text-sm">
         <thead>
           <tr className="border-b border-border text-xs text-subtle">
-            <th className="px-5 py-2.5 text-start font-medium">{t("name")}</th>
-            <th className="px-3 py-2.5 text-end font-medium">{t("calls")}</th>
-            <th className="px-3 py-2.5 text-end font-medium">{t("connectRate")}</th>
-            <th className="px-3 py-2.5 text-end font-medium">{t("meetings")}</th>
-            <th className="px-5 py-2.5 text-end font-medium">{t("talkTime")}</th>
+            <th className="text-start">{t("name")}</th>
+            <th className="text-end">{t("calls")}</th>
+            <th className="text-end">{t("connectRate")}</th>
+            <th className="text-end">{t("meetings")}</th>
+            <th className="text-end">{t("talkTime")}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--border)]">
+        <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td className="px-5 py-2.5 font-medium">{r.name || "—"}</td>
-              <td className="px-3 py-2.5 text-end tabular">{f.number(r.calls)}</td>
-              <td className="px-3 py-2.5 text-end">
+              <td className="font-medium">{r.name || "—"}</td>
+              <td className="text-end tabular">{f.number(r.calls)}</td>
+              <td className="text-end">
                 <div className="flex items-center justify-end gap-2">
                   <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted sm:block">
                     <div className="h-full rounded-full bg-accent" style={{ width: `${r.connect_rate * 100}%` }} />
@@ -143,8 +142,8 @@ function BreakdownTable({ rows, empty }: { rows: Row[]; empty: string }) {
                   <span className="tabular">{f.percent(r.connect_rate)}</span>
                 </div>
               </td>
-              <td className="px-3 py-2.5 text-end tabular">{f.number(r.meetings)}</td>
-              <td className="px-5 py-2.5 text-end tabular">{f.number(Math.round(r.talk_seconds / 60))} {t("min")}</td>
+              <td className="text-end tabular">{f.number(r.meetings)}</td>
+              <td className="text-end tabular">{f.number(Math.round(r.talk_seconds / 60))} {t("min")}</td>
             </tr>
           ))}
         </tbody>
@@ -158,6 +157,9 @@ export default function ReportsPage() {
   const tfix = useTranslations("fix");
   const tcs = useTranslations("calls");
   const f = useFormat();
+  // Report days are the company's calendar days (Settings → Workspace → Time zone).
+  const tz = useOrgTimeZone();
+  const ymd = React.useCallback((d: Date) => ymdIn(d, tz), [tz]);
   const [preset, setPreset] = React.useState("30");
   // "Now" is read once when the page opens (render must stay pure).
   const [now] = React.useState(() => Date.now());
@@ -172,7 +174,7 @@ export default function ReportsPage() {
     if (preset === "custom") return { start: from, end: to };
     const days = Number(preset);
     return { start: ymd(new Date(now - (days - 1) * 86_400_000)), end: ymd(new Date(now)) };
-  }, [preset, from, to, now]);
+  }, [preset, from, to, now, ymd]);
   const params = new URLSearchParams(range);
   if (campaign) params.set("campaign_id", campaign);
   if (agent) params.set("agent_id", agent);
@@ -267,7 +269,7 @@ export default function ReportsPage() {
             </Card>
           ) : (
             <div className="grid gap-5 lg:grid-cols-3">
-              <Card className="lg:col-span-2">
+              <Card className="min-w-0 lg:col-span-2">
                 <CardHeader>
                   <CardTitle>{t("perDay")}</CardTitle>
                 </CardHeader>

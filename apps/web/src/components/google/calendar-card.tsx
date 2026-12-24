@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -75,10 +75,8 @@ export function CalendarCard({ status, onSaved }: { status: GoogleStatus; onSave
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/calendar">
-            <Button size="sm">
-              <ExternalLink /> {t("openCalendar")}
-            </Button>
+          <Link href="/calendar" className={buttonVariants({ size: "sm" })}>
+            <ExternalLink /> {t("openCalendar")}
           </Link>
           {canAdmin && (
             <Button size="sm" variant="secondary" onClick={sync} loading={busy === "sync"}>

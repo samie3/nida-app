@@ -115,7 +115,7 @@ export default function CallDetailPage() {
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-start">
         <div className="flex flex-col gap-5 lg:col-span-2">
           <Card>
             <CardHeader>

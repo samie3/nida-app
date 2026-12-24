@@ -299,29 +299,29 @@ function BillingInner() {
               <EmptyState icon={Receipt} title={t("noInvoices")} description={t("noInvoicesBody")} />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-sm">
+                <table className="data-table w-full min-w-[640px] text-sm">
                   <thead>
-                    <tr className="border-b border-border text-start text-xs text-subtle">
-                      <th className="px-6 py-2 text-start font-medium">{t("number")}</th>
-                      <th className="px-3 py-2 text-start font-medium">{t("date")}</th>
-                      <th className="px-3 py-2 text-start font-medium">{t("period")}</th>
-                      <th className="px-3 py-2 text-end font-medium">{t("amount")}</th>
-                      <th className="px-6 py-2 text-end font-medium" />
+                    <tr>
+                      <th className="text-start">{t("number")}</th>
+                      <th className="text-start">{t("date")}</th>
+                      <th className="text-start">{t("period")}</th>
+                      <th className="text-end">{t("amount")}</th>
+                      <th className="text-end" />
                     </tr>
                   </thead>
                   <tbody>
                     {invoices.data.map((inv) => (
-                      <tr key={inv.id} className="border-b border-border last:border-0">
-                        <td className="px-6 py-3 font-medium" dir="ltr">{inv.number}</td>
-                        <td className="px-3 py-3 text-muted">{fmt.date(inv.created_at)}</td>
-                        <td className="px-3 py-3 text-muted">
+                      <tr key={inv.id}>
+                        <td className="font-medium" dir="ltr">{inv.number}</td>
+                        <td className="text-muted">{fmt.date(inv.created_at)}</td>
+                        <td className="text-muted">
                           {inv.period_start && inv.period_end ? `${fmt.date(inv.period_start)} – ${fmt.date(inv.period_end)}` : "—"}
                         </td>
-                        <td className="px-3 py-3 text-end tabular">
+                        <td className="text-end tabular">
                           <span className="font-medium">{money(inv.total)}</span>
                           <span className="block text-xs text-subtle">{t("vatIncl", { vat: money(inv.vat) })}</span>
                         </td>
-                        <td className="px-6 py-3 text-end">
+                        <td className="text-end">
                           <div className="flex items-center justify-end gap-2">
                             <Badge tone={INV_TONE[inv.status]} icon={statusIcon(inv.status, INVOICE_ICONS)}>{t(`inv.${inv.status}`)}</Badge>
                             {inv.status === "open" && isOwner && (

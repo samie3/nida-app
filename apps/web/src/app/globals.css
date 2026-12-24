@@ -4,66 +4,82 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. Apple-like clarity + Windows 11 Fluent materials:
- * soft "mica" background, translucent blurred cards, 12–20px radii, calm motion.
+ * Design tokens (2026-12-24 redesign). Calm, flat and crisp like Linear / Stripe / Vercel:
+ * one neutral scale, solid surfaces, hairline borders, soft shadows only on things that float.
+ * Every screen reads these, so changing a value here restyles the whole app.
+ *
+ * Text contrast (WCAG AA, 4.5:1 for normal text): --text-muted and --text-subtle both pass on
+ * --surface and --bg in light and dark.
  */
 :root {
-  --bg: #f5f7fa;
-  --mica-1: rgba(15, 92, 110, 0.06);
-  --mica-2: rgba(13, 148, 136, 0.05);
-  --surface: rgba(255, 255, 255, 0.96);
+  --bg: #f6f7f9;
+  --bg-subtle: #eef0f3;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
   --surface-muted: rgba(15, 23, 42, 0.04);
-  --border: rgba(15, 23, 42, 0.085);
+  --surface-hover: rgba(15, 23, 42, 0.055);
+  --sidebar: #fbfbfc;
+  --border: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.16);
-  --text: #0f172a;
-  --text-muted: #5b6475;
-  --text-subtle: #8a93a5;
+  --text: #0b1220;
+  --text-muted: #4f5869;
+  --text-subtle: #687284;
   --accent: #0f5c6e;
   --accent-hover: #0b4856;
-  --accent-soft: rgba(15, 92, 110, 0.09);
+  --accent-soft: rgba(15, 92, 110, 0.08);
   --accent-fg: #ffffff;
-  --success: #0f9d58;
-  --success-soft: rgba(15, 157, 88, 0.12);
-  --warning: #c27c00;
-  --warning-soft: rgba(234, 160, 0, 0.16);
-  --danger: #d93025;
-  --danger-soft: rgba(217, 48, 37, 0.10);
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.05);
-  --ring: rgba(15, 92, 110, 0.35);
+  --success: #0b8a4c;
+  --success-soft: rgba(11, 138, 76, 0.1);
+  --warning: #a86600;
+  --warning-soft: rgba(234, 160, 0, 0.14);
+  --danger: #c8281d;
+  --danger-soft: rgba(217, 48, 37, 0.09);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.09);
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 1px rgba(16, 24, 40, 0.02);
+  --shadow-pop: 0 1px 2px rgba(16, 24, 40, 0.06), 0 12px 32px -6px rgba(16, 24, 40, 0.16);
+  --ring: color-mix(in srgb, var(--accent) 40%, transparent);
+  --overlay: rgba(9, 12, 18, 0.38);
 }
 
 .dark {
-  --bg: #0a0f18;
-  --mica-1: rgba(76, 154, 255, 0.12);
-  --mica-2: rgba(32, 201, 151, 0.07);
-  --surface: rgba(17, 24, 39, 0.92);
-  --surface-solid: #151a24;
-  --surface-muted: rgba(255, 255, 255, 0.05);
+  --bg: #0a0c10;
+  --bg-subtle: #0f1217;
+  --surface: #111419;
+  --surface-solid: #14181e;
+  --surface-muted: rgba(255, 255, 255, 0.045);
+  --surface-hover: rgba(255, 255, 255, 0.065);
+  --sidebar: #0d1014;
   --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #e8ecf3;
-  --text-muted: #a2abbd;
-  --text-subtle: #737d90;
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #e9ecf1;
+  --text-muted: #a4adbd;
+  --text-subtle: #858fa1;
   --accent: #2dd4bf;
   --accent-hover: #5eead4;
-  --accent-soft: rgba(45, 212, 191, 0.14);
-  --accent-fg: #06101f;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --accent-fg: #05211d;
   --success: #3ddc97;
-  --success-soft: rgba(61, 220, 151, 0.14);
+  --success-soft: rgba(61, 220, 151, 0.12);
   --warning: #ffc04d;
-  --warning-soft: rgba(255, 192, 77, 0.16);
-  --danger: #ff6b5e;
-  --danger-soft: rgba(255, 107, 94, 0.14);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
-  --ring: rgba(45, 212, 191, 0.45);
+  --warning-soft: rgba(255, 192, 77, 0.13);
+  --danger: #ff7a6e;
+  --danger-soft: rgba(255, 107, 94, 0.13);
+  --info: #7aa7ff;
+  --info-soft: rgba(122, 167, 255, 0.13);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  --overlay: rgba(0, 0, 0, 0.55);
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
   --color-surface: var(--surface);
   --color-surface-solid: var(--surface-solid);
   --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-sidebar: var(--sidebar);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-fg: var(--text);
@@ -79,14 +95,23 @@
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --shadow-card: var(--shadow);
-  --radius-card: 1.125rem;
+  --shadow-pop: var(--shadow-pop);
+  /* One radius scale for the whole app: controls 8px, inner boxes 10px, cards 12px, panels 16px. */
+  --radius-card: 0.75rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
   /* System fonts with excellent Arabic: SF Arabic (Apple), Segoe UI (Windows), Noto (Android/Linux). */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Segoe UI Variable Text", "Segoe UI",
     system-ui, "Noto Sans Arabic", "Noto Sans", Tahoma, sans-serif;
-  --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-slide-up: slide-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-fade-in: fade-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slide-up: slide-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 }
 
 @keyframes fade-in {
@@ -97,10 +122,13 @@
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 @keyframes shimmer {
-  0% { opacity: 0.55; }
-  50% { opacity: 1; }
-  100% { opacity: 0.55; }
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
 html {
@@ -111,36 +139,110 @@ html {
 
 body {
   background-color: var(--bg);
-  /* Mica-like ambient background. */
-  background-image:
-    radial-gradient(1200px 600px at 100% -10%, var(--mica-1), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, var(--mica-2), transparent 60%);
-  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
+  font-kerning: normal;
 }
+
+/* Headings break into even lines; paragraphs avoid a lonely last word. */
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.011em; }
+:lang(ar) :is(h1, h2, h3) { letter-spacing: 0; }
+p { text-wrap: pretty; }
+
+/* Quiet, thin scrollbars that follow the theme. */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
 /* Arabic reads better slightly taller. */
 :lang(ar) body { line-height: 1.7; }
 
 ::selection { background: var(--accent-soft); }
 
+/* The outline follows each element's own corners (no forced radius, which reshaped
+   square rows and pills when they got keyboard focus). */
 *:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-  border-radius: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
 
-/* Translucent "acrylic" material for cards and bars. */
+/* Surfaces. Cards are solid with a hairline border; only bars that float over content
+   (side rail, top bar, phone tab bar, sticky/fixed panels) are see-through and blur. */
 .material {
   background: var(--surface);
-  backdrop-filter: saturate(160%) blur(18px);
-  -webkit-backdrop-filter: saturate(160%) blur(18px);
   border: 1px solid var(--border);
+}
+:is(header, nav).material,
+.material:is(.fixed, .sticky) {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: saturate(170%) blur(16px);
+  -webkit-backdrop-filter: saturate(170%) blur(16px);
+}
+
+/* Data tables: one look for every list (leads, calls, deals, reports, billing…).
+   Quiet header, comfortable rows, hover, logical (RTL-safe) padding. In the components layer, so a
+   cell's own utility classes (text-end, a wider padding) still win. */
+@layer components {
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+.data-table > thead > tr > th {
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  border-bottom: 1px solid var(--border);
+  padding: 0.625rem 0.75rem;
+  text-align: start;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.data-table > tbody > tr > td { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table > tbody > tr:last-child > td { border-bottom: 0; }
+.data-table > thead > tr > th:first-child,
+.data-table > tbody > tr > td:first-child { padding-inline-start: 1.25rem; }
+.data-table > thead > tr > th:last-child,
+.data-table > tbody > tr > td:last-child { padding-inline-end: 1.25rem; }
+.data-table > tbody > tr { transition: background-color 120ms; }
+.data-table > tbody > tr:hover { background: var(--surface-muted); }
+.data-table > tbody > tr[data-href] { cursor: pointer; }
+}
+
+/* Skeleton shimmer: a soft light sweep instead of a pulse. */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-muted) 0%, var(--surface-hover) 40%, var(--surface-muted) 80%);
+  background-size: 200% 100%;
+}
+.skeleton:dir(rtl) { animation-direction: reverse; }
+
+/* Select: our own small chevron on the end side (left in Arabic), same in every browser. */
+.select-chevron {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23687284' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  background-position: right 0.625rem center;
+}
+.select-chevron:dir(rtl) { background-position: left 0.625rem center; }
+.select-chevron[multiple] { background-image: none; }
+
+/* Dark mode for native controls (select menus, date pickers, scrollbars). */
+.dark { color-scheme: dark; }
+
+/* Keyboard key hint (⌘K palette, shortcuts). */
+.kbd {
+  display: inline-flex;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 0.375rem;
+  padding: 0 0.3rem;
+  font: 500 11px/1 var(--font-sans);
+  color: var(--text-muted);
+  background: var(--surface-muted);
 }
 
 /* Numbers in tables line up. */

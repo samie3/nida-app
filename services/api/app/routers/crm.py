@@ -29,11 +29,11 @@ from app.models import (
 )
 from app.privacy import erase_contact, mask_contact_rows
 from app.schemas import ORM, clean
+from app.search import contact_search
 from app.services.phone import normalize_phone, org_region
 from app.text import Text
 
 router = APIRouter(tags=["crm"])
-_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")  # search "٠٥٠…" like "050…"
 
 
 def _phone_or_422(v: str | None) -> str | None:
@@ -343,13 +343,9 @@ def list_contacts(
     page_size: int = Query(25, ge=1, le=200),
 ):
     stmt = select(Contact)
-    if q.strip():
-        like = f"%{q.strip()}%"
-        digits = "".join(ch for ch in q.translate(_DIGITS) if ch in "0123456789")
-        conds = [Contact.full_name.ilike(like), Contact.email.ilike(like), Contact.city.ilike(like)]
-        if digits:
-            conds.append(Contact.phone.ilike(f"%{digits.lstrip('0')}%"))
-        stmt = stmt.where(or_(*conds))
+    found = contact_search(q)
+    if found is not None:
+        stmt = stmt.where(found)
     if stage_id:
         stmt = stmt.where(Contact.stage_id == stage_id)
     if tag_id:

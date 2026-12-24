@@ -22,6 +22,7 @@ from app.messaging.service import (
     whatsapp_window_open,
 )
 from app.models import ApiKey, Contact, Message, MessageTemplate, User
+from app.search import like_contains, phone_digits
 from app.services.phone import normalize_phone
 from app.text import Text
 
@@ -73,10 +74,12 @@ def _conversation_rows(
     last = last.subquery()
     stmt = select(Contact, last.c.last_at).join(last, last.c.contact_id == Contact.id)
     if q:
-        like = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(Contact.full_name.ilike(like), Contact.phone.ilike(like), Contact.email.ilike(like))
-        )
+        like = like_contains(q)
+        conds = [Contact.full_name.ilike(like), Contact.phone.ilike(like), Contact.email.ilike(like)]
+        digits = phone_digits(q)
+        if digits:  # "05x…" / "٠٥…" finds "+9665x…"
+            conds.append(Contact.phone.ilike(f"%{digits}%"))
+        stmt = stmt.where(or_(*conds))
     if assignee == "me":
         stmt = stmt.where(Contact.owner_user_id == ctx.user.id)
     elif assignee == "none":

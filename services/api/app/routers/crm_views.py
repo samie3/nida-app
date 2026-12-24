@@ -18,6 +18,7 @@ from app.deps import CanEdit, CanView, TenantContext
 from app.models import Company, Contact, Deal, PipelineStage
 from app.routers.crm import ContactRow, StageOut, _rows, add_event
 from app.schemas import clean
+from app.search import contact_search, like_contains
 
 router = APIRouter(prefix="/crm", tags=["crm"])
 
@@ -35,15 +36,8 @@ class Board(BaseModel):
 
 
 def _search(stmt, q: str):
-    q = q.strip()
-    if not q:
-        return stmt
-    like = f"%{q}%"
-    digits = "".join(ch for ch in q if ch.isdigit())
-    conds = [Contact.full_name.ilike(like), Contact.email.ilike(like), Contact.city.ilike(like)]
-    if digits:
-        conds.append(Contact.phone.ilike(f"%{digits.lstrip('0')}%"))
-    return stmt.where(or_(*conds))
+    found = contact_search(q)
+    return stmt if found is None else stmt.where(found)
 
 
 @router.get("/board", response_model=Board)
@@ -188,7 +182,7 @@ def list_deals(
 ):
     stmt = select(Deal)
     if q.strip():
-        like = f"%{q.strip()}%"
+        like = like_contains(q)
         stmt = stmt.where(
             or_(
                 Deal.title.ilike(like),
@@ -300,7 +294,7 @@ def _company_views(ctx: TenantContext, companies: list[Company]) -> list[Company
 def list_companies(ctx: TenantContext = CanView, q: str = Query("", max_length=100)):
     stmt = select(Company)
     if q.strip():
-        like = f"%{clean(q.strip())}%"
+        like = like_contains(clean(q.strip()))
         stmt = stmt.where(
             or_(Company.name.ilike(like), Company.industry.ilike(like), Company.website.ilike(like))
         )

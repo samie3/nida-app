@@ -124,8 +124,8 @@ function LeadsInner() {
         description={data ? t("count", { n: f.number(data.total) }) : t("subtitle")}
         actions={
           <>
-            <div className="material inline-flex rounded-xl p-1" role="group" aria-label={tb("view")}>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid shadow-sm" aria-current="page" aria-label={tb("list")} data-tip={tb("list")}>
+            <div className="inline-flex gap-0.5 rounded-[10px] bg-surface-muted p-[3px] ring-1 ring-inset ring-border" role="group" aria-label={tb("view")}>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid text-fg shadow-[0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-border" aria-current="page" aria-label={tb("list")} data-tip={tb("list")}>
                 <List className="size-4" />
               </span>
               <Link href="/pipeline" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-fg" aria-label={tb("board")} data-tip={tb("board")}>
@@ -141,9 +141,9 @@ function LeadsInner() {
         }
       />
 
-      <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-subtle" />
+          <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-subtle" aria-hidden />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={tc("search")} className="ps-9" />
         </div>
         <div className="grid grid-cols-3 gap-2 sm:flex">
@@ -179,7 +179,7 @@ function LeadsInner() {
             <X /> {t("clear")}
           </Button>
         )}
-      </Card>
+      </div>
 
       <Card className="overflow-hidden">
         {loading && !data ? (
@@ -217,26 +217,26 @@ function LeadsInner() {
         ) : (
           <>
             {/* Desktop table */}
-            <table className={`hidden w-full text-sm md:table ${loading ? "opacity-60" : ""} transition-opacity`}>
+            <table className={`data-table hidden w-full text-sm md:table ${loading ? "opacity-60" : ""} transition-opacity`}>
               <thead>
-                <tr className="border-b border-border text-start text-xs text-subtle">
-                  <th className="px-5 py-3 text-start font-medium">{t("name")}</th>
-                  <th className="px-3 py-3 text-start font-medium">{t("phone")}</th>
-                  <th className="px-3 py-3 text-start font-medium">{t("stage")}</th>
-                  <th className="px-3 py-3 text-start font-medium">{t("tags")}</th>
-                  <th className="px-5 py-3 text-end font-medium">{t("added_at")}</th>
+                <tr>
+                  <th className="text-start">{t("name")}</th>
+                  <th className="text-start">{t("phone")}</th>
+                  <th className="text-start">{t("stage")}</th>
+                  <th className="text-start">{t("tags")}</th>
+                  <th className="text-end">{t("added_at")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              <tbody>
                 {data.items.map((c) => (
-                  <tr key={c.id} onClick={() => router.push(`/leads/${c.id}`)} className="cursor-pointer transition hover:bg-surface-muted">
-                    <td className="px-5 py-3">
+                  <tr key={c.id} data-href onClick={() => router.push(`/leads/${c.id}`)}>
+                    <td>
                       <div className="flex items-center gap-3">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">
                           {(c.full_name || c.email || "?").slice(0, 1)}
                         </div>
                         <div className="min-w-0">
-                          <Link href={`/leads/${c.id}`} className="flex items-center gap-1.5 font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                          <Link href={`/leads/${c.id}`} className="flex items-center gap-1.5 font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>
                             <span className="truncate">{c.full_name || t("noName")}</span>
                             {c.has_consent && (
                               <span role="img" aria-label={t("withConsent")} data-tip={t("withConsent")} className="shrink-0 text-success">
@@ -255,13 +255,13 @@ function LeadsInner() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       <Phone value={c.phone} />
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       {c.stage_id && stageById[c.stage_id] ? <Badge tone={stageTone(stageById[c.stage_id])}>{stageLabel(stageById[c.stage_id], locale)}</Badge> : "—"}
                     </td>
-                    <td className="px-3 py-3">
+                    <td>
                       <div className="flex flex-wrap gap-1">
                         {c.tags.slice(0, 3).map((x) => (
                           <Badge key={x.id}>{x.name}</Badge>
@@ -269,7 +269,7 @@ function LeadsInner() {
                         {c.tags.length > 3 && <Badge>+{c.tags.length - 3}</Badge>}
                       </div>
                     </td>
-                    <td className="px-5 py-3 text-end text-muted">{f.date(c.created_at)}</td>
+                    <td className="text-end text-muted">{f.date(c.created_at)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -304,13 +304,13 @@ function LeadsInner() {
             </ul>
 
             {pages > 1 && (
-              <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm">
+              <div className="flex items-center justify-between border-t border-border bg-bg/40 px-5 py-2.5 text-[13px]">
                 <span className="text-muted">{t("pageOf", { page: f.number(page), pages: f.number(pages) })}</span>
-                <div className="flex gap-2">
-                  <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={t("prev")}>
+                <div className="flex gap-1.5">
+                  <Button variant="secondary" size="sm" className="w-8 px-0" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label={t("prev")}>
                     <Prev />
                   </Button>
-                  <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={t("next")}>
+                  <Button variant="secondary" size="sm" className="w-8 px-0" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label={t("next")}>
                     <Next />
                   </Button>
                 </div>

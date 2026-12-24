@@ -81,11 +81,11 @@ export default function PipelinePage() {
         description={data ? t("count", { n: f.number(data.total), count: data.total }) : t("subtitle")}
         actions={
           <>
-            <div className="material inline-flex rounded-xl p-1" role="group" aria-label={tb("view")}>
+            <div className="inline-flex gap-0.5 rounded-[10px] bg-surface-muted p-[3px] ring-1 ring-inset ring-border" role="group" aria-label={tb("view")}>
               <Link href="/leads" className="flex size-8 items-center justify-center rounded-lg text-muted hover:text-fg" aria-label={tb("list")} data-tip={tb("list")}>
                 <List className="size-4" />
               </Link>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid shadow-sm" aria-current="page" aria-label={tb("board")} data-tip={tb("board")}>
+              <span className="flex size-8 items-center justify-center rounded-lg bg-surface-solid text-fg shadow-[0_1px_2px_rgb(16_24_40/0.08)] ring-1 ring-border" aria-current="page" aria-label={tb("board")} data-tip={tb("board")}>
                 <KanbanSquare className="size-4" />
               </span>
             </div>
@@ -98,12 +98,10 @@ export default function PipelinePage() {
         }
       />
 
-      <Card className="mb-4 p-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-subtle" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="ps-9" />
-        </div>
-      </Card>
+      <div className="relative mb-4 sm:max-w-md">
+        <Search className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-subtle" aria-hidden />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="ps-9" />
+      </div>
 
       {error && !data ? (
         <Card>

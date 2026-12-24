@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 import { ChannelIcon } from "@/components/phase3/shared";
 import { CHANNELS, type CalendarSettings, type Channel, type Meeting, type Slot } from "@/components/phase3/types";
-import { useCan } from "@/components/shell/me-context";
+import { useCan, useOrgTimeZone } from "@/components/shell/me-context";
 import { Badge } from "@/components/ui/badge";
 import { statusIcon } from "@/components/ui/status-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,40 +20,39 @@ import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
 import { Phone, useFormat } from "@/lib/format";
+import { ymdIn, zonedMidnight } from "@/lib/timezone";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
-const TZ = "Asia/Riyadh";
 const DAY_MS = 86_400_000;
 
-/** YYYY-MM-DD of a date in Riyadh. */
-function ymd(d: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+/** Saturday-first week (the Saudi calendar week) containing `d`: midnight of that Saturday in the company's zone. */
+function weekStart(d: Date, tz: string): Date {
+  const [y, m, day] = ymdIn(d, tz).split("-").map(Number);
+  const sinceSaturday = (new Date(Date.UTC(y, m - 1, day)).getUTCDay() + 1) % 7;
+  const sat = new Date(Date.UTC(y, m - 1, day - sinceSaturday));
+  return zonedMidnight(sat.getUTCFullYear(), sat.getUTCMonth() + 1, sat.getUTCDate(), tz);
 }
 
-/** Saturday-first week (the Saudi calendar week) containing `d`: Riyadh midnight of that Saturday. */
-function weekStart(d: Date): Date {
-  const [y, m, day] = ymd(d).split("-").map(Number);
-  const base = Date.UTC(y, m - 1, day);
-  const sinceSaturday = (new Date(base).getUTCDay() + 1) % 7;
-  return new Date(base - sinceSaturday * DAY_MS - 3 * 3600_000);
-}
-
+/** Times, days and "YYYY-MM-DD" keys in the company's time zone (Settings → Workspace → Time zone). */
 function useTimeFmt() {
   const locale = useLocale();
+  const tz = useOrgTimeZone();
   return React.useMemo(() => {
     const tag = locale === "ar" ? "ar-SA" : "en-GB";
-    const time = new Intl.DateTimeFormat(tag, { timeStyle: "short", timeZone: TZ });
-    const day = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", timeZone: TZ, calendar: "gregory" });
-    const short = new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", timeZone: TZ, calendar: "gregory" });
-    const hijri = new Intl.DateTimeFormat(`${tag}-u-ca-islamic-umalqura`, { day: "numeric", month: "long", timeZone: TZ });
+    const time = new Intl.DateTimeFormat(tag, { timeStyle: "short", timeZone: tz });
+    const day = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", timeZone: tz, calendar: "gregory" });
+    const short = new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", timeZone: tz, calendar: "gregory" });
+    const hijri = new Intl.DateTimeFormat(`${tag}-u-ca-islamic-umalqura`, { day: "numeric", month: "long", timeZone: tz });
     return {
       time: (iso: string) => time.format(new Date(iso)),
       day: (d: Date) => day.format(d),
       short: (d: Date) => short.format(d),
       hijri: (d: Date) => hijri.format(d),
+      ymd: (d: Date) => ymdIn(d, tz),
+      weekStart: (d: Date) => weekStart(d, tz),
     };
-  }, [locale]);
+  }, [locale, tz]);
 }
 
 const STATUS_TONE = { booked: "accent", done: "success", canceled: "neutral", no_show: "warning" } as const;
@@ -162,7 +161,7 @@ function SlotPicker({
   return (
     <>
       <Field label={t("day")} htmlFor={`${idPrefix}-day`}>
-        <Input id={`${idPrefix}-day`} type="date" value={day} min={ymd(new Date())} onChange={(e) => (onDay(e.target.value), onSlot(null))} />
+        <Input id={`${idPrefix}-day`} type="date" value={day} min={tf.ymd(new Date())} onChange={(e) => (onDay(e.target.value), onSlot(null))} />
       </Field>
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium">{t("freeTimes")}</p>
@@ -200,22 +199,22 @@ function BookSheet({ open, onClose, onBooked }: { open: boolean; onClose: () => 
   const toast = useToast();
   const errorText = useErrorText();
   const [contact, setContact] = React.useState<{ id: string; name: string } | null>(null);
-  const [day, setDay] = React.useState(ymd(new Date()));
+  const [day, setDay] = React.useState(tf.ymd(new Date()));
   const [slot, setSlot] = React.useState<string | null>(null);
   const [notes, setNotes] = React.useState("");
   const [confirm, setConfirm] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   // Open on the first day that still has a free time (late evening, Friday off, ...) instead of an empty today.
   const [picked, setPicked] = React.useState(false);
-  const { data: soon } = useApi<{ slots: Slot[] }>(open && !picked ? `/calendar/slots?start=${ymd(new Date())}&days=14` : null);
+  const { data: soon } = useApi<{ slots: Slot[] }>(open && !picked ? `/calendar/slots?start=${tf.ymd(new Date())}&days=14` : null);
   React.useEffect(() => {
     const first = soon?.slots[0]?.start;
     if (first && !picked) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDay(ymd(new Date(first)));
+      setDay(tf.ymd(new Date(first)));
       setPicked(true);
     }
-  }, [soon, picked]);
+  }, [soon, picked, tf]);
   const book = async () => {
     if (!slot) return;
     setBusy(true);
@@ -274,7 +273,7 @@ function MeetingSheet({ m, onClose, onChanged }: { m: Meeting | null; onClose: (
   const errorText = useErrorText();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [moving, setMoving] = React.useState(false);
-  const [day, setDay] = React.useState(() => ymd(m ? new Date(m.starts_at) : new Date()));
+  const [day, setDay] = React.useState(() => tf.ymd(m ? new Date(m.starts_at) : new Date()));
   const [slot, setSlot] = React.useState<string | null>(null);
   if (!m) return null;
   const move = async () => {
@@ -550,7 +549,7 @@ export default function CalendarPage() {
   const locale = useLocale();
   const canEdit = useCan("agent");
   const canAdmin = useCan("admin");
-  const [start, setStart] = React.useState(() => weekStart(new Date()));
+  const [start, setStart] = React.useState(() => tf.weekStart(new Date()));
   const [booking, setBooking] = React.useState(false);
   const [settings, setSettings] = React.useState(false);
   const [open, setOpen] = React.useState<Meeting | null>(null);
@@ -559,12 +558,12 @@ export default function CalendarPage() {
     `/calendar/meetings?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,
   );
   const days = Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + i * DAY_MS + 12 * 3600_000));
-  const today = ymd(new Date());
+  const today = tf.ymd(new Date());
   const Prev = locale === "ar" ? ChevronRight : ChevronLeft;
   const Next = locale === "ar" ? ChevronLeft : ChevronRight;
   const byDay = new Map<string, Meeting[]>();
   for (const m of data ?? []) {
-    const k = ymd(new Date(m.starts_at));
+    const k = tf.ymd(new Date(m.starts_at));
     byDay.set(k, [...(byDay.get(k) ?? []), m]);
   }
   const booked = (data ?? []).filter((m) => m.status === "booked").length;
@@ -591,13 +590,13 @@ export default function CalendarPage() {
       />
       <Card className="mb-4 flex flex-wrap items-center gap-3 p-3">
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label={t("prevWeek")} onClick={() => setStart(new Date(start.getTime() - 7 * DAY_MS))}>
+          <Button variant="ghost" size="icon" aria-label={t("prevWeek")} onClick={() => setStart(tf.weekStart(new Date(start.getTime() - 5 * DAY_MS)))}>
             <Prev />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setStart(weekStart(new Date()))}>
+          <Button variant="ghost" size="sm" onClick={() => setStart(tf.weekStart(new Date()))}>
             {t("thisWeek")}
           </Button>
-          <Button variant="ghost" size="icon" aria-label={t("nextWeek")} onClick={() => setStart(new Date(start.getTime() + 7 * DAY_MS))}>
+          <Button variant="ghost" size="icon" aria-label={t("nextWeek")} onClick={() => setStart(tf.weekStart(new Date(start.getTime() + 9 * DAY_MS)))}>
             <Next />
           </Button>
         </div>
@@ -617,14 +616,15 @@ export default function CalendarPage() {
       ) : (
         <div className="grid gap-3 lg:grid-cols-7">
           {days.map((d) => {
-            const key = ymd(d);
+            const key = tf.ymd(d);
             const list = byDay.get(key) ?? [];
             const isToday = key === today;
             return (
               <Card key={key} className={cn("flex min-h-36 flex-col animate-fade-in", isToday && "ring-2 ring-accent/40")}>
-                <div className="flex items-baseline justify-between gap-2 border-b border-border px-3 py-2.5">
-                  <p className={cn("text-sm font-semibold", isToday && "text-accent")}>{tf.short(d)}</p>
-                  <p className="text-[11px] text-subtle">{tf.hijri(d)}</p>
+                {/* Seven narrow columns on desktop: day and Hijri date stack, so neither wraps mid-word. */}
+                <div className="flex items-baseline justify-between gap-2 border-b border-border px-3 py-2.5 lg:flex-col lg:items-start lg:gap-0.5">
+                  <p className={cn("whitespace-nowrap text-sm font-semibold", isToday && "text-accent")}>{tf.short(d)}</p>
+                  <p className="whitespace-nowrap text-[11px] text-subtle">{tf.hijri(d)}</p>
                 </div>
                 <div className="flex flex-1 flex-col gap-2 p-2">
                   {list.length === 0 ? (

@@ -32,17 +32,17 @@ export function PaymentsTab() {
   return (
     <Card className="overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[620px] text-sm">
+        <table className="data-table w-full min-w-[620px] text-sm">
           <tbody>
             {data.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0">
-                <td className="px-6 py-3">
+                <td>
                   <Badge tone={TONE[p.outcome] ?? "neutral"} icon={statusIcon(p.outcome)}>{t.has(`outcome.${p.outcome}`) ? t(`outcome.${p.outcome}`) : p.outcome}</Badge>
                 </td>
-                <td className="px-3 py-3 font-medium" dir="ltr">{p.provider}</td>
-                <td className="px-3 py-3 text-muted" dir="ltr">{p.type}</td>
-                <td className="px-3 py-3 font-mono text-xs text-subtle" dir="ltr">{p.event_id}</td>
-                <td className="px-6 py-3 text-end text-xs text-subtle">{fmt.dateTime(p.created_at)}</td>
+                <td className="font-medium" dir="ltr">{p.provider}</td>
+                <td className="text-muted" dir="ltr">{p.type}</td>
+                <td className="font-mono text-xs text-subtle" dir="ltr">{p.event_id}</td>
+                <td className="text-end text-xs text-subtle">{fmt.dateTime(p.created_at)}</td>
               </tr>
             ))}
           </tbody>

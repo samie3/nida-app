@@ -118,24 +118,24 @@ function CostCard({ days }: { days: number }) {
             <h4 className="text-sm font-semibold">{t("byCampaign")}</h4>
             {/* Table on wide screens, stacked rows on phones. */}
             <div className="hidden overflow-hidden rounded-2xl border border-border md:block">
-              <table className="w-full text-sm">
+              <table className="data-table w-full text-sm">
                 <thead className="bg-surface-muted text-xs text-muted">
                   <tr>
-                    <th className="px-3 py-2 text-start font-medium">{t("campaign")}</th>
-                    <th className="px-3 py-2 text-end font-medium">{t("calls")}</th>
-                    <th className="px-3 py-2 text-end font-medium">{t("meetings")}</th>
-                    <th className="px-3 py-2 text-end font-medium">{t("total")}</th>
-                    <th className="px-3 py-2 text-end font-medium">{t("perMeeting")}</th>
+                    <th className="text-start">{t("campaign")}</th>
+                    <th className="text-end">{t("calls")}</th>
+                    <th className="text-end">{t("meetings")}</th>
+                    <th className="text-end">{t("total")}</th>
+                    <th className="text-end">{t("perMeeting")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.campaigns.map((c) => (
                     <tr key={c.campaign_id ?? "none"}>
-                      <td className="max-w-56 truncate px-3 py-2">{c.campaign_id ? c.name : <span className="text-subtle">{t("noCampaign")}</span>}</td>
-                      <td className="px-3 py-2 text-end tabular">{f.number(c.calls)}</td>
-                      <td className="px-3 py-2 text-end tabular">{f.number(c.meetings)}</td>
-                      <td className="px-3 py-2 text-end tabular">{f.sar(c.total_sar)}</td>
-                      <td className="px-3 py-2 text-end tabular font-medium">{f.sar(c.per_meeting_sar)}</td>
+                      <td className="max-w-56 truncate">{c.campaign_id ? c.name : <span className="text-subtle">{t("noCampaign")}</span>}</td>
+                      <td className="text-end tabular">{f.number(c.calls)}</td>
+                      <td className="text-end tabular">{f.number(c.meetings)}</td>
+                      <td className="text-end tabular">{f.sar(c.total_sar)}</td>
+                      <td className="text-end tabular font-medium">{f.sar(c.per_meeting_sar)}</td>
                     </tr>
                   ))}
                 </tbody>

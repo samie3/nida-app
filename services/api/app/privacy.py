@@ -30,6 +30,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.calls import recordings
 from app.models import ROLE_RANK, Base, Call, ComplianceSettings, Contact, DncEntry, Org, Role
 
@@ -244,7 +245,7 @@ def build_export_zip(
     readme = (
         "Personal data export (Saudi PDPL - right of access)\n"
         "تصدير البيانات الشخصية (نظام حماية البيانات الشخصية - حق الوصول)\n\n"
-        f"Contact id: {contact.id}\nExported at (UTC): {datetime.now().astimezone().isoformat()}\n"
+        f"Contact id: {contact.id}\nExported at (UTC): {clock.now().isoformat(timespec='seconds')}\n"
         f"Exported by: {exported_by}\n\n"
         "data.json  = everything in one file / كل البيانات في ملف واحد\n"
         "csv/*.csv  = one table per file (opens in Excel) / جدول لكل ملف\n"

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Call, Callback, Campaign, CampaignLead, Contact, ContactEvent, Org
+from app.models import Call, Callback, Campaign, CampaignLead, Contact, ContactEvent
 
 log = logging.getLogger("nida.calls")
 
@@ -148,7 +148,3 @@ def _update_lead(lead: CampaignLead, camp: Campaign | None, call: Call, status: 
         lead.status, lead.next_attempt_at = "pending", now + timedelta(minutes=camp.retry_minutes)
     else:
         lead.status = "failed"
-
-
-def org_of(db: Session, call: Call) -> Org:
-    return db.get(Org, call.org_id)

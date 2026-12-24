@@ -42,6 +42,7 @@ from app.models import (
 from app.provisioning import create_org, create_user
 from app.routers.billing import InvoiceOut, PlanOut, summary_for
 from app.schemas import OrgOut, PasswordMixin, clean
+from app.search import like_contains
 from app.text import Text
 
 router = APIRouter(prefix="/platform", tags=["platform"])
@@ -276,7 +277,7 @@ def list_orgs(q: str = "", _: TenantContext = Owner):
             owners.setdefault(org_id, email)
         stmt = select(Org).order_by(Org.created_at.desc())
         if q.strip():
-            stmt = stmt.where(Org.name.ilike(f"%{q.strip()[:100]}%"))
+            stmt = stmt.where(Org.name.ilike(like_contains(q.strip()[:100])))
         out = []
         for o in db.execute(stmt).scalars():
             sub, code = subs.get(o.id, (None, None))

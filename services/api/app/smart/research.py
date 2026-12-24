@@ -30,6 +30,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import clock
 from app.models import Company, Contact, ContactMemory, ContactResearch, Org, SmartSettings
 
 FREE_MAIL = {
@@ -339,9 +340,7 @@ def _store_in_memory(db: Session, contact: Contact, row: ContactResearch) -> Non
     text = row.summary
     if row.hooks:
         text += " | " + " · ".join(row.hooks)
-    facts.append(
-        {"type": "research", "text": text[:800], "at": (row.fetched_at or datetime.now()).isoformat()}
-    )
+    facts.append({"type": "research", "text": text[:800], "at": (row.fetched_at or clock.now()).isoformat()})
     mem.facts = facts
 
 

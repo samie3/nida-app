@@ -2,11 +2,10 @@
 import { CirclePause, History, Inbox, Link2, MessageSquareReply, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
 import * as React from "react";
 import { AccountsPanel } from "@/components/social/accounts";
 import { ActivityLog } from "@/components/social/activity-log";
-import { CommentRules } from "@/components/social/comment-rules";
-import { DmInbox } from "@/components/social/dm-inbox";
 import { PauseControl } from "@/components/social/pause-control";
 import { SocialTab } from "@/components/settings/social";
 import { useCan } from "@/components/shell/me-context";
@@ -20,6 +19,11 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useFormat } from "@/lib/format";
 import { allOff, type SocialOverview } from "@/lib/social";
 import { useApi } from "@/lib/use-api";
+
+// Loaded when opened, not with the page (smaller first load).
+const Loading = () => <SkeletonRows rows={3} />;
+const CommentRules = dynamic(() => import("@/components/social/comment-rules").then((m) => m.CommentRules), { loading: Loading });
+const DmInbox = dynamic(() => import("@/components/social/dm-inbox").then((m) => m.DmInbox), { loading: Loading });
 
 type Tab = "inbox" | "rules" | "accounts" | "log";
 const TABS: Tab[] = ["inbox", "rules", "accounts", "log"];

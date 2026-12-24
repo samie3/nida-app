@@ -12,7 +12,6 @@ Everything runs on a tenant-scoped session per org, so one org's tick can never 
 """
 
 import logging
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -392,7 +391,3 @@ def org_status(db: Session, org: Org, now: datetime) -> dict:
         "until": d.until,
         "detail": d.detail,
     }
-
-
-def new_id() -> uuid.UUID:
-    return uuid.uuid4()

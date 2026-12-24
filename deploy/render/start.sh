@@ -7,6 +7,9 @@ export APP_ENV="${APP_ENV:-production}"
 URL="${APP_URL:-${RENDER_EXTERNAL_URL:-http://localhost:${PORT:-10000}}}"
 export APP_URL="$URL" CORS_ORIGINS="${CORS_ORIGINS:-$URL}" COOKIE_SECURE="${COOKIE_SECURE:-true}"
 export API_INTERNAL_URL="http://127.0.0.1:8000"
+# Render serves through Cloudflare, which keeps whatever X-Forwarded-For a visitor sends; the web proxy
+# reads the visitor IP from Cloudflare's own header instead (login rate limits, audit log).
+export CLIENT_IP_HEADER="${CLIENT_IP_HEADER:-cf-connecting-ip}"
 # Free plan has no voice worker in the cloud (it runs on your PC with the modem).
 export VOICE_WORKER_URL="${VOICE_WORKER_URL:-http://127.0.0.1:8100}"
 # The online copy is the standby: it never dials (no modem here) and runs the other timed jobs only

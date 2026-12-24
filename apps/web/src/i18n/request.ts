@@ -1,6 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 import { hasLocale } from "next-intl";
 import { brandName } from "@/config/brand";
+import { DEFAULT_TIME_ZONE } from "@/lib/timezone";
 import { routing } from "./routing";
 
 type Messages = Record<string, unknown>;
@@ -46,5 +47,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
         : node;
   const filled = fill(messages) as Messages;
   filled.common = { ...(filled.common as Messages), appName: name };
-  return { locale, timeZone: "Asia/Riyadh", messages: filled };
+  // The server does not know who is signed in here, so it renders with the default zone; inside the app the
+  // company's own zone replaces it as soon as it is known ((app)/app-frame.tsx), and the date helpers
+  // (lib/format.tsx, components/calls/shared.tsx) read it from the company too.
+  return { locale, timeZone: DEFAULT_TIME_ZONE, messages: filled };
 });
