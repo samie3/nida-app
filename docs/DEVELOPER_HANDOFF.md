@@ -81,8 +81,10 @@ web 72 tests, build green.
 ## 9. Remaining work (priority order)
 1. **Docker smoke rerun** — the last rerun failed only because the build sandbox ran out of disk; all 4 images had built
    earlier. Run `scripts/smoke.sh` (or the Windows installer) on a real machine.
-2. **Quote PDF Arabic** — `customer_care.generate_quotation_pdf` builds a raw PDF with a built-in font, so only Latin
-   letters print. Needs an embedded Arabic font (e.g. Noto Naskh Arabic, OFL) plus shaping/RTL.
+2. **Quote PDF wording** — Arabic now prints (2026-12-25: embedded DejaVu Sans `services/api/app/fonts/`, letters joined
+   with `arabic-reshaper`, simple right-to-left ordering in `customer_care.visual_line`, PDF by `reportlab`; test
+   `tests/test_quote_pdf_arabic.py`). Left: the labels are still English only ("QUOTATION", "Client"…); add an Arabic
+   version that follows the company's language, so the PDF is pure Arabic or pure English.
 3. **Design polish** — the 24 Dec redesign moved to teal tokens; remaining is a screen-by-screen check against the owner
    UX brief (consistent accents, spacing, empty states) in ar/en, desktop and phone.
 4. **X DMs** are a manual poll (no push) — add a schedule or webhook when keys exist.

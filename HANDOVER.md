@@ -5,6 +5,9 @@ _Last updated: 2026-12-25 (Riyadh time). Written in plain words for the owner an
 ## 2026-12-25: developer handoff (read this first, any AI or developer)
 - **New developer? Start with `docs/DEVELOPER_HANDOFF.md`**: what Nida is, architecture, run locally, settings, gates,
   deploy (Render free, DB expires 2027-01-18, no backups), conventions, remaining work in order, owner-only blockers.
+- **Quote PDF prints Arabic now** (it printed blanks for Arabic names/items): embedded font `services/api/app/fonts/DejaVuSans.ttf`
+  (+ license), `arabic-reshaper` joins letters, `visual_line` orders right-to-left, `reportlab` writes the PDF (both added to
+  `services/api/requirements.txt`, BSD/MIT). Test `tests/test_quote_pdf_arabic.py`. Labels still English only.
 
 ## 2026-12-24 21:30: main merged into `hark/upgrade-24dec` (pull request #4)
 - The owner's audit commit on main (`5da1ffd`, inner-form validation, service error paths, `.env.example`) was merged into the

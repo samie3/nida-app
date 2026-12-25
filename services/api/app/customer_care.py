@@ -671,11 +671,6 @@ class CareStore:
         quote_no = "Q-" + _now_ast().strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:4].upper()
         pdf_path = self.quotes_dir / f"{quote_no}.pdf"
 
-        def _pdf_escape(s: str) -> str:
-            # Keep clean printable ASCII for stdlib Type1 Helvetica PDF streams
-            ascii_s = "".join(ch if 32 <= ord(ch) <= 126 else " " for ch in s)
-            return ascii_s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
         lines = [
             f"QUOTATION  {quote_no}",
             f"From: {cfg.get('company_name') or _brand()['name_en']}  ({cfg.get('company_website') or _brand()['website'] or '-'})",
@@ -698,40 +693,8 @@ class CareStore:
             "Valid for 14 days. Thank you for your trust.",
         ]
 
-        # Minimal valid PDF 1.4 writer (stdlib only)
-        y = 760
-        stream_ops = ["BT", "/F1 12 Tf"]
-        for i, ln in enumerate(lines):
-            size = 16 if i == 0 else 11
-            stream_ops.append(f"/F1 {size} Tf")
-            stream_ops.append(f"50 {y} Td ({_pdf_escape(ln)}) Tj")
-            stream_ops.append(f"-50 -{y} Td")
-            y -= 24 if i == 0 else 18
-        stream_ops.append("ET")
-        stream_bytes = "\n".join(stream_ops).encode("latin-1", errors="ignore")
-
-        objs = [
-            b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
-            b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
-            b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
-            f"4 0 obj << /Length {len(stream_bytes)} >> stream\n".encode("ascii")
-            + stream_bytes
-            + b"\nendstream endobj\n",
-            b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
-        ]
-        pdf = bytearray(b"%PDF-1.4\n")
-        offsets = [0]
-        for o in objs:
-            offsets.append(len(pdf))
-            pdf.extend(o)
-        xref_pos = len(pdf)
-        pdf.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
-        for off in offsets[1:]:
-            pdf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
-        pdf.extend(
-            f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii")
-        )
-        pdf_path.write_bytes(bytes(pdf))
+        pdf = render_quote_pdf(lines)
+        pdf_path.write_bytes(pdf)
 
         return {
             "quote_no": quote_no,
@@ -773,3 +736,89 @@ class CareStore:
             "setup_href": _kit().get("setup_href") or "/workspace",
             "status": "ready_for_approval" if mode == "approve_first" else "ready_to_send",
         }
+
+
+# ---------------------------------------------------------------------- quote PDF rendering
+_FONT_PATH = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"  # Arabic + Latin glyphs, permissive license
+_FONT_NAME = "NidaSans"
+
+
+def _is_rtl_char(ch: str) -> bool:
+    o = ord(ch)
+    return 0x0590 <= o <= 0x08FF or 0xFB1D <= o <= 0xFDFF or 0xFE70 <= o <= 0xFEFF
+
+
+def _rtl_base(text: str) -> bool:
+    """A line is right-to-left when its first letter is Arabic."""
+    for ch in text:
+        if _is_rtl_char(ch):
+            return True
+        if ch.isalpha():
+            return False
+    return False
+
+
+def visual_line(text: str) -> str:
+    """Shape Arabic letters and put a line in left-to-right drawing order.
+
+    Arabic is joined with arabic-reshaper. A line that starts in Arabic is drawn right-to-left with runs
+    of Latin letters and digits kept in their own order; a line that starts in English stays
+    left-to-right and only its Arabic words are turned (enough for names, items, prices and dates).
+    """
+    if not any(_is_rtl_char(c) for c in text):
+        return text
+    import arabic_reshaper
+
+    shaped = arabic_reshaper.reshape(text)
+    if not _rtl_base(text):
+        import re
+
+        return re.sub(
+            r"[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff][\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff ]*",
+            lambda m: m.group(0).rstrip()[::-1] + m.group(0)[len(m.group(0).rstrip()) :],
+            shaped,
+        )
+    runs: list[list[str]] = []  # [kind, text]; kind "r" (Arabic/neutral) or "l" (Latin/digits)
+    for ch in shaped:
+        kind = (
+            "l"
+            if (ch.isascii() and ch.isalnum()) or (ch in ".,:/%-+" and runs and runs[-1][0] == "l")
+            else "r"
+        )
+        if runs and runs[-1][0] == kind:
+            runs[-1][1] += ch
+        else:
+            runs.append([kind, ch])
+    mirror = str.maketrans("()[]{}<>", ")(][}{><")
+    out = []
+    for kind, chunk in reversed(runs):
+        out.append(chunk if kind == "l" else chunk[::-1].translate(mirror))
+    return "".join(out)
+
+
+def render_quote_pdf(lines: list[str]) -> bytes:
+    """One-page A4-ish PDF with an embedded font, so Arabic and English both print."""
+    import io
+
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.ttfonts import TTFont
+    from reportlab.pdfgen import canvas
+
+    if _FONT_NAME not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont(_FONT_NAME, str(_FONT_PATH)))
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=(612, 792), invariant=1)
+    y = 760
+    for i, ln in enumerate(lines):
+        size = 16 if i == 0 else 11
+        c.setFont(_FONT_NAME, size)
+        if _rtl_base(ln):
+            c.drawRightString(562, y, visual_line(ln))
+        else:
+            c.drawString(50, y, visual_line(ln))
+        y -= 24 if i == 0 else 18
+        if y < 50:
+            c.showPage()
+            y = 760
+    c.save()
+    return buf.getvalue()
