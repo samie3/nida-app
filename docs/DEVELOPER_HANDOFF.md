@@ -84,10 +84,12 @@ web 72 tests, build green.
 2. **Quote PDF** — done 2026-12-25: Arabic prints (embedded DejaVu Sans in `services/api/app/fonts/`, `arabic-reshaper`,
    simple right-to-left ordering `customer_care.visual_line`, `reportlab`), and the whole quote is pure Arabic when the
    client wrote in Arabic, else pure English (`generate_quotation_pdf(..., lang="auto"|"ar"|"en")`). Test
-   `tests/test_quote_pdf_arabic.py`. Left: no full Unicode bidi (mixed lines are ordered by simple runs); a company
-   language setting could replace the auto guess.
+   `tests/test_quote_pdf_arabic.py`. Company setting `quote_language` (auto | ar | en) now picks the quote language
+   (auto = guess from the client's text). Left: no full Unicode bidi (mixed lines are ordered by simple runs); no web
+   screen for customer-care settings yet (the setting is API-only).
 3. **Design polish** — the 24 Dec redesign moved to teal tokens; remaining is a screen-by-screen check against the owner
-   UX brief (consistent accents, spacing, empty states) in ar/en, desktop and phone. (2026-12-25: offline page,
+   UX brief (consistent accents, spacing, empty states, overflow, mixed-language text, tooltips, rounded toggles, duplicate actions)
+   in ar/en at 1440 and 390 px with Playwright. Not done yet as of 2026-12-25. (2026-12-25: offline page,
    browser bar colour and manifest moved to the teal tokens; no off-brand Tailwind colours left in `src`.)
 4. **X DMs** are a manual poll (no push) — add a schedule or webhook when keys exist.
 5. **Instagram DMs** need Meta app review before they work for real.

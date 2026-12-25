@@ -48,3 +48,16 @@ def test_quote_language_follows_the_client(tmp_path):
     en = store.generate_quotation_pdf("Fahad", "", "lunch")
     assert en["lang"] == "en" and en["lines"][0].startswith("QUOTATION")
     assert store.generate_quotation_pdf("Fahad", "", "lunch", lang="ar")["lang"] == "ar"
+
+
+def test_company_quote_language_setting_wins_over_guess(tmp_path):
+    store = CareStore(tmp_path)
+    assert store.get_settings()["quote_language"] == "auto"
+    assert store.generate_quotation_pdf("Fahad", "0500", "need mandi")["lang"] == "en"
+    store.update_settings({"quote_language": "ar"})
+    assert store.generate_quotation_pdf("Fahad", "0500", "need mandi")["lang"] == "ar"
+    store.update_settings({"quote_language": "en"})
+    assert store.generate_quotation_pdf("فهد", "0500", "ابغى مندي")["lang"] == "en"
+    assert store.generate_quotation_pdf("Fahad", "0500", "x", lang="ar")["lang"] == "ar"
+    store.update_settings({"quote_language": "fr"})
+    assert store.get_settings()["quote_language"] == "auto"

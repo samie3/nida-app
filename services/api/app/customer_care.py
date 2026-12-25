@@ -96,6 +96,7 @@ DEFAULT_CARE_SETTINGS: dict[str, Any] = {
     "auto_send_profile_and_quote": False,
     "quote_channels": ["whatsapp", "email"],
     "quote_send_mode": "approve_first",  # approve_first | auto_send
+    "quote_language": "auto",  # auto (follow the client's language) | ar | en
     "company_profile_pdf_path": "",
     "company_name": "",  # empty = the company's own name from its workspace profile
     "company_website": "",  # empty = the company's own website
@@ -232,6 +233,8 @@ class CareStore:
                         v = max(5, min(120, int(v)))
                     except Exception:
                         v = 15
+                if k == "quote_language":
+                    v = v if v in ("auto", "ar", "en") else "auto"
                 if k in DEFAULT_CARE_SETTINGS or k in SECRET_FIELDS:
                     cur[k] = v
             for k in ("company_products", "has_products", "setup_href"):
@@ -672,6 +675,8 @@ class CareStore:
         quote_no = "Q-" + _now_ast().strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:4].upper()
         pdf_path = self.quotes_dir / f"{quote_no}.pdf"
 
+        if lang not in ("ar", "en"):  # the company's own quote language comes first
+            lang = cfg.get("quote_language") or "auto"
         if lang not in ("ar", "en"):  # auto: Arabic when the client wrote in Arabic
             lang = "ar" if any(_is_rtl_char(ch) for ch in f"{lead_name}{requirements_text}") else "en"
         company = cfg.get("company_name") or _brand()["name_en"]
