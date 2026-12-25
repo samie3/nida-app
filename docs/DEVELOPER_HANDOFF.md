@@ -85,8 +85,11 @@ web 72 tests, build green.
    simple right-to-left ordering `customer_care.visual_line`, `reportlab`), and the whole quote is pure Arabic when the
    client wrote in Arabic, else pure English (`generate_quotation_pdf(..., lang="auto"|"ar"|"en")`). Test
    `tests/test_quote_pdf_arabic.py`. Company setting `quote_language` (auto | ar | en) now picks the quote language
-   (auto = guess from the client's text). Left: no full Unicode bidi (mixed lines are ordered by simple runs); no web
-   screen for customer-care settings yet (the setting is API-only).
+   (auto = guess from the client's text). Web control: Settings > Advanced > Company, "Quote language" segmented
+   control (تلقائي / عربي / إنجليزي on /ar, Automatic / Arabic / English on /en), saves via
+   `POST /api/v1/customer-care/settings` with a toast, admins only (`src/lib/quote-language.ts`,
+   `tests/quote-language.test.ts`). Left: no full Unicode bidi (mixed lines are ordered by simple runs); the other
+   customer-care settings still have no web screen (API-only).
 3. **Design polish** — the 24 Dec redesign moved to teal tokens; remaining is a screen-by-screen check against the owner
    UX brief (consistent accents, spacing, empty states, overflow, mixed-language text, tooltips, rounded toggles, duplicate actions)
    in ar/en at 1440 and 390 px with Playwright. Not done yet as of 2026-12-25. (2026-12-25: offline page,

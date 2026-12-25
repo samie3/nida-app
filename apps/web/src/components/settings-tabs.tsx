@@ -1,6 +1,6 @@
 "use client";
 import { SyncCard } from "@/components/sync/sync-card";
-import { Ban, Building, CircleCheck, Crown, Eye, Headset, KeyRound, Plus, ScrollText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Ban, Building, CircleCheck, Crown, Eye, Headset, Info, KeyRound, Plus, ScrollText, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 import { useCan, useMe } from "@/components/shell/me-context";
@@ -17,6 +17,8 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { api, ROLE_RANK, type Role } from "@/lib/api";
 import { useErrorText } from "@/lib/errors";
+import { normalizeQuoteLanguage, QUOTE_LANGUAGES, QUOTE_SETTINGS_PATH, quoteLanguageBody, type QuoteLanguage } from "@/lib/quote-language";
+import { Tabs } from "@/components/ui/tabs";
 import { Phone, useFormat } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
@@ -83,8 +85,48 @@ export function CompanyTab() {
             </div>
           )}
         </form>
+        <QuoteLanguageSetting canAdmin={canAdmin} />
       </CardContent>
     </Card>
+  );
+}
+
+/** Company-wide language for quote PDFs (customer-care add-on): auto follows the client, or always Arabic / English. */
+function QuoteLanguageSetting({ canAdmin }: { canAdmin: boolean }) {
+  const t = useTranslations("settings.company");
+  const save = useSaver();
+  const { data, error } = useApi<{ quote_language?: string }>(QUOTE_SETTINGS_PATH);
+  const [value, setValue] = React.useState<QuoteLanguage | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  // Add-on not reachable for this company: leave the rest of the card as it was.
+  if (error) return null;
+  if (!data) return <div className="mt-6 border-t border-border pt-5"><SkeletonRows rows={1} /></div>;
+  const current = value ?? normalizeQuoteLanguage(data.quote_language);
+  return (
+    <div className="mt-6 flex flex-col gap-2 border-t border-border pt-5" aria-busy={busy}>
+      <div className="flex items-center gap-1.5 text-sm font-medium">
+        <span id="quote-language-label">{t("quoteLanguage")}</span>
+        <span role="img" tabIndex={0} aria-label={t("quoteLanguageTip")} data-tip={t("quoteLanguageTip")} className="inline-flex text-subtle">
+          <Info className="size-4" />
+        </span>
+      </div>
+      <fieldset disabled={!canAdmin || busy} aria-labelledby="quote-language-label" className={!canAdmin ? "opacity-70" : undefined}>
+        <Tabs
+          label={t("quoteLanguage")}
+          value={current}
+          onChange={async (v) => {
+            if (!canAdmin || busy || v === current) return;
+            const before = current;
+            setValue(v);
+            setBusy(true);
+            const ok = await save(() => api(QUOTE_SETTINGS_PATH, { method: "POST", body: quoteLanguageBody(v) }), t("quoteLanguageSaved"));
+            if (!ok) setValue(before);
+            setBusy(false);
+          }}
+          items={QUOTE_LANGUAGES.map((v) => ({ value: v, label: t(`quoteLanguageOptions.${v}`) }))}
+        />
+      </fieldset>
+    </div>
   );
 }
 

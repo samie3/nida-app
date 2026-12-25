@@ -535,7 +535,15 @@
       "name": "Company name",
       "language": "Default language",
       "languageHint": "Used for new team members and AI greetings.",
-      "timezone": "Time zone"
+      "timezone": "Time zone",
+      "quoteLanguage": "Quote language",
+      "quoteLanguageTip": "The language of quote PDFs sent to clients. Automatic follows the language the client wrote in.",
+      "quoteLanguageOptions": {
+        "auto": "Automatic",
+        "ar": "Arabic",
+        "en": "English"
+      },
+      "quoteLanguageSaved": "Quote language saved"
     },
     "users": {
       "title": "Team logins",

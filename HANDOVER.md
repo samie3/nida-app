@@ -11,8 +11,10 @@ _Last updated: 2026-12-25 (Riyadh time). Written in plain words for the owner an
   when the client wrote in Arabic (labels, ريال, right-aligned) and pure English otherwise; `lang="ar"|"en"` forces one.
 - **Company quote language (new setting):** customer-care setting `quote_language` = `auto` (default, follow the client's
   language) | `ar` | `en`, set via `POST /api/v1/customer-care/settings`; a bad value falls back to `auto`. An explicit
-  `lang=` on `generate_quotation_pdf` still wins. Test in `tests/test_quote_pdf_arabic.py`. No screen for it yet
-  (customer-care settings have no web screen); add one with the other customer-care settings.
+  `lang=` on `generate_quotation_pdf` still wins. Test in `tests/test_quote_pdf_arabic.py`. **Web control added:**
+  Settings > Advanced > Company > "Quote language" (rounded segmented control; تلقائي / عربي / إنجليزي on /ar,
+  Automatic / Arabic / English on /en; tooltip; saved/error toast; admins only; hidden if the add-on API is unreachable).
+  Web test `apps/web/tests/quote-language.test.ts`. Other customer-care settings are still API-only.
 - **Teal polish:** the offline page was still blue (old accent) → teal tokens with readable button text in dark mode;
   browser bar colour and app manifest background now match the redesign's page background. Web lint, tsc, 74 tests, build green.
 - **Next, in order:** `docs/DEVELOPER_HANDOFF.md` section 9 (Docker smoke on a real machine first).
