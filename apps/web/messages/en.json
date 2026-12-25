@@ -1551,7 +1551,7 @@
   },
   "quickOnboarding": {
     "title": "Quick Launch Readiness",
-    "dismiss": "Dismiss setup bar",
+    "dismiss": "Hide this card",
     "stepVoice": "Voice & Line Pipeline",
     "stepVoiceDesc": "Manage calling lines and safe transport",
     "stepAgent": "AI Agent & Voices",

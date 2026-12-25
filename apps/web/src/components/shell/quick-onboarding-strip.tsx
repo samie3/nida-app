@@ -5,6 +5,7 @@ import * as React from "react";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { api } from "@/lib/api";
+import { useFormat } from "@/lib/format";
 
 type OnboardingRes = {
   dismissed?: boolean;
@@ -14,6 +15,7 @@ type OnboardingRes = {
 
 export function QuickOnboardingStrip() {
   const t = useTranslations("quickOnboarding");
+  const f = useFormat();
   const [data, setData] = React.useState<OnboardingRes | null>(null);
   const [hidden, setHidden] = React.useState(false);
 
@@ -72,13 +74,14 @@ export function QuickOnboardingStrip() {
           <span className="inline-flex size-2 rounded-full bg-success" aria-hidden />
           <p className="text-sm font-semibold tracking-tight">{t("title")}</p>
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium tabular text-accent">
-            {doneCount}/{steps.length}
+            {f.number(doneCount)} / {f.number(steps.length)}
           </span>
         </div>
         <button
           type="button"
           onClick={dismiss}
           aria-label={t("dismiss")}
+          data-tip={t("dismiss")}
           className="rounded-lg p-1 text-muted transition hover:bg-surface-muted hover:text-fg"
         >
           <X className="size-4" />

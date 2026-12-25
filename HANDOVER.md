@@ -17,6 +17,8 @@ _Last updated: 2026-12-25 (Riyadh time). Written in plain words for the owner an
   Web test `apps/web/tests/quote-language.test.ts`. Other customer-care settings are still API-only.
 - **Teal polish:** the offline page was still blue (old accent) → teal tokens with readable button text in dark mode;
   browser bar colour and app manifest background now match the redesign's page background. Web lint, tsc, 74 tests, build green.
+- **Design check (first pass, 6 main sections, ar/en, 1440/390):** no overflow or mid-word wrapping found; added tooltips to
+  3 icon-only buttons, locale digits on the Calls readiness count, clearer hide label. Remaining items in handoff 9.3.
 - **Next, in order:** `docs/DEVELOPER_HANDOFF.md` section 9 (Docker smoke on a real machine first).
 
 ## 2026-12-24 21:30: main merged into `hark/upgrade-24dec` (pull request #4)

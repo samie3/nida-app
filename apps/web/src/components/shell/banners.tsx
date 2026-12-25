@@ -40,7 +40,7 @@ function Banner({
       <div className="flex items-center gap-1">
         {action}
         {onDismiss && (
-          <button onClick={onDismiss} aria-label={dismissLabel} className="rounded-lg p-1.5 opacity-70 transition hover:bg-black/5 hover:opacity-100">
+          <button onClick={onDismiss} aria-label={dismissLabel} data-tip={dismissLabel} className="rounded-lg p-1.5 opacity-70 transition hover:bg-black/5 hover:opacity-100">
             <X className="size-4" />
           </button>
         )}

@@ -92,8 +92,14 @@ web 72 tests, build green.
    customer-care settings still have no web screen (API-only).
 3. **Design polish** — the 24 Dec redesign moved to teal tokens; remaining is a screen-by-screen check against the owner
    UX brief (consistent accents, spacing, empty states, overflow, mixed-language text, tooltips, rounded toggles, duplicate actions)
-   in ar/en at 1440 and 390 px with Playwright. Not done yet as of 2026-12-25. (2026-12-25: offline page,
-   browser bar colour and manifest moved to the teal tokens; no off-brand Tailwind colours left in `src`.)
+   in ar/en at 1440 and 390 px with Playwright. First pass done 2026-12-25 on Home, Leads, Calls, Smart tools,
+   Connections, Settings (incl. Advanced > Company quote language): no page overflow, no buttons wrapping mid-word, no
+   duplicate actions found. Fixed: tooltips (`data-tip`) on the icon-only setup-banner close, mobile search and
+   readiness-card hide buttons; readiness card count now uses locale digits (١ / ٣ on /ar); its hide label said
+   "setup bar" → "Hide this card". Left: some Arabic strings still carry Latin digits inside the text (Calls >
+   call-intelligence cards "12 ثانية", "30 ث"); brand names stay Latin on /ar by design (Google Gemini, Cloud API, SMTP);
+   inner pages (deals, campaigns, inbox, social, studios, automations) not checked in this pass. (Earlier 2026-12-25:
+   offline page, browser bar colour and manifest moved to the teal tokens; no off-brand Tailwind colours left in `src`.)
 4. **X DMs** are a manual poll (no push) — add a schedule or webhook when keys exist.
 5. **Instagram DMs** need Meta app review before they work for real.
 6. **Per-company add-on settings copy** — review wording on each add-on screen.

@@ -128,7 +128,7 @@ export function SearchButton({ placement }: { placement: "rail" | "top" | "sideb
       onClick={openPalette}
       aria-label={t("title")}
       aria-keyshortcuts="Meta+K Control+K"
-      data-tip={placement === "rail" ? label : undefined}
+      data-tip={placement === "rail" ? label : t("title")}
       className={cn(
         "flex items-center justify-center text-muted transition hover:bg-surface-hover hover:text-fg",
         placement === "rail" ? "size-9 rounded-lg" : "rounded-lg p-2",
