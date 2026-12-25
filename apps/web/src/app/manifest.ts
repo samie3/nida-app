@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Arabic-first AI sales & service team",
     start_url: process.env.SYNC_ROLE === "standby" ? "/ar/go" : "/ar",
     display: "standalone",
-    background_color: "#f3f5f9",
+    background_color: "#f6f7f9",
     theme_color: brand.colors.accentLight,
     dir: "rtl",
     lang: "ar",

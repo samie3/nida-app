@@ -86,7 +86,8 @@ web 72 tests, build green.
    `tests/test_quote_pdf_arabic.py`). Left: the labels are still English only ("QUOTATION", "Client"…); add an Arabic
    version that follows the company's language, so the PDF is pure Arabic or pure English.
 3. **Design polish** — the 24 Dec redesign moved to teal tokens; remaining is a screen-by-screen check against the owner
-   UX brief (consistent accents, spacing, empty states) in ar/en, desktop and phone.
+   UX brief (consistent accents, spacing, empty states) in ar/en, desktop and phone. (2026-12-25: offline page,
+   browser bar colour and manifest moved to the teal tokens; no off-brand Tailwind colours left in `src`.)
 4. **X DMs** are a manual poll (no push) — add a schedule or webhook when keys exist.
 5. **Instagram DMs** need Meta app review before they work for real.
 6. **Per-company add-on settings copy** — review wording on each add-on screen.
