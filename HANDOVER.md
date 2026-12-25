@@ -7,7 +7,8 @@ _Last updated: 2026-12-25 (Riyadh time). Written in plain words for the owner an
   deploy (Render free, DB expires 2027-01-18, no backups), conventions, remaining work in order, owner-only blockers.
 - **Quote PDF prints Arabic now** (it printed blanks for Arabic names/items): embedded font `services/api/app/fonts/DejaVuSans.ttf`
   (+ license), `arabic-reshaper` joins letters, `visual_line` orders right-to-left, `reportlab` writes the PDF (both added to
-  `services/api/requirements.txt`, BSD/MIT). Test `tests/test_quote_pdf_arabic.py`. Labels still English only.
+  `services/api/requirements.txt`, BSD/MIT). Test `tests/test_quote_pdf_arabic.py`. The quote is now pure Arabic
+  when the client wrote in Arabic (labels, ريال, right-aligned) and pure English otherwise; `lang="ar"|"en"` forces one.
 - **Teal polish:** the offline page was still blue (old accent) → teal tokens with readable button text in dark mode;
   browser bar colour and app manifest background now match the redesign's page background. Web lint, tsc, 74 tests, build green.
 - **Next, in order:** `docs/DEVELOPER_HANDOFF.md` section 9 (Docker smoke on a real machine first).

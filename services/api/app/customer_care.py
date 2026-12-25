@@ -662,6 +662,7 @@ class CareStore:
         lead_phone: str,
         requirements_text: str,
         custom_items: list[dict[str, Any]] | None = None,
+        lang: str = "auto",
     ) -> dict[str, Any]:
         cfg = self.get_settings(masked=False)
         items = custom_items if custom_items else self._select_items(requirements_text, cfg)
@@ -671,29 +672,57 @@ class CareStore:
         quote_no = "Q-" + _now_ast().strftime("%Y%m%d") + "-" + uuid.uuid4().hex[:4].upper()
         pdf_path = self.quotes_dir / f"{quote_no}.pdf"
 
-        lines = [
-            f"QUOTATION  {quote_no}",
-            f"From: {cfg.get('company_name') or _brand()['name_en']}  ({cfg.get('company_website') or _brand()['website'] or '-'})",
-            f"Date: {_now_ast().strftime('%Y-%m-%d %H:%M AST')}",
-            f"Client: {lead_name or 'Valued Client'}   Phone: {lead_phone or '-'}",
-            "----------------------------------------------------------------",
-            "Items:",
-        ]
-        for idx, it in enumerate(items, 1):
-            qty = int(it.get("qty", 1))
-            price = float(it.get("price_sar", 0))
-            sku = it.get("sku", f"ITEM-{idx}")
-            nm = it.get("name", sku)
-            lines.append(f"  {idx}. [{sku}] {nm} x{qty}  =  {price * qty:.2f} SAR")
-        lines += [
-            "----------------------------------------------------------------",
-            f"Subtotal: {subtotal:.2f} SAR",
-            f"VAT (15%): {vat:.2f} SAR",
-            f"TOTAL: {total:.2f} SAR",
-            "Valid for 14 days. Thank you for your trust.",
-        ]
+        if lang not in ("ar", "en"):  # auto: Arabic when the client wrote in Arabic
+            lang = "ar" if any(_is_rtl_char(ch) for ch in f"{lead_name}{requirements_text}") else "en"
+        company = cfg.get("company_name") or _brand()["name_en"]
+        site = cfg.get("company_website") or _brand()["website"] or "-"
+        when = _now_ast().strftime("%Y-%m-%d %H:%M")
+        rule = "----------------------------------------------------------------"
+        if lang == "ar":
+            lines = [
+                f"عرض سعر  {quote_no}",
+                f"من: {company}  ({site})",
+                f"التاريخ: {when} بتوقيت الرياض",
+                f"العميل: {lead_name or 'عميلنا العزيز'}   الجوال: {lead_phone or '-'}",
+                rule,
+                "البنود:",
+            ]
+            for idx, it in enumerate(items, 1):
+                qty = int(it.get("qty", 1))
+                price = float(it.get("price_sar", 0))
+                nm = it.get("name", it.get("sku", f"ITEM-{idx}"))
+                lines.append(f"{idx}) {nm} × {qty}  =  {price * qty:.2f} ريال")
+            lines += [
+                rule,
+                f"المجموع قبل الضريبة: {subtotal:.2f} ريال",
+                f"ضريبة القيمة المضافة 15٪: {vat:.2f} ريال",
+                f"الإجمالي: {total:.2f} ريال",
+                "العرض صالح 14 يوم. شكرًا لثقتك.",
+            ]
+        else:
+            lines = [
+                f"QUOTATION  {quote_no}",
+                f"From: {company}  ({site})",
+                f"Date: {when} AST",
+                f"Client: {lead_name or 'Valued Client'}   Phone: {lead_phone or '-'}",
+                rule,
+                "Items:",
+            ]
+            for idx, it in enumerate(items, 1):
+                qty = int(it.get("qty", 1))
+                price = float(it.get("price_sar", 0))
+                sku = it.get("sku", f"ITEM-{idx}")
+                nm = it.get("name", sku)
+                lines.append(f"  {idx}. [{sku}] {nm} x{qty}  =  {price * qty:.2f} SAR")
+            lines += [
+                rule,
+                f"Subtotal: {subtotal:.2f} SAR",
+                f"VAT (15%): {vat:.2f} SAR",
+                f"TOTAL: {total:.2f} SAR",
+                "Valid for 14 days. Thank you for your trust.",
+            ]
 
-        pdf = render_quote_pdf(lines)
+        pdf = render_quote_pdf(lines, rtl=lang == "ar")
         pdf_path.write_bytes(pdf)
 
         return {
@@ -704,6 +733,8 @@ class CareStore:
             "vat_sar": vat,
             "total_sar": total,
             "items": items,
+            "lang": lang,
+            "lines": lines,
         }
 
     def prepare_profile_and_quote_bundle(
@@ -796,7 +827,7 @@ def visual_line(text: str) -> str:
     return "".join(out)
 
 
-def render_quote_pdf(lines: list[str]) -> bytes:
+def render_quote_pdf(lines: list[str], rtl: bool = False) -> bytes:
     """One-page A4-ish PDF with an embedded font, so Arabic and English both print."""
     import io
 
@@ -812,7 +843,7 @@ def render_quote_pdf(lines: list[str]) -> bytes:
     for i, ln in enumerate(lines):
         size = 16 if i == 0 else 11
         c.setFont(_FONT_NAME, size)
-        if _rtl_base(ln):
+        if rtl or _rtl_base(ln):
             c.drawRightString(562, y, visual_line(ln))
         else:
             c.drawString(50, y, visual_line(ln))

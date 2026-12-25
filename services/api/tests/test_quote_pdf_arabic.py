@@ -37,3 +37,14 @@ def test_generated_quote_is_valid_pdf_with_arabic_name(tmp_path):
 def test_english_line_with_arabic_name_stays_left_to_right():
     out = visual_line("Client: فهد   Phone: 0500")
     assert out.startswith("Client: ") and out.endswith("Phone: 0500")
+
+
+def test_quote_language_follows_the_client(tmp_path):
+    store = CareStore(tmp_path)
+    ar = store.generate_quotation_pdf("فهد", "0500000000", "ابغى مندي")
+    assert ar["lang"] == "ar"
+    assert ar["lines"][0].startswith("عرض سعر")
+    assert not any(w in " ".join(ar["lines"]) for w in ("QUOTATION", "Client", "TOTAL", "SAR"))
+    en = store.generate_quotation_pdf("Fahad", "", "lunch")
+    assert en["lang"] == "en" and en["lines"][0].startswith("QUOTATION")
+    assert store.generate_quotation_pdf("Fahad", "", "lunch", lang="ar")["lang"] == "ar"
