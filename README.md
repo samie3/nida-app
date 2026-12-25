@@ -16,9 +16,10 @@ Windows (Docker Desktop): follow **`docs/RUN_ON_WINDOWS.md`** — one command: `
 |---|---|
 | Owner (non-technical) | This file, then `docs/ROADMAP.md` |
 | Any AI coding agent (Claude Code, Cursor, Codex, Hark, etc.) | `AGENTS.md` first, then `HANDOVER.md`, then `docs/MASTER_SPEC.md` |
-| A human developer | `docs/ARCHITECTURE.md`, then `docs/MASTER_SPEC.md` |
+| A human developer | `docs/DEVELOPER_HANDOFF.md` first, then `docs/ARCHITECTURE.md`, `docs/MASTER_SPEC.md` |
 
 ## Files
+- `docs/DEVELOPER_HANDOFF.md`: complete handoff for a new developer (run, test, deploy, remaining work).
 - `AGENTS.md`: the rules every AI coder must follow.
 - `HANDOVER.md`: where the project stands right now, and the exact next step. **Update it at the end of every work session.**
 - `docs/MASTER_SPEC.md`: what the product does, screen by screen.

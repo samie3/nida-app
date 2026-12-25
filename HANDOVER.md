@@ -1,6 +1,10 @@
 # HANDOVER — where Nida stands today
 
-_Last updated: 2026-12-24 21:30 (Riyadh time). Written in plain words for the owner and for the next AI._
+_Last updated: 2026-12-25 (Riyadh time). Written in plain words for the owner and for the next AI._
+
+## 2026-12-25: developer handoff (read this first, any AI or developer)
+- **New developer? Start with `docs/DEVELOPER_HANDOFF.md`**: what Nida is, architecture, run locally, settings, gates,
+  deploy (Render free, DB expires 2027-01-18, no backups), conventions, remaining work in order, owner-only blockers.
 
 ## 2026-12-24 21:30: main merged into `hark/upgrade-24dec` (pull request #4)
 - The owner's audit commit on main (`5da1ffd`, inner-form validation, service error paths, `.env.example`) was merged into the
