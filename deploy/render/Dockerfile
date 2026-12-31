@@ -3,7 +3,7 @@
 # The voice worker + SIM Box are NOT here: they run on your own PC next to the modem (docker-compose.yml).
 
 # --- web build ---
-FROM node:22-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /w
 ENV NEXT_TELEMETRY_DISABLED=1
 # Public address baked into canonical links, sitemap and social cards. Render passes its env vars to the
@@ -18,7 +18,7 @@ RUN rm -rf node_modules/.cache .next \
  && NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-${RENDER_EXTERNAL_URL:-https://nida-8yqc.onrender.com}}" npm run build
 
 # --- WhatsApp QR bridge deps (only started when WA_BRIDGE=on, see start.sh) ---
-FROM node:22-bookworm-slim AS wabridge
+FROM node:26-bookworm-slim AS wabridge
 WORKDIR /b
 COPY services/wa-bridge/package.json services/wa-bridge/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
