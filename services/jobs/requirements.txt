@@ -1,4 +1,4 @@
 arq>=0.26,<1
 redis>=5,<6
-httpx>=0.27,<1
+httpx>=0.29.0,<1
 sentry-sdk>=2.19,<3  # MIT: optional error tracking (GlitchTip or Sentry free), off without SENTRY_DSN
