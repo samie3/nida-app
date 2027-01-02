@@ -25,7 +25,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY services/wa-bridge/src ./src
 
 # --- python deps (separate venvs so api and jobs pins never clash) ---
-FROM python:3.12-slim AS py
+FROM python:3.15-slim AS py
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY services/api/requirements.txt /tmp/api.txt
 COPY services/jobs/requirements.txt /tmp/jobs.txt
@@ -33,7 +33,7 @@ RUN python -m venv /venv-api && /venv-api/bin/pip install -r /tmp/api.txt \
  && python -m venv /venv-jobs && /venv-jobs/bin/pip install -r /tmp/jobs.txt
 
 # --- run ---
-FROM python:3.12-slim
+FROM python:3.15-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 \
     UPLOAD_DIR=/data/uploads RECORDINGS_DIR=/data/recordings
 COPY --from=web /usr/local/bin/node /usr/local/bin/node
