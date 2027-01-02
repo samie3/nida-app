@@ -3,7 +3,7 @@ uvicorn[standard]>=0.30,<1
 # Pipecat (BSD-2): WebSocket transport, Silero VAD (onnxruntime), audio pacing + interruptions.
 pipecat-ai[silero,websocket]==1.18.0
 websockets>=13,<18
-numpy>=1.26,<3
+numpy>=2.4.6,<3
 # 1.9 company sounds: decode uploaded MP3 (and OGG/FLAC) once to 8 kHz for the phone line. BSD-3;
 # the wheel ships libsndfile (with MP3), so the slim image needs no ffmpeg or apt package.
 soundfile>=0.12,<1
